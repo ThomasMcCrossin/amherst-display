@@ -232,9 +232,9 @@ UID:mhl-5137@amherst-display
 DTSTAMP:20261128T230000Z
 DTSTART:20261128T230000Z
 DTEND:20261129T020000Z
-SUMMARY:Amherst Ramblers @ Truro Bearcats
+SUMMARY:Amherst Ramblers @ Truro Bearcats (L 4-6)
 LOCATION:Rath Eastlink Community Centre
-DESCRIPTION:MHL\nHockeyTech game 5137
+DESCRIPTION:MHL\nHockeyTech game 5137\nFinal: L 4-6
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT

@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 10,
-  "updated_at": "2026-11-28T15:44:57.237Z",
-  "player_count": 33,
+  "updated_at": "2026-11-29T15:46:04.605Z",
+  "player_count": 23,
   "players": [
     {
       "player_id": "mhl-4069",
@@ -28,17 +28,17 @@
       "headshot": "assets/headshots/Summerside-Capitals/1-max-picard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4069.jpg",
       "stats": {
-        "games_played": 17,
-        "wins": 9,
+        "games_played": 18,
+        "wins": 10,
         "losses": 5,
         "ot_losses": 1,
-        "minutes_played": 931,
-        "saves": 417,
-        "shots": 466,
+        "minutes_played": 991,
+        "saves": 445,
+        "shots": 494,
         "goals_against": 49,
-        "shutouts": 2,
-        "save_percentage": 0.895,
-        "goals_against_average": 3.16
+        "shutouts": 3,
+        "save_percentage": 0.901,
+        "goals_against_average": 2.97
       },
       "hockeytech_id": "4069",
       "person_id": "4741",
@@ -67,12 +67,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/2-maverick-hayes.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3935.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 5,
-        "assists": 6,
-        "points": 11,
+        "assists": 7,
+        "points": 12,
         "plus_minus": 0,
-        "penalty_minutes": 36,
+        "penalty_minutes": 48,
         "power_play_goals": 2,
         "power_play_assists": 1,
         "power_play_points": 3,
@@ -81,35 +81,11 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.46
+        "points_per_game": 0.48
       },
       "hockeytech_id": "3935",
       "person_id": "4601",
       "flags": []
-    },
-    {
-      "player_id": "mhl-4029",
-      "number": "3",
-      "first_name": "Eli",
-      "last_name": "Swain",
-      "name": "Eli Swain",
-      "position": "RW",
-      "height": "5'8",
-      "height_inches": 68,
-      "weight": 140,
-      "shoots": "R",
-      "birthdate": "2010-03-28",
-      "birth_year": "'10",
-      "age": 16,
-      "hometown": "New Glasgow, NS",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4029",
-      "person_id": "4701",
-      "flags": [
-        "ht-affiliate"
-      ]
     },
     {
       "player_id": "mhl-3665",
@@ -131,10 +107,10 @@
       "headshot": "assets/headshots/Summerside-Capitals/4-max-gamble.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3665.jpg",
       "stats": {
-        "games_played": 23,
-        "goals": 4,
+        "games_played": 24,
+        "goals": 5,
         "assists": 3,
-        "points": 7,
+        "points": 8,
         "plus_minus": 0,
         "penalty_minutes": 6,
         "power_play_goals": 1,
@@ -145,7 +121,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.3
+        "points_per_game": 0.33
       },
       "hockeytech_id": "3665",
       "person_id": "4280",
@@ -173,10 +149,10 @@
       "headshot": "assets/headshots/Summerside-Capitals/5-kaidan-sahajpal.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4147.jpg",
       "stats": {
-        "games_played": 20,
+        "games_played": 21,
         "goals": 5,
-        "assists": 8,
-        "points": 13,
+        "assists": 9,
+        "points": 14,
         "plus_minus": 0,
         "penalty_minutes": 2,
         "power_play_goals": 0,
@@ -187,7 +163,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.65
+        "points_per_game": 0.67
       },
       "hockeytech_id": "4147",
       "person_id": "4835",
@@ -256,12 +232,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/7-lane-sim.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3925.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 14,
         "assists": 15,
         "points": 29,
         "plus_minus": 0,
-        "penalty_minutes": 14,
+        "penalty_minutes": 24,
         "power_play_goals": 6,
         "power_play_assists": 9,
         "power_play_points": 15,
@@ -270,37 +246,12 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 1.16
+        "points_per_game": 1.12
       },
       "hockeytech_id": "3925",
       "person_id": "4588",
       "flags": [
         "ht-played-major-junior"
-      ]
-    },
-    {
-      "player_id": "mhl-4066",
-      "number": "8",
-      "first_name": "Riley",
-      "last_name": "Cormier",
-      "name": "Riley Cormier",
-      "position": "LW",
-      "height": "5'10\"",
-      "height_inches": 70,
-      "weight": 165,
-      "shoots": "L",
-      "birthdate": "2010-05-07",
-      "birth_year": "'10",
-      "age": 16,
-      "hometown": "Miscouche, PE",
-      "birthplace": "Miscouche, PE, PE",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4066",
-      "person_id": "4738",
-      "flags": [
-        "ht-affiliate"
       ]
     },
     {
@@ -323,10 +274,10 @@
       "headshot": "assets/headshots/Summerside-Capitals/9-declan-maclauchlan.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4133.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 14,
-        "assists": 13,
-        "points": 27,
+        "assists": 14,
+        "points": 28,
         "plus_minus": 0,
         "penalty_minutes": 24,
         "power_play_goals": 3,
@@ -344,29 +295,6 @@
       "flags": [
         "ht-rookie"
       ]
-    },
-    {
-      "player_id": "mhl-4026",
-      "number": "10",
-      "first_name": "Jayden",
-      "last_name": "Simpson",
-      "name": "Jayden Simpson",
-      "position": "RW",
-      "height": "6'01",
-      "height_inches": 73,
-      "weight": 181,
-      "shoots": "R",
-      "birthdate": "2009-05-24",
-      "birth_year": "'09",
-      "age": 17,
-      "hometown": "Vancouver, BC",
-      "birthplace": "Vancouver, BC, ",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4026",
-      "person_id": "4698",
-      "flags": []
     },
     {
       "player_id": "mhl-3365",
@@ -389,10 +317,10 @@
       "headshot": "assets/headshots/Summerside-Capitals/11-isaac-taweel.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3365.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 2,
-        "assists": 3,
-        "points": 5,
+        "assists": 4,
+        "points": 6,
         "plus_minus": 0,
         "penalty_minutes": 17,
         "power_play_goals": 0,
@@ -403,7 +331,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.23
+        "points_per_game": 0.26
       },
       "hockeytech_id": "3365",
       "person_id": "3927",
@@ -471,7 +399,7 @@
       "headshot": "assets/headshots/Summerside-Capitals/14-owen-macpherson.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2717.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 6,
         "assists": 5,
         "points": 11,
@@ -485,7 +413,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.44
+        "points_per_game": 0.42
       },
       "hockeytech_id": "2717",
       "person_id": "3144",
@@ -512,7 +440,7 @@
       "headshot": "assets/headshots/Summerside-Capitals/15-aidan-silvaggio.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3402.jpg",
       "stats": {
-        "games_played": 21,
+        "games_played": 22,
         "goals": 0,
         "assists": 4,
         "points": 4,
@@ -526,7 +454,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.19
+        "points_per_game": 0.18
       },
       "hockeytech_id": "3402",
       "person_id": "3964",
@@ -553,21 +481,21 @@
       "headshot": "assets/headshots/Summerside-Capitals/19-gavin-smith.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3610.jpg",
       "stats": {
-        "games_played": 19,
+        "games_played": 20,
         "goals": 1,
         "assists": 2,
         "points": 3,
         "plus_minus": 0,
         "penalty_minutes": 78,
         "power_play_goals": 1,
-        "power_play_assists": 1,
-        "power_play_points": 2,
+        "power_play_assists": 0,
+        "power_play_points": 1,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.16
+        "points_per_game": 0.15
       },
       "hockeytech_id": "3610",
       "person_id": "4225",
@@ -594,10 +522,10 @@
       "headshot": "assets/headshots/Summerside-Capitals/21-aiden-diamond.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2723.jpg",
       "stats": {
-        "games_played": 25,
-        "goals": 4,
-        "assists": 15,
-        "points": 19,
+        "games_played": 26,
+        "goals": 5,
+        "assists": 16,
+        "points": 21,
         "plus_minus": 0,
         "penalty_minutes": 20,
         "power_play_goals": 2,
@@ -606,39 +534,14 @@
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
-        "game_winning_goals": 0,
+        "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.76
+        "points_per_game": 0.81
       },
       "hockeytech_id": "2723",
       "person_id": "3150",
       "flags": [
         "ht-played-major-junior"
-      ]
-    },
-    {
-      "player_id": "mhl-4030",
-      "number": "28",
-      "first_name": "Dixon",
-      "last_name": "Beatty",
-      "name": "Dixon Beatty",
-      "position": "C",
-      "height": "5'9\"",
-      "height_inches": 69,
-      "weight": 170,
-      "shoots": "L",
-      "birthdate": "2009-09-25",
-      "birth_year": "'09",
-      "age": 17,
-      "hometown": "Quispamsis, NB",
-      "birthplace": "Quispamsis, NB, NB",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4030",
-      "person_id": "4702",
-      "flags": [
-        "ht-affiliate"
       ]
     },
     {
@@ -780,10 +683,10 @@
       "headshot": "assets/headshots/Summerside-Capitals/44-matthew-maclean.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2704.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 4,
-        "assists": 12,
-        "points": 16,
+        "assists": 13,
+        "points": 17,
         "plus_minus": 0,
         "penalty_minutes": 32,
         "power_play_goals": 3,
@@ -794,7 +697,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.67
+        "points_per_game": 0.68
       },
       "hockeytech_id": "2704",
       "person_id": "3131",
@@ -847,12 +750,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/56-lincoln-waugh.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2771.jpg",
       "stats": {
-        "games_played": 21,
-        "goals": 5,
+        "games_played": 22,
+        "goals": 6,
         "assists": 15,
-        "points": 20,
+        "points": 21,
         "plus_minus": 0,
-        "penalty_minutes": 18,
+        "penalty_minutes": 20,
         "power_play_goals": 2,
         "power_play_assists": 6,
         "power_play_points": 8,
@@ -889,10 +792,10 @@
       "headshot": "assets/headshots/Summerside-Capitals/77-justin-ouellette.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3904.jpg",
       "stats": {
-        "games_played": 24,
-        "goals": 17,
+        "games_played": 25,
+        "goals": 18,
         "assists": 24,
-        "points": 41,
+        "points": 42,
         "plus_minus": 0,
         "penalty_minutes": 16,
         "power_play_goals": 6,
@@ -903,7 +806,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 1.71
+        "points_per_game": 1.68
       },
       "hockeytech_id": "3904",
       "person_id": "4551",
@@ -954,12 +857,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/81-ashton-campbell.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3770.jpg",
       "stats": {
-        "games_played": 20,
+        "games_played": 21,
         "goals": 1,
         "assists": 2,
         "points": 3,
         "plus_minus": 0,
-        "penalty_minutes": 2,
+        "penalty_minutes": 4,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -968,7 +871,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.15
+        "points_per_game": 0.14
       },
       "hockeytech_id": "3770",
       "person_id": "4386",
@@ -997,10 +900,10 @@
       "headshot": "assets/headshots/Summerside-Capitals/90-cade-moser.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3796.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 4,
-        "assists": 7,
-        "points": 11,
+        "assists": 8,
+        "points": 12,
         "plus_minus": 0,
         "penalty_minutes": 20,
         "power_play_goals": 2,
@@ -1011,134 +914,12 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.44
+        "points_per_game": 0.46
       },
       "hockeytech_id": "3796",
       "person_id": "4414",
       "flags": [
         "ht-played-major-junior"
-      ]
-    },
-    {
-      "player_id": "mhl-3927",
-      "number": "99",
-      "first_name": "Coby",
-      "last_name": "Maund",
-      "name": "Coby Maund",
-      "position": "G",
-      "height": "5'7",
-      "height_inches": 67,
-      "weight": 150,
-      "shoots": "L",
-      "birthdate": "2008-11-04",
-      "birth_year": "'08",
-      "age": 18,
-      "hometown": "Summerside, PE",
-      "birthplace": "Summerside, PE, ",
-      "rookie": false,
-      "veteran": false,
-      "stats": {
-        "games_played": 0,
-        "wins": 0,
-        "losses": 0,
-        "ot_losses": 0,
-        "minutes_played": 0,
-        "saves": 0,
-        "shots": 0,
-        "goals_against": 0,
-        "shutouts": 0,
-        "save_percentage": 0,
-        "goals_against_average": 0
-      },
-      "hockeytech_id": "3927",
-      "person_id": "4592",
-      "flags": [
-        "ht-affiliate"
-      ]
-    },
-    {
-      "player_id": "mhl-3771",
-      "number": "191",
-      "first_name": "Jett",
-      "last_name": "Mills",
-      "name": "Jett Mills",
-      "position": "LW",
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "3771",
-      "person_id": "4387",
-      "flags": [
-        "ht-affiliate"
-      ]
-    },
-    {
-      "player_id": "mhl-4070",
-      "number": "198",
-      "first_name": "Harrison",
-      "last_name": "Hutt",
-      "name": "Harrison Hutt",
-      "position": "LW",
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4070",
-      "person_id": "4742",
-      "flags": [
-        "ht-affiliate"
-      ]
-    },
-    {
-      "player_id": "mhl-4161",
-      "number": "199",
-      "first_name": "Marcus",
-      "last_name": "Tench",
-      "name": "Marcus Tench",
-      "position": "LW",
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4161",
-      "person_id": "4860",
-      "flags": [
-        "ht-affiliate"
-      ]
-    },
-    {
-      "player_id": "mhl-4028",
-      "number": "0",
-      "first_name": "Jack",
-      "last_name": "Baldwin",
-      "name": "Jack Baldwin",
-      "position": "C",
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4028",
-      "person_id": "4700",
-      "flags": [
-        "ht-affiliate"
-      ]
-    },
-    {
-      "player_id": "mhl-4027",
-      "number": "0",
-      "first_name": "Remy",
-      "last_name": "Belliveau",
-      "name": "Remy Belliveau",
-      "position": "LW",
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4027",
-      "person_id": "4699",
-      "flags": [
-        "ht-affiliate"
       ]
     }
   ]
