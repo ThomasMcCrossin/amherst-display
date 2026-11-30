@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-29T15:46:08.109Z",
+  "generated_at": "2026-11-30T19:36:44.435Z",
   "season": "2026-27",
   "season_id": 46,
   "api_source": "HockeyTech",
@@ -19,7 +19,7 @@
       "team_name": "Edmundston-Blizzard",
       "league": "MHL",
       "team_id": 2,
-      "player_count": 28,
+      "player_count": 29,
       "file": "rosters/edmundston-blizzard.json"
     },
     {
@@ -67,7 +67,7 @@
       "team_name": "Campbellton-Tigers",
       "league": "MHL",
       "team_id": 8,
-      "player_count": 24,
+      "player_count": 25,
       "file": "rosters/campbellton-tigers.json"
     },
     {
