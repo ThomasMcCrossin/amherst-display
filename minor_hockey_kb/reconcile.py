@@ -83,10 +83,7 @@ def game_groups(rows, season):
     linked = defaultdict(list)
     units = []
     for row in rows:
-        if row["matchups"] > 1:
-            key = identity("source-conflict", season, row["source"], row["external_id"], row["team_one"], row["team_two"])
-            yield key, [row], True
-        elif row["link"] is None:
+        if row["link"] is None or row["matchups"] > 1:
             units.append([row])
         else:
             linked[row["link"]].append(row)
@@ -143,7 +140,8 @@ def game_groups(rows, season):
             if native_sources[left].isdisjoint(native_sources[right])
         )
 
-    blocked = {
+    reused_ids = {index for index, unit in enumerate(units) if unit[0]["matchups"] > 1}
+    blocked = reused_ids | {
         member for scope in ambiguous
         for pair in possible_duplicates(by_matchup_day[scope])
         for member in pair
@@ -171,7 +169,10 @@ def game_groups(rows, season):
             unit = units[index]
             row = unit[0]
             link = row["link"]
-            if link is not None:
+            if index in reused_ids:
+                key = identity("source-conflict", season, row["source"], row["external_id"], *matchup)
+                yield key, unit, True
+            elif link is not None:
                 yield identity("linked", season, link), unit, False
             else:
                 key = slot_id if len(candidates) == 1 else identity(

@@ -523,7 +523,7 @@ def test_cli_export_excludes_legacy_source_id_reused_for_different_matchups(tmp_
     with KnowledgeBase(database) as kb:
         kb.import_catalog(json.loads(fixture("catalog")))
         assert grayjay(
-            kb, sample_game(), sample_game(game_id=913, game_date="2026-12-06"),
+            kb, sample_game(), sample_game(game_id=913, game_start_time="14:00:00"),
             sample_game(game_id=914, league_name="U18-A", team_b_name="Truro Bearcats",
                         team_a_id=201, team_b_id=202),
         )["errors"] == []
@@ -549,3 +549,10 @@ def test_cli_export_excludes_legacy_source_id_reused_for_different_matchups(tmp_
     assert (teams[RAMBLERS]["record"]["played"], teams[RAMBLERS]["record"]["conflicting_games"]) == (1, 1)
     older_team = teams["cumberland-u18-a-2026"]["record"]
     assert (older_team["played"], older_team["conflicting_games"]) == (0, 1)
+
+    with KnowledgeBase(database) as kb:
+        assert grayjay(
+            kb, sample_game(game_id=800, game_start_time="13:00:00"), source="third.example",
+        )["errors"] == []
+        record = kb.export(season=SEASON)["teams"][RAMBLERS]["record"]
+    assert (record["played"], record["conflicting_games"]) == (0, 3)
