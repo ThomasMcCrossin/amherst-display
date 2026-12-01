@@ -100,10 +100,13 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
     const later = await page.evaluate(() => Date.now());
     snapshot.generated_at = new Date(later).toISOString();
     snapshot.season_results[0].final = true;
-    const items = [{
-      ...story('curated', 'Fraser shone against Pictou County', new Date(later + 210000).toISOString()),
+    const items = [
+      'Fraser shone against Pictou County', 'Amherst found its scoring touch', 'Ramblers built early pressure',
+      'Amherst closed out a home win',
+    ].map((headline, index) => ({
+      ...story('curated-' + index, headline, new Date(later + 210000).toISOString()),
       detail: 'Alex Fraser scored in the opening period.', stat: { value: '1', label: 'goal in the first' },
-    }];
+    }));
     overnight = { game_id: snapshot.season_results[0].id, revision: revision(snapshot), generated_at: snapshot.generated_at,
       source_generated_at: '2026-12-01T04:00:00Z',
       items: [...items, story('undated', 'Undated card must stay off the board')] };
@@ -111,14 +114,21 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
     await ticker.getByText('Fraser shone against Pictou County').first().waitFor({ state: 'attached' });
     await page.clock.runFor(14_000);
     await page.waitForFunction(() => {
-      const card = document.querySelector('.panel.active[data-key="stories"] .ic');
-      return card && getComputedStyle(card).opacity === '1';
+      const cards = [...document.querySelectorAll('.panel.active[data-key="stories"] .ic')];
+      return cards.length === 3 && cards.every(card => getComputedStyle(card).opacity === '1');
     });
     const sample = await page.evaluate(captureStories);
     assert.doesNotMatch(await ticker.textContent(), /Undated card/);
     assert.deepEqual(sample, { revision: overnight.generated_at, problems: [], cards: expectedPages(items)[0] });
-    await page.locator('.panel.active .dt').evaluate(el => { el.style.lineHeight = 'normal'; el.textContent = 'Long detail '.repeat(80); });
+    await page.locator('.panel.active .dt').first().evaluate(el => { el.style.lineHeight = 'normal'; el.textContent = 'Long detail '.repeat(80); });
     assert.match((await page.evaluate(captureStories)).problems.join(' '), /Clipped or empty dt/);
+    await page.clock.runFor(13_000);
+    await page.waitForFunction(() => {
+      const card = document.querySelector('.panel.active[data-key="stories"] .ic');
+      return card?.querySelector('.hl')?.textContent === 'Amherst closed out a home win' &&
+        [...card.parentNode.children].every(item => getComputedStyle(item).opacity === '1');
+    });
+    assert.deepEqual((await page.evaluate(captureStories)).cards, expectedPages(items)[1]);
     snapshot.season_results[0].score.for++;
     snapshot.generated_at = new Date(later + 60_000).toISOString();
     await page.clock.runFor(50_000);
