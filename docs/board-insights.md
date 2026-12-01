@@ -1,7 +1,10 @@
 # Board insights: storylines for the Game TV (amherst-display#20)
 
 `bakeoff/build_insights.mjs` turns `bakeoff/data/board.json` (plus cached raw feeds where noted) into
-`bakeoff/data/insights.json`: 15 to 40 short items, deterministic, no LLM, every number traceable through `sources`.
+`bakeoff/data/insights.json`: short deterministic items with the source fields listed on each item. The eight-game `recent` list feeds the
+recap and TV rotation. Season totals and firsts use `season_results`, built from all completed game sheets.
+Game-specific stories expire after a week. The hybrid page shows generated insights only when their
+`source_generated_at` matches the board and the board is under 30 minutes old.
 Run `node bakeoff/build_insights.mjs` (`--check` to validate only, `--print` to read every line).
 Examples below use the 2026-10-07 snapshot (Ramblers 3-4-0-1, 8 GP; next game Fri Oct 9 vs Chaleur).
 
