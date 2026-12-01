@@ -106,7 +106,8 @@ def _cached(path: Path, key: str, allow_any: bool) -> Optional[Dict[str, Any]]:
             # today's floors to it).
             if m.get("ok") and (m.get("key") == key or (allow_any and os.environ.get("CLIP_REVIEW_CACHE_ANY") == "1")):
                 return {"verdict": json.loads(path.read_text()), "stats": m.get("stats") or {}, "error": None,
-                        "attempts": m.get("attempts"), "cached": True, "log": m.get("log")}
+                        "attempts": m.get("attempts"), "cached": True, "cache_override": m.get("key") != key,
+                        "log": m.get("log")}
         except ValueError:
             pass
     return None
@@ -116,7 +117,8 @@ def run_role(backend: Any, role: str, packet: Path, out_dir: Path, tag: str, inc
              attempts: int = 3, *, allow_any_cache: bool = True, **kw: Any) -> Dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{tag}.json"
-    key = f"{prompt_hash(backend, role)}|{incident['incident_id']}|{tag}|{kw.get('objection_path') or ''}|{kw.get('cache_salt') or ''}"
+    packet_hash = hashlib.sha256((packet / "incident.json").read_bytes()).hexdigest()
+    key = f"{prompt_hash(backend, role)}|{packet_hash}|{tag}|{kw.get('objection_path') or ''}|{kw.get('cache_salt') or ''}"
     hit = _cached(path, key, allow_any_cache)
     if hit:
         return hit
@@ -169,11 +171,13 @@ def review_incident(packet: Path, reviewer: Any, adversary: Optional[Any] = None
     t0 = time.time()
     res: Dict[str, Any] = {"incident_id": incident["incident_id"], "class": incident["class"], "kind": incident["kind"],
                            "reviewer": reviewer.name, "adversary": getattr(adversary, "name", None), "run": run_tag,
-                           "engine_window": incident["engine_window"], "anchor": incident["anchor"], "steps": []}
+                           "engine_window": incident["engine_window"], "anchor": incident["anchor"],
+                           "source_sha256": incident.get("source_sha256"), "steps": []}
 
     def step(name: str, r: Dict[str, Any]) -> None:
         res["steps"].append({"step": name, "valid": r.get("valid", r.get("error") is None), "error": r.get("error"),
-                             "attempts": r.get("attempts"), "cached": r.get("cached"), "stats": r.get("stats")})
+                             "attempts": r.get("attempts"), "cached": r.get("cached"), "cache_override": r.get("cache_override"),
+                             "stats": r.get("stats")})
 
     r1 = run_role(reviewer, "reviewer", packet, out_dir, "r1", incident, attempts=attempts)
     step("r1", r1)

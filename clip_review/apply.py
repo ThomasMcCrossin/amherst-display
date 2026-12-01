@@ -58,15 +58,16 @@ def game_tv_proof(result: dict, incident: dict) -> dict | None:
     evidence = verdict.get("visible_evidence") or {}
     engine = result.get("engine_window") or {}
     expected = "visible_goal" if incident["kind"] == "goal" else "visible_incident"
-    if (final.get("status") != "keep" or verdict.get("decision") != "keep"
+    if (not result.get("source_sha256") or final.get("status") != "keep" or verdict.get("decision") != "keep"
             or result.get("escalated_to") or final.get("escalated")
             or any(final.get(k) is None or final[k] != engine.get(k) for k in ("in_t", "out_t"))
             or verdict.get("event_visible") is not True or evidence.get("kind") != expected
             or not str(evidence.get("identity") or "").strip()):
         return None
-    role = "a2" if result.get("dispute") == "resolved_by_second_review" else "a1"
-    if ((result.get(role) or {}).get("agree") is not True
-            or not any(s["step"] == role and s.get("valid") for s in result.get("steps", []))):
+    round_ = "2" if result.get("dispute") == "resolved_by_second_review" else "1"
+    adversary = "a" + round_
+    valid = {s["step"] for s in result.get("steps", []) if s.get("valid") and not s.get("cache_override")}
+    if (result.get(adversary) or {}).get("agree") is not True or not {"r" + round_, adversary} <= valid:
         return None
     confidence = verdict["confidence"]
     if not 0.9 <= confidence <= 1:

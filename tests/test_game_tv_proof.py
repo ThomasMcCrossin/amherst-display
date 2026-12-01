@@ -8,6 +8,7 @@ from clip_review.apply import game_tv_proof
 @pytest.fixture
 def review():
     return {
+        "source_sha256": "abc123",
         "final": {"status": "keep", "in_t": -20, "out_t": 10},
         "engine_window": {"in_t": -20, "out_t": 10},
         "verdict": {
@@ -18,7 +19,7 @@ def review():
             "evidence": [{"t": -1, "what": "The puck goes in off white #17's stick at the back post"}],
         },
         "a1": {"agree": True},
-        "steps": [{"step": "a1", "valid": True}],
+        "steps": [{"step": "r1", "valid": True}, {"step": "a1", "valid": True}],
     }
 
 
@@ -51,7 +52,12 @@ def test_game_tv_proof_holds_unsafe_clips(review, section, key, value):
 
 def test_game_tv_proof_holds_failed_adversary_or_escalation(review):
     unresolved = copy.deepcopy(review)
-    unresolved["steps"][0]["valid"] = False
+    unresolved["steps"][1]["valid"] = False
     assert game_tv_proof(unresolved, INCIDENT) is None
     review["escalated_to"] = "escalation"
+    assert game_tv_proof(review, INCIDENT) is None
+
+
+def test_game_tv_proof_rejects_cache_bypass(review):
+    review["steps"][0]["cache_override"] = True
     assert game_tv_proof(review, INCIDENT) is None

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import subprocess
@@ -41,7 +42,7 @@ def _neighbours(inc: Dict[str, Any], incidents: List[Dict[str, Any]], span: floa
 
 
 def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duration: float, root: Path,
-                 incidents: List[Dict[str, Any]]) -> Optional[Path]:
+                 incidents: List[Dict[str, Any]], source_sha256: str) -> Optional[Path]:
     """Write (or reuse) the packet for one incident. None when the engine never placed it."""
     t0 = inc["video_time"]
     if t0 is None:
@@ -65,7 +66,7 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
         "period": inc["period"], "time_elapsed": inc["time_elapsed"],
         "time_remaining": None if remaining is None else f"{remaining // 60}:{remaining % 60:02d}",
         "sheet_rows": inc["rows"],
-        "video": str(video), "video_duration": round(duration, 2), "anchor": round(float(t0), 2),
+        "video": str(video), "source_sha256": source_sha256, "video_duration": round(duration, 2), "anchor": round(float(t0), 2),
         "engine_window": {"in_t": bounds["engine_in"], "out_t": bounds["engine_out"], "source": inc["engine_source"]},
         "engine_match": inc["match"], "scorebug_alert": game["scorebug_alert"],
         "neighbours": _neighbours(inc, incidents, before + after + 60),
@@ -80,7 +81,8 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
         except Exception:  # noqa: BLE001
             old = None
     sheets_ok = bool(old) and old.get("anchor") == doc["anchor"] and old.get("coarse") == doc["coarse"] \
-        and old.get("video") == doc["video"] and all(Path(pk / s["path"]).exists() for s in old.get("coarse_sheets", []))
+        and old.get("source_sha256") == source_sha256 \
+        and all((pk / s["path"]).is_file() for s in old["coarse_sheets"])
     if sheets_ok:
         doc["coarse_sheets"] = old["coarse_sheets"]
     else:
@@ -108,8 +110,10 @@ def build_packets(game_dir: Path, video: Path, root: Path, kinds: Optional[set] 
     if only:
         sel = [g for g in sel if any(g["id"].startswith(w) for w in only)]
     packets, unplaced = {}, []
+    with video.open("rb") as source:
+        source_sha256 = hashlib.file_digest(source, "sha256").hexdigest()
     for g in sel:
-        pk = build_packet(g, game, video, duration, root, incidents)
+        pk = build_packet(g, game, video, duration, root, incidents, source_sha256)
         if pk is None:
             unplaced.append(g["id"])
         elif g["engine_in"] is not None and g["video_time"] is not None:

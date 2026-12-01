@@ -100,7 +100,9 @@ def main() -> int:
     out_dir = (args.out_dir or game_dir / "data" / "review").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     t_start = time.time()
-    summary = {"ok": False, "game_dir": str(game_dir), "video": str(video), "started_at": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    summary = {"ok": False, "game_dir": str(game_dir), "video": str(video),
+               "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
+               "postgame_job_id": os.environ.get("RAMS_POSTGAME_REVIEW_JOB_ID")}
 
     try:
         reviewer = make_backend(args.backend, args.agent_cmd, args.agent_name, args.timeout)
