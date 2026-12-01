@@ -117,7 +117,7 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
     const sample = await page.evaluate(captureStories);
     assert.doesNotMatch(await ticker.textContent(), /Undated card/);
     assert.deepEqual(sample, { revision: overnight.generated_at, problems: [], cards: expectedPages(items)[0] });
-    await page.locator('.panel.active .dt').evaluate(el => { el.textContent = 'Long detail '.repeat(80); });
+    await page.locator('.panel.active .dt').evaluate(el => { el.style.lineHeight = 'normal'; el.textContent = 'Long detail '.repeat(80); });
     assert.match((await page.evaluate(captureStories)).problems.join(' '), /Clipped or empty dt/);
     snapshot.season_results[0].score.for++;
     snapshot.generated_at = new Date(later + 60_000).toISOString();

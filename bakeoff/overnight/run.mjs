@@ -61,8 +61,7 @@ export function selectGame(board, published, now, forceGame) {
   return { status: 'new-final', game_id: observed };
 }
 
-function rollback(transaction, pending) {
-  const { liveFile } = transaction;
+function rollback(transaction, pending, liveFile = transaction.liveFile) {
   const accepted = path.join(transaction.game, 'published.json');
   if (!existsSync(accepted)) {
     const current = readOptional(liveFile);
@@ -82,12 +81,13 @@ function rollback(transaction, pending) {
 }
 
 export async function publish({ game, run, liveFile, pending, feed, receipt, verify }) {
+  const accepted = path.join(game, 'published.json');
+  assert.ok(!existsSync(accepted), 'Cannot replace an accepted game');
   const previous = readOptional(liveFile);
   const transaction = { game, run, liveFile, had_previous: previous !== null };
   save(path.join(run, 'feed.json'), feed);
   if (previous !== null) atomicWrite(path.join(run, 'previous.json'), previous);
   save(pending, transaction);
-  const accepted = path.join(game, 'published.json');
   let committed = false;
   try {
     atomicWrite(liveFile, readFileSync(path.join(run, 'feed.json')));
@@ -160,7 +160,7 @@ export async function runOvernight({
   mkdirSync(state, { recursive: true, mode: 0o700 });
   if (existsSync(pending)) {
     const transaction = readJson(pending);
-    rollback(transaction, pending);
+    rollback(transaction, pending, transaction.liveFile ?? liveFile);
     save(path.join(transaction.run, 'recovery.json'), { recovered_at: iso(clock()),
       status: existsSync(path.join(transaction.game, 'published.json')) ? 'already-accepted' : 'interrupted-publication-restored' });
   }

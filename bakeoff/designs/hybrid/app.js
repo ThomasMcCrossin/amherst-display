@@ -98,12 +98,14 @@ function factItems(){
 }
 function storyCards(page){
   var all=realInsights().map(function(i){return {kind:String(i.kind||'STORYLINE').toUpperCase(),headline:i.headline,detail:i.detail,stat:i.stat&&has(i.stat.value)?i.stat:null};});
+  var out=[];
   if(overnightFeed()&&all.length){
     var start=(page%Math.ceil(all.length/3))*3;
-    return all.slice(start,start+3);
+    for(var i=0;i<Math.min(3,all.length);i++)out.push(all[(start+i)%all.length]);
+    return out;
   }
   if(all.length<3)all=all.concat(factItems());
-  var n=all.length,out=[];if(!n)return out;
+  var n=all.length;if(!n)return out;
   for(var k=0;k<Math.min(3,n);k++)out.push(all[(page*3+k)%n]);
   return out;
 }

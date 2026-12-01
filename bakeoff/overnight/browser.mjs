@@ -19,8 +19,8 @@ export function captureStories() {
       const box = copy.getBoundingClientRect();
       const style = getComputedStyle(copy);
       // Fonts can extend a few pixels beyond their line box without losing a line.
-      const clippedLine = style.overflowY !== 'visible' &&
-        copy.scrollHeight > copy.clientHeight + Number.parseFloat(style.lineHeight) / 2;
+      const lineHeight = Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) || 16;
+      const clippedLine = style.overflowY !== 'visible' && copy.scrollHeight > copy.clientHeight + lineHeight / 2;
       if (!copy.textContent.trim() || clippedLine || copy.scrollWidth > copy.clientWidth + 1 ||
           box.left < outer.left - 1 || box.right > outer.right + 1 ||
           box.top < outer.top - 1 || box.bottom > outer.bottom + 1) {
@@ -36,7 +36,8 @@ export function captureStories() {
 export function expectedPages(items) {
   const pages = [];
   for (let index = 0; index < items.length; index += 3) {
-    pages.push(items.slice(index, index + 3).map(item => ({ headline: item.headline, detail: item.detail,
+    const page = Array.from({ length: Math.min(items.length, 3) }, (_, slot) => items[(index + slot) % items.length]);
+    pages.push(page.map(item => ({ headline: item.headline, detail: item.detail,
       value: item.stat?.value ?? null, label: item.stat?.label?.toUpperCase() ?? null })));
   }
   return pages;
@@ -51,6 +52,19 @@ const isBoard = url => {
   }
 };
 const isRotation = url => /^file:\/\/\/home\/canteenpi\/canteen-promo\/rotation\.html(?:[?#]|$)/.test(url);
+
+async function frameIsOnScreen(frame) {
+  for (let child = frame; child.parentFrame(); child = child.parentFrame()) {
+    const element = await child.frameElement();
+    const visible = await element.evaluate(iframe => {
+      if (!iframe.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+      const bounds = iframe.getBoundingClientRect();
+      return document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === iframe;
+    });
+    if (!visible) return false;
+  }
+  return true;
+}
 
 export async function openKiosk(endpoint) {
   const browser = await chromium.connectOverCDP(endpoint, { timeout: 10_000 });
@@ -84,11 +98,7 @@ export async function openKiosk(endpoint) {
             let sample;
             try {
               if (await page.evaluate(() => document.visibilityState) !== 'visible') continue;
-              if (frame.parentFrame() && !await (await frame.frameElement()).evaluate(iframe => {
-                if (!iframe.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
-                const bounds = iframe.getBoundingClientRect();
-                return document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === iframe;
-              })) continue;
+              if (!await frameIsOnScreen(frame)) continue;
               sample = await frame.evaluate(captureStories);
             } catch (error) {
               if (frame.isDetached() || /Execution context was destroyed/.test(error.message)) continue;
