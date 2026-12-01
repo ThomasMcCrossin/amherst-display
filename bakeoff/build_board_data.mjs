@@ -32,15 +32,19 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 fs.mkdirSync(RAW, { recursive: true });
 
 let live = 0;
+const source_fetched_at = {};
 /** Cached fetch. ttl: ms, or Infinity for immutable data. */
 async function get(name, params, ttl = TTL_MS) {
   const file = path.join(RAW, `${name}.json`);
-  if (!REFRESH && fs.existsSync(file) && (ttl === Infinity || Date.now() - fs.statSync(file).mtimeMs < ttl)) {
+  const cached = fs.statSync(file, { throwIfNoEntry: false });
+  if (!REFRESH && cached && (ttl === Infinity || Date.now() - cached.mtimeMs < ttl)) {
+    source_fetched_at[name] = cached.mtime.toISOString();
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   }
   if (live++) await sleep(DELAY_MS);
   const data = await request(params);
   fs.writeFileSync(file, JSON.stringify(data));
+  source_fetched_at[name] = fs.statSync(file).mtime.toISOString();
   return data;
 }
 const sv = (name, view, params = {}, ttl) => get(name, { feed: 'statviewfeed', view, site_id: config.site_id, season: SEASON, ...params }, ttl);
@@ -328,7 +332,7 @@ const league_scores = scorebar.map(g => {
 
 // ---------------------------------------------------------------- write
 const board = {
-  generated_at: new Date().toISOString(), season: config.season_label,
+  generated_at: new Date().toISOString(), season: config.season_label, source_fetched_at,
   team: { id: me.id, name: me.name, abbr: me.abbr, nickname: me.nickname, city: me.city, division: me.division, logo_url: me.logo_url,
     colors: null, colors_note: 'HockeyTech exposes no team colors; set in the page theme.' },
   next_game: nextGame, upcoming, recent, season_results,
