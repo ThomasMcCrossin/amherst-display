@@ -4,6 +4,7 @@ import hashlib
 import json
 from collections import defaultdict
 from datetime import datetime
+from itertools import combinations
 from zoneinfo import ZoneInfo
 
 from .model import InputError, external_id, object_row, object_rows, required_text, slug
@@ -90,16 +91,23 @@ def game_groups(rows, season):
 
     zone = ZoneInfo("America/Halifax")
     by_slot, observed_slots, by_matchup_day = defaultdict(list), defaultdict(list), defaultdict(list)
+    displayed_slots = []
+    native_sources = [
+        {row["source"] for row in unit if row["external_id"].startswith("id:")}
+        for unit in units
+    ]
     daily_ids = defaultdict(set)
     identified_starts, anonymous_starts = defaultdict(set), defaultdict(set)
 
     def slot_key(start, matchup):
         return start, datetime.fromisoformat(start).astimezone(zone).date(), matchup
 
-    for unit in units:
+    for index, unit in enumerate(units):
         latest = max(unit, key=schedule_order)
         matchup = (latest["team_one"], latest["team_two"])
-        by_slot[slot_key(latest["scheduled_start"], matchup)].append(unit)
+        displayed = slot_key(latest["scheduled_start"], matchup)
+        displayed_slots.append(displayed)
+        by_slot[displayed].append(index)
         slots = set()
         for row in unit:
             native = row["external_id"].startswith("id:")
@@ -113,9 +121,9 @@ def game_groups(rows, season):
                 else:
                     anonymous_starts[scope].add(start)
         for slot in slots:
-            observed_slots[slot].append(unit)
+            observed_slots[slot].append(index)
         for day in {slot[1] for slot in slots}:
-            by_matchup_day[(day, matchup)].append(unit)
+            by_matchup_day[(day, matchup)].append(index)
 
     # Keep distinct IDs as evidence even after either game moves. An ID-less
     # report at a known start is consistent with another view of that game.
@@ -124,39 +132,49 @@ def game_groups(rows, season):
         for scope in daily_ids.keys() | anonymous_starts.keys()
         if len(daily_ids[scope]) + len(anonymous_starts[scope] - identified_starts[scope]) > 1
     }
-    for slot, candidates in by_slot.items():
-        start, day, matchup = slot
-        observed = observed_slots[slot]
-        anchors = sum(unit[0]["link"] is not None for unit in candidates)
-        claims = [row for unit in candidates for row in unit]
-        sources = [row["source"] for row in claims if row["external_id"].startswith("id:")]
-        doubleheader = (day, matchup) in ambiguous
-        can_merge = (
-            not doubleheader and anchors <= 1 and len(observed) == len(candidates)
-            and len(sources) == len(set(sources))
+
+    # Display dates are irrelevant to existing doubts about game identity.
+    def possible_duplicates(members):
+        return (
+            (left, right) for left, right in combinations(members, 2)
+            if native_sources[left].isdisjoint(native_sources[right])
         )
-        groups = [claims] if can_merge else candidates
-        possible_duplicates = by_matchup_day[(day, matchup)] if doubleheader else observed
+
+    blocked = {
+        member for scope in ambiguous
+        for pair in possible_duplicates(by_matchup_day[scope])
+        for member in pair
+    }
+    for members in observed_slots.values():
+        for left, right in possible_duplicates(members):
+            if displayed_slots[left] != displayed_slots[right]:
+                blocked.update((left, right))
+
+    for (start, _, matchup), candidates in by_slot.items():
+        anchors = sum(units[index][0]["link"] is not None for index in candidates)
+        claims = [row for index in candidates for row in units[index]]
+        sources = [row["source"] for row in claims if row["external_id"].startswith("id:")]
+        can_merge = (
+            anchors <= 1 and blocked.isdisjoint(candidates) and len(sources) == len(set(sources))
+        )
         slot_id = identity(season, start, *matchup)
-        for group in groups:
-            link = next((row["link"] for row in group if row["link"] is not None), None)
+        if can_merge:
+            link = next((row["link"] for row in claims if row["link"] is not None), None)
+            yield identity("linked", season, link) if link is not None else slot_id, claims, False
+            continue
+
+        disputed = {member for pair in possible_duplicates(candidates) for member in pair}
+        for index in candidates:
+            unit = units[index]
+            row = unit[0]
+            link = row["link"]
             if link is not None:
-                key = identity("linked", season, link)
-            elif len(groups) == 1:
-                key = slot_id
+                yield identity("linked", season, link), unit, False
             else:
-                row = group[0]
-                key = identity("source", season, slot_id, row["source"], row["external_id"])
-            sources = native_sources(group)
-            disputed = link is None and not can_merge and any(
-                other is not group and sources.isdisjoint(native_sources(other))
-                for other in possible_duplicates
-            )
-            yield key, group, disputed
-
-
-def native_sources(rows):
-    return {row["source"] for row in rows if row["external_id"].startswith("id:")}
+                key = slot_id if len(candidates) == 1 else identity(
+                    "source", season, slot_id, row["source"], row["external_id"],
+                )
+                yield key, unit, index in blocked or index in disputed
 
 
 def schedule_order(row):

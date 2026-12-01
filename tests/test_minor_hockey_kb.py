@@ -500,3 +500,19 @@ def test_moved_game_keeps_original_days_distinct_source_ids_as_doubleheader_evid
     assert grayjay(kb, sample_game(game_date="2026-12-06"), time="2026-12-06T20:00:00Z")["errors"] == []
     assert bluenose(kb, start="2026-12-06T16:00:00Z")["errors"] == []
     assert [game["status"] for game in kb.games(season=SEASON)] == ["conflict", "conflict", "final"]
+
+
+def test_disputed_doubleheader_reports_stay_disputed_after_both_move(kb):
+    assert grayjay(kb, sample_game(), sample_game(game_id=912, game_start_time="14:00:00"))["errors"] == []
+    assert bluenose(kb)["errors"] == []
+    assert {game["status"] for game in kb.games(season=SEASON)} == {"conflict"}
+    assert grayjay(kb, sample_game(game_date="2026-12-06"), time="2026-12-06T20:00:00Z")["errors"] == []
+    assert bluenose(kb, start="2026-12-07T16:00:00Z")["errors"] == []
+    games = kb.games(season=SEASON)
+    assert [game["start"] for game in games] == [
+        "2026-12-05T18:00:00.000000+00:00",
+        "2026-12-06T16:00:00.000000+00:00",
+        "2026-12-07T16:00:00.000000+00:00",
+    ]
+    assert {game["status"] for game in games} == {"conflict"}
+    assert kb.export(season=SEASON)["teams"][RAMBLERS]["record"]["played"] == 0
