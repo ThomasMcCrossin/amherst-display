@@ -153,6 +153,8 @@ Every amherst-display service on canteenhub runs from the one main checkout, `~/
 | `game-board-overnight.timer` / `.service` | Reviews the latest new official Ramblers final overnight, publishes verified storylines, and checks the Pi kiosk. See [overnight storylines](docs/board-insights.md#overnight-storylines). |
 | `amherst-live-observations.service` | `scripts/live_game_monitor.py`; state in `~/.local/state/my-web-scrapers/amherst-live-observations` |
 
+The overnight home-final hook can also produce a [reviewed season attendance graph](bakeoff/attendance/README.md). It stays out of the Pi rotation until the first design is approved.
+
 The Rams director, intermission/postgame highlights and Pi TV rotation live in the separate `watch-rams`
 repo (`~/watch-rams-live`).
 

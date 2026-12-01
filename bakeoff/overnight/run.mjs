@@ -129,8 +129,9 @@ function runAttendance(state, id, now) {
   const statusFile = path.join(eventDir, `${id}-attendance.json`);
   const previous = readOptional(statusFile);
   if (previous && JSON.parse(previous).status === 'ok') return;
+  // The hook bounds its whole process group (Chrome and vision included), not just the parent shell.
   const result = spawnSync('bash', [path.join(here, 'attendance/postgame.sh'), String(id)], {
-    cwd: path.dirname(here), encoding: 'utf8', timeout: 120_000, killSignal: 'SIGKILL',
+    cwd: path.dirname(here), encoding: 'utf8',
   });
   save(statusFile, { status: result.status === 0 ? 'ok' : 'failed', attempted_at: iso(now), exit_code: result.status,
     error: result.error?.message ?? null, output: (result.stdout ?? '') + (result.stderr ?? '') });
