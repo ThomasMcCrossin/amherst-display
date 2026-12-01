@@ -137,7 +137,7 @@ automatic merging. Unverified time or date changes remain separate, including
 CCMHA schedule rows without source IDs. When an unlinked doubleheader
 report might duplicate another report for that day, it is marked disputed
 and excluded from scoring until the IDs are verified. Previously observed
-slots for a linked game remain evidence for spotting stale reports after a
+slots and source game IDs remain evidence for spotting stale reports after a
 move. Linked finals and distinct IDs reported by the same workspace can
 still count independently.
 

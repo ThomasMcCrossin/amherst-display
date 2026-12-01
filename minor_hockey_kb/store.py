@@ -195,8 +195,8 @@ class KnowledgeBase:
                 JOIN captures AS c ON c.id = o.capture {link_join}
                 WHERE g.season = ?
             ), historical_slots AS (
-                SELECT link, GROUP_CONCAT(DISTINCT start) AS starts
-                FROM observations WHERE link IS NOT NULL GROUP BY link
+                SELECT source, external_id, team_one, team_two, GROUP_CONCAT(DISTINCT start) AS starts
+                FROM observations GROUP BY source, external_id, team_one, team_two
             ), ranked AS (
                 SELECT observations.*,
                     FIRST_VALUE(start) OVER schedule AS scheduled_start,
@@ -213,7 +213,7 @@ class KnowledgeBase:
                         (format = 'grayjay') DESC, capture DESC)
             )
             SELECT ranked.*, historical_slots.starts AS historical_starts
-            FROM ranked LEFT JOIN historical_slots USING (link)
+            FROM ranked JOIN historical_slots USING (source, external_id, team_one, team_two)
             WHERE rank = 1
         """.format(
             link_column="l.link" if links else "NULL AS link",

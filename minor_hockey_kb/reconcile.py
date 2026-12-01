@@ -90,7 +90,8 @@ def game_groups(rows, season):
 
     zone = ZoneInfo("America/Halifax")
     by_slot, observed_slots, by_matchup_day = defaultdict(list), defaultdict(list), defaultdict(list)
-    daily_slots, daily_ids = defaultdict(set), defaultdict(set)
+    daily_ids = defaultdict(set)
+    identified_starts, anonymous_starts = defaultdict(set), defaultdict(set)
 
     def slot_key(start, matchup):
         return start, datetime.fromisoformat(start).astimezone(zone).date(), matchup
@@ -98,43 +99,44 @@ def game_groups(rows, season):
     for unit in units:
         latest = max(unit, key=schedule_order)
         matchup = (latest["team_one"], latest["team_two"])
-        display_slot = slot_key(latest["scheduled_start"], matchup)
-        by_slot[display_slot].append(unit)
-        # A verified link owns its observed slots even after every source moves.
-        starts = latest["historical_starts"]
-        slots = {slot_key(start, matchup) for start in starts.split(",")} if starts else {display_slot}
+        by_slot[slot_key(latest["scheduled_start"], matchup)].append(unit)
+        slots = set()
+        for row in unit:
+            native = row["external_id"].startswith("id:")
+            for start in row["historical_starts"].split(","):
+                slot = slot_key(start, matchup)
+                slots.add(slot)
+                scope = (slot[1], matchup, row["source"])
+                if native:
+                    daily_ids[scope].add(row["external_id"])
+                    identified_starts[scope].add(start)
+                else:
+                    anonymous_starts[scope].add(start)
         for slot in slots:
             observed_slots[slot].append(unit)
         for day in {slot[1] for slot in slots}:
             by_matchup_day[(day, matchup)].append(unit)
-        for row in unit:
-            start = row["scheduled_start"]
-            _, day, _ = slot_key(start, matchup)
-            daily_slots[(day, matchup, row["source"])].add(start)
-            if row["external_id"].startswith("id:"):
-                daily_ids[(day, matchup, row["source"])].add(row["external_id"])
 
-    # A source can report both games of a doubleheader or reuse one slot for two IDs.
+    # Keep distinct IDs as evidence even after either game moves. An ID-less
+    # report at a known start is consistent with another view of that game.
     ambiguous = {
-        (day, matchup)
-        for claims in (daily_slots, daily_ids)
-        for (day, matchup, _source), values in claims.items()
-        if len(values) > 1
+        (scope[0], scope[1])
+        for scope in daily_ids.keys() | anonymous_starts.keys()
+        if len(daily_ids[scope]) + len(anonymous_starts[scope] - identified_starts[scope]) > 1
     }
     for slot, candidates in by_slot.items():
         start, day, matchup = slot
-        previous = observed_slots[slot]
-        current_links = {unit[0]["link"] for unit in candidates} - {None}
-        observed_links = {unit[0]["link"] for unit in previous} - {None}
+        observed = observed_slots[slot]
+        anchors = sum(unit[0]["link"] is not None for unit in candidates)
         claims = [row for unit in candidates for row in unit]
         sources = [row["source"] for row in claims if row["external_id"].startswith("id:")]
         doubleheader = (day, matchup) in ambiguous
         can_merge = (
-            not doubleheader and len(current_links) <= 1 and current_links == observed_links
+            not doubleheader and anchors <= 1 and len(observed) == len(candidates)
             and len(sources) == len(set(sources))
         )
         groups = [claims] if can_merge else candidates
-        possible_duplicates = by_matchup_day[(day, matchup)] if doubleheader else previous
+        possible_duplicates = by_matchup_day[(day, matchup)] if doubleheader else observed
         slot_id = identity(season, start, *matchup)
         for group in groups:
             link = next((row["link"] for row in group if row["link"] is not None), None)

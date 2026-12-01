@@ -484,3 +484,19 @@ def test_verified_move_keeps_stale_doubleheader_report_disputed(kb):
     assert bluenose(kb, start="2026-12-06T16:00:00Z")["errors"] == []
     assert kb.games(season=SEASON)[0]["status"] == "conflict"
     assert kb.export(season=SEASON)["teams"][RAMBLERS]["record"] == record
+
+
+def test_moved_game_keeps_original_days_distinct_source_ids_as_doubleheader_evidence(kb):
+    kb.import_catalog(link_fixture())
+    assert bluenose(kb)["errors"] == []
+    assert grayjay(
+        kb, sample_game(), sample_game(game_id=912, game_start_time="14:00:00"),
+    )["errors"] == []
+    assert grayjay(
+        kb, sample_game(game_id=801, game_start_time="14:00:00"), source="third.example",
+    )["errors"] == []
+    assert [game["status"] for game in kb.games(season=SEASON)] == ["final", "conflict", "conflict"]
+
+    assert grayjay(kb, sample_game(game_date="2026-12-06"), time="2026-12-06T20:00:00Z")["errors"] == []
+    assert bluenose(kb, start="2026-12-06T16:00:00Z")["errors"] == []
+    assert [game["status"] for game in kb.games(season=SEASON)] == ["conflict", "conflict", "final"]
