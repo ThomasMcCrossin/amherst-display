@@ -9,7 +9,8 @@ imageio-ffmpeg==0.6.0
 # OCR for scoreboard time extraction
 pytesseract==0.3.10
 opencv-python==4.12.0.88
-# moviepy 2.2.x requires pillow<12; keep on the newest 11.x until moviepy supports 12.
+# moviepy 2.2.x requires pillow<12 and 2.2.1 is the latest release on PyPI, so Pillow 12/13
+# cannot be resolved alongside it; keep the newest 11.x until moviepy lifts that cap.
 Pillow==11.3.0
 
 # Optional OCR fallback (heavier dependency; only used if installed)
@@ -22,7 +23,7 @@ pandas==2.3.2
 # HTTP requests for API calls
 requests==2.33.0
 urllib3==2.8.0
-certifi==2025.8.3
+certifi==2026.10.18
 python-dotenv==1.2.2
 
 # Google Drive bootstrap / archive sync
