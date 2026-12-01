@@ -165,19 +165,39 @@ HockeyTech fetch timestamps and rotate alongside the regular insights.
 ## Overnight storylines
 
 `game-board-overnight.timer` checks the served board at 01:30–05:30 Halifax time.
-It exits before inference when the latest official final was already published or there is
-no recent final. The timer also runs after boot to recover any interrupted publication.
-It works on the latest final only. Older games are skipped if the host was offline
-through several finals.
+It exits before storyline inference when there is no recent final, and does no work once
+every recent final is terminal. The timer also runs
+after boot to recover any interrupted publication. The freshest unpublished official
+final always publishes live first, so a final that arrives while an earlier tick was
+retrying is picked up on the next tick and never replaced by an older one. Once that
+freshest final is terminal, each remaining unpublished final inside the same seven-day
+window is archived newest-first from its own scoped view of the same fresh official
+snapshot, so an older failure never silently strands: an offline host backfills them
+back-to-back without touching the live cards. An archived game is a reviewed record, not
+a publication — `archived.json` and `archive/feed.json` sit beside `published.json` and
+are never written to the served feed. When the reviewed factual gate keeps no safe cards
+for an older final, `archive-unavailable.json` records the exact reason instead of a fake
+acceptance, and that refusal is terminal. A transient agent, render, kiosk, publish or
+archive failure is recorded as a retryable failed attempt (never a publication) and the
+next tick retries the same final, reusing any completed inference receipt.
 
 A new run refetches HockeyTech schedules, standings, skater and goalie stats and every
 completed Ramblers game sheet in an isolated directory. The generation agent composes
 angles from verified facts about the same player. A separate high-effort Sol 6.2 review at
-the standard/default tier ranks the full pool. Each agent's native inference trace must
+the standard/default tier ranks the full pool, with a 10-minute budget per call so a long
+post-game review is not killed early. Each agent's native inference trace must
 confirm its model, effort and tier. The validator rebuilds the candidate pool from the
 same snapshot and accepts only referenced facts with current source timestamps.
 Approved cards expire by the next scheduled game or seven days after the final,
 whichever comes first. Standalone crowd counts are assigned to the attendance visual.
+
+An archived older final is reviewed from the same fresh official snapshot, scoped to the
+games that had been played when that final was. Its facts therefore keep "last game" and
+"last five" honest for that game instead of borrowing the fresher final's, and it runs the
+same reviewed factual gate (verified sources, distinct topics and players, expiry, board
+copy validation) as a live publication. Season-completion angles that compare the whole
+standings to the partial season are left to the live path rather than restated from the
+scoped view.
 
 The preview checks every approved card at 1920 × 1080 in the real Hybrid layout.
 The runner atomically installs the curated file, then waits for all approved story pages
@@ -186,7 +206,8 @@ previous file byte-for-byte. The normal board refresh continues publishing its r
 insights. The board uses those when the curated cards expire or the game revision changes.
 
 Install the user units from `ops/systemd/` on canteenhub alongside the existing board
-units. Ensure local Node can import Playwright, Google Chrome is available, the official
+units. The service allows 60 minutes for one home final (attendance hook, two 10-minute
+standard-tier Sol calls, render and kiosk proof). Ensure local Node can import Playwright, Google Chrome is available, the official
 feed credential exists in `~/.local/state/watch-rams/amherst-highlights.env`, and the
 Game TV CDP tunnel is running on loopback port 19223. The service supports
 `BOARD_NODE`, `BOARD_BROWSER` and `BOARD_PI_CDP` overrides in
@@ -201,14 +222,19 @@ systemctl --user enable --now game-board-overnight.timer
 BOARD_BROWSER=/usr/bin/google-chrome bakeoff/overnight-storylines.sh --force --game-id 5137
 ```
 
-`--force --game-id ID` bypasses the time window for the latest official final. An
-already accepted game still skips without inference. The state at
+`--force --game-id ID` bypasses the time window for the latest official final. A final
+that already reached a terminal state (published, archived, or a recorded refusal) still
+skips without inference. The state at
 `~/.local/state/watch-rams/overnight-storylines/<game-id>/` holds the snapshots,
-agent ledgers, failures, PNGs and browser proof. `published.json` is written only after
+agent ledgers, failures, PNGs and browser proof; an archived older final adds
+`archive/feed.json` and `archived.json`, and a reviewed refusal adds
+`archive-unavailable.json`. `published.json` is written only after
 the running kiosk displays every kept page. A fresh home final also writes
 `home-finals/<game-id>.json` with the official snapshot path and timestamp for the
 [Game TV attendance updater](../bakeoff/attendance/README.md). The approved rotation uses
 `BOARD_ATTENDANCE_HOOK=1` in the service environment file. The hook
 runs `bash bakeoff/attendance/postgame.sh GAME_ID` for home finals only. Its
 receipt sits beside the home-final event. Attendance runs independently of
-storyline review and publishing.
+storyline review and publishing, and an already-published storyline still reconciles every
+recent home final against the accepted graph, so a crowd HockeyTech reported after the
+accepted frame is fetched for the row that still lacks it.

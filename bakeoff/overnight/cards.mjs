@@ -136,8 +136,8 @@ export function candidatePool(facts, generation) {
   return [...facts, ...ideas];
 }
 
-export function approve(board, gameId, generation, selection, now) {
-  checkSnapshot(board, gameId, now);
+export function approve(board, gameId, generation, selection, now, { snapshot = checkSnapshot } = {}) {
+  snapshot(board, gameId, now);
   const pool = candidatePool(factBank(board, now), generation);
   exactKeys(selection, ['decisions']);
   assert.ok(Array.isArray(selection.decisions) && selection.decisions.length === pool.length, 'Review must cover the whole pool');
