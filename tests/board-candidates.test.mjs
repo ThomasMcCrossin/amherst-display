@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { generateCandidates, reviewCandidates } from '../bakeoff/review_candidates.mjs';
+import { publishCandidates } from '../bakeoff/publish_candidates.mjs';
 
 const generated_at = '2026-12-01T04:00:00.000Z';
 const now = Date.parse(generated_at) + 1000;
@@ -24,6 +25,39 @@ const board = {
     'schedule', 'teams_overall', 'player_42', 'player_43', ...season_results.map(g => `gameSummary_${g.id}`),
   ].map(key => [key, generated_at])),
 };
+
+test('publishes exact approved copy with current evidence and retains regular insights', () => {
+  const snapshot = structuredClone(board);
+  const miller = snapshot.skaters[0];
+  miller.name = 'Coen Miller';
+  miller.last5[0] = { ...miller.last5[0], pts: 6, g: 0, a: 6 };
+  const regular = {
+    id: 'existing', kind: 'team', priority: 2, confidence: 'fact', sources: ['schedule'],
+    headline: 'Amherst schedule', detail: 'The club has played five games.',
+  };
+  const insights = { source_generated_at: generated_at, items: [regular] };
+  assert.deepEqual(publishCandidates(snapshot, insights, now).items, [{
+    id: 'scoring-surge-42', kind: 'player', player_id: 42,
+    priority: 2, confidence: 'derived', valid_until: '2026-12-05T23:00:00.000Z',
+    headline: 'Miller put up 14 points in Amherst’s last five games',
+    detail: 'Coen Miller had 4 goals and 10 assists in 5 appearances through Nov 28.',
+    stat: { value: '14', label: 'points in team’s last 5' },
+    sources: ['schedule', 'player_42'],
+    source_fetched_at: { schedule: generated_at, player_42: generated_at },
+  }, regular]);
+  assert.deepEqual(publishCandidates(snapshot, insights, now + 30 * 60000).items, [regular]);
+  const collision = { ...regular, id: 'scoring-surge-42' };
+  assert.deepEqual(publishCandidates(snapshot, { ...insights, items: [collision] }, now).items, [collision]);
+  const later = '2026-12-06T00:00:00.000Z';
+  const refreshed = { ...snapshot, generated_at: later, source_fetched_at: { schedule: later, player_42: later } };
+  assert.deepEqual(publishCandidates(refreshed, { ...insights, source_generated_at: later }, Date.parse(later)).items,
+    [regular]);
+  miller.last5[0].g = 1;
+  miller.last5[0].a = 5;
+  assert.deepEqual(publishCandidates(snapshot, insights, now).items, [regular]);
+  assert.throws(() => publishCandidates(snapshot, { ...insights, source_generated_at: 'old' }, now),
+    /Board and insights revisions differ/);
+});
 
 test('ranks real claims and rejects duplicate angles and weaker stories', () => {
   const { kept, reviewed } = reviewCandidates(board, generateCandidates(board), now);
