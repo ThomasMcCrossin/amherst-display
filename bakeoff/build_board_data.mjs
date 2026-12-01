@@ -83,11 +83,11 @@ const nextRaw = pending[0] ?? null;
 
 // ---------------------------------------------------------------- box scores (final games cached forever)
 const boxes = new Map();
-for (const g of finals.slice(-RECENT_N)) boxes.set(g.game_id, await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, Infinity));
+for (const g of finals) boxes.set(g.game_id, await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, Infinity));
 
 const startedGoalie = side => side?.goalies?.find(x => x.starting === 1) ?? null;
 const code = t => t?.info?.abbreviation ?? t?.abbreviation;
-function recentView(g) {
+function resultView(g) {
   const box = boxes.get(g.game_id);
   const v = gameView(g);
   if (!box) return v;
@@ -112,7 +112,8 @@ function recentView(g) {
   v.attendance = box.details.attendance || v.attendance;
   return v;
 }
-const recent = finals.slice(-RECENT_N).reverse().map(recentView);
+const season_results = [...finals].reverse().map(resultView);
+const recent = season_results.slice(0, RECENT_N);
 
 // ---------------------------------------------------------------- standings + team stats
 const standingsRaw = statSections(await sv('teams_overall', 'teams', { groupTeamsBy: 'division', context: 'overall', division: -1, special: 'false' }));
@@ -231,11 +232,7 @@ for (const r of skRows) {
 skaters.sort((a, b) => b.pts - a.pts || b.g - a.g || a.number - b.number);
 
 // goalie starts observed from official box scores (starting flag), all completed games
-const allFinalBoxes = [];
-for (const g of finals) {
-  const box = boxes.get(g.game_id) ?? await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, Infinity);
-  allFinalBoxes.push({ g, box });
-}
+const allFinalBoxes = finals.map(g => ({ g, box: boxes.get(g.game_id) }));
 const goalies = [];
 for (const r of glRows) {
   const { gbg } = await profile(r.player_id);
@@ -312,7 +309,7 @@ const team_stats = {
   shots_for_pg: +(sumK(shotsFor, g => g.shots.for) / nGames).toFixed(1), shots_against_pg: +(sumK(shotsFor, g => g.shots.against) / nGames).toFixed(1),
   shots_sample_games: shotsFor.length,
   league_ranks: { gf: rk('gf', true), ga: rk('ga', false), pp_pct: rk('pp_pct', true), pk_pct: rk('pk_pct', true), pim: rk('pim', false), points_pct: rk('pct', true), of_teams: allRows.length },
-  attendance: { home_games: recent.filter(g => g.home && g.attendance).length, avg_home: (() => { const a = finals.filter(g => g.home_team === TEAM_ID && num(g.attendance)).map(g => num(g.attendance)); return a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : null; })() },
+  attendance: { home_games: finals.filter(g => g.home_team === TEAM_ID && num(g.attendance)).length, avg_home: (() => { const a = finals.filter(g => g.home_team === TEAM_ID && num(g.attendance)).map(g => num(g.attendance)); return a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : null; })() },
 };
 
 // ---------------------------------------------------------------- upcoming
@@ -334,7 +331,7 @@ const board = {
   generated_at: new Date().toISOString(), season: config.season_label,
   team: { id: me.id, name: me.name, abbr: me.abbr, nickname: me.nickname, city: me.city, division: me.division, logo_url: me.logo_url,
     colors: null, colors_note: 'HockeyTech exposes no team colors; set in the page theme.' },
-  next_game: nextGame, upcoming, recent,
+  next_game: nextGame, upcoming, recent, season_results,
   standings: { divisions, playoff_format: 'Top 4 per division qualify', note: 'rank is division rank; otl and sol are separate; pts as published' },
   team_stats, skaters, goalies, league_leaders, milestones_near, streaks, league_scores,
   sources: ['modulekit teamsbyseason/schedule/statviewtype', 'modulekit scorebar', 'statviewfeed gameSummary/gameCenterPreview/player/players/teams/streaks_player/streaks_team', 'feed=gc gamesummary/preview'],
