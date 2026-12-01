@@ -212,9 +212,30 @@ export function generateCandidates(board) {
   return candidates;
 }
 
+// The clock-dependent half of the factual gate. A candidate that passed when the agents started
+// can fail here once the snapshot, its evidence or the story's own expiry goes stale mid-run, so
+// callers that re-check a pool at a later clock treat this as freshness rather than as a defect.
+// Missing or future-dated timestamps are not clock-dependent and stay with reviewCandidates.
+export function freshnessProblem(board, candidate, now) {
+  const asOf = Date.parse(board.generated_at);
+  if (!(Number.isFinite(asOf) && asOf <= now && now - asOf < BOARD_MAX_AGE)) {
+    return 'Board snapshot is missing, future-dated, or over 30 minutes old.';
+  }
+  const expiry = candidate.item.valid_until == null ? Infinity : Date.parse(candidate.item.valid_until);
+  if (!(expiry > now)) return 'The story has expired.';
+  for (const key of candidate.evidence ?? []) {
+    const time = Date.parse(board.source_fetched_at?.[key] ?? null);
+    const completedSheet = /^gameSummary_\d+$/.test(key) &&
+      board.season_results?.some(game => key === `gameSummary_${game.id}`);
+    if (Number.isFinite(time) && time <= asOf && !completedSheet && now - time >= BOARD_MAX_AGE) {
+      return `Missing or stale HockeyTech timestamp for ${key}.`;
+    }
+  }
+  return null;
+}
+
 export function reviewCandidates(board, candidates, now = Date.now(), { shortlist = true } = {}) {
   const asOf = Date.parse(board.generated_at);
-  const current = Number.isFinite(asOf) && asOf <= now && now - asOf < BOARD_MAX_AGE;
   const usedTopics = new Map();
   const usedSubjects = new Map();
   const kept = [];
@@ -222,10 +243,9 @@ export function reviewCandidates(board, candidates, now = Date.now(), { shortlis
   for (const candidate of [...candidates].sort((a, b) => b.score - a.score || a.item.id.localeCompare(b.item.id))) {
     const { item, topic, subject, evidence } = candidate;
     const sources = evidence.map(key => ({ key, fetched_at: board.source_fetched_at?.[key] ?? null }));
-    const sourceProblem = sources.find(({ key, fetched_at }) => {
+    const sourceProblem = sources.find(({ fetched_at }) => {
       const time = Date.parse(fetched_at);
-      const completedSheet = /^gameSummary_\d+$/.test(key) && board.season_results?.some(g => key === `gameSummary_${g.id}`);
-      return !Number.isFinite(time) || time > asOf || (!completedSheet && now - time >= BOARD_MAX_AGE);
+      return !Number.isFinite(time) || time > asOf;
     });
     const goalieSheet = board.season_results?.find(g => item.id === `save-night-${g.id}`);
     const recordedGoalie = goalieSheet?.starting_goalie?.for;
@@ -236,13 +256,11 @@ export function reviewCandidates(board, candidates, now = Date.now(), { shortlis
       item.headline === `${lastName(recordedGoalie.name)} made ${recordedGoalie.sv} saves against ${goalieSheet.opp.abbr}` &&
       item.detail === `${localDate(goalieSheet.date)} game sheet: ${recordedGoalie.sv} saves on ${recordedGoalie.sa} shots.` &&
       item.stat?.value === String(recordedGoalie.sv));
-    const expiry = item.valid_until === null ? Infinity : Date.parse(item.valid_until);
-    let reason = !current ? 'Board snapshot is missing, future-dated, or over 30 minutes old.' :
-      !(expiry > now) ? 'The story has expired.' :
-      !goalieSupported ? 'Goalie copy must match a completed HockeyTech game sheet.' :
-      !sources.length ? 'No HockeyTech evidence attached.' :
-      sourceProblem ? `Missing or stale HockeyTech timestamp for ${sourceProblem.key}.` :
-      validate([item], board).join(' ') || candidate.verdict;
+    let reason = freshnessProblem(board, candidate, now) ??
+      (!goalieSupported ? 'Goalie copy must match a completed HockeyTech game sheet.' :
+        !sources.length ? 'No HockeyTech evidence attached.' :
+          sourceProblem ? `Missing or stale HockeyTech timestamp for ${sourceProblem.key}.` :
+            validate([item], board).join(' ') || candidate.verdict);
     if (shortlist && !reason && usedTopics.has(topic)) reason = `Same angle as higher-ranked ${usedTopics.get(topic)}.`;
     if (shortlist && !reason && subject && usedSubjects.has(subject)) reason = `Same player as higher-ranked ${usedSubjects.get(subject)}.`;
     if (shortlist && !reason && kept.length >= SHORTLIST_SIZE) reason = 'Below the six-story cutoff.';

@@ -8,7 +8,7 @@ import { frameHtml, renderFrame } from '../bakeoff/attendance/frame.mjs';
 import { fixture } from '../bakeoff/attendance/preview.mjs';
 import { update } from '../bakeoff/attendance/update.mjs';
 import { verifyReview } from '../bakeoff/attendance/review.mjs';
-import { runAttendance } from '../bakeoff/overnight/run.mjs';
+import { reconcileAttendance, runAttendance } from '../bakeoff/overnight/run.mjs';
 
 const row = (id, attendance, extra = {}) => ({ game_id: id, season_id: '46', home_team: '1', visiting_team: '8', final: '1',
   home_goal_count: '0', visiting_goal_count: '2', date_played: '2026-11-' + id, visiting_team_code: 'TRU', visiting_team_city: 'Truro', attendance, ...extra });
@@ -81,6 +81,136 @@ test('overnight retries an unexpectedly ineligible home final, skips idle succes
   call(true); assert.equal((await receipt()).output, 'accepted corrected');
 });
 
+const attendanceNow = Date.parse('2026-12-01T02:30:00Z');
+const homeFinal = (id, attendance, date) => ({ id, final: true, home: true, attendance, start_iso: `${date}T19:00:00-04:00` });
+function attendanceBoard(games) { return { generated_at: '2026-12-01T02:29:00.000Z', season_results: games, recent: games }; }
+
+async function attendanceSandbox(t) {
+  const root = await sandbox(t);
+  const state = path.join(root, 'overnight'), graph = path.join(root, 'graph');
+  const previous = { graph: process.env.ATTENDANCE_GRAPH_STATE, hook: process.env.BOARD_ATTENDANCE_HOOK };
+  t.after(() => {
+    if (previous.graph === undefined) delete process.env.ATTENDANCE_GRAPH_STATE;
+    else process.env.ATTENDANCE_GRAPH_STATE = previous.graph;
+    if (previous.hook === undefined) delete process.env.BOARD_ATTENDANCE_HOOK;
+    else process.env.BOARD_ATTENDANCE_HOOK = previous.hook;
+  });
+  process.env.ATTENDANCE_GRAPH_STATE = graph;
+  process.env.BOARD_ATTENDANCE_HOOK = '1';
+  await fs.mkdir(path.join(graph, 'current'), { recursive: true });
+  const accept = async games => fs.writeFile(path.join(graph, 'current', 'data.json'),
+    JSON.stringify({ season: '2026-27', games }));
+  return { state, graph, accept };
+}
+
+test('the first home final with no announced crowd still publishes a gap once', async t => {
+  const { state, accept } = await attendanceSandbox(t);
+  const board = attendanceBoard([homeFinal(21, 0, '2026-11-30')]);
+  let calls = 0;
+  const invoke = () => { calls++; return { status: 0, stdout: 'accepted runs/21' }; };
+  assert.equal(runAttendance(state, 21, attendanceNow, false, invoke, board), 'ok');
+  await accept([{ id: '21', attendance: null }]);
+  assert.equal(runAttendance(state, 21, attendanceNow + 60000, false, invoke, board), 'settled');
+  assert.equal(calls, 1);
+});
+
+test('a crowd HockeyTech posts after the accepted frame re-runs the graph once, then costs nothing', async t => {
+  const { state, accept } = await attendanceSandbox(t);
+  const events = path.join(state, 'home-finals'), status = path.join(events, '21-attendance.json');
+  await fs.mkdir(events, { recursive: true });
+  await fs.writeFile(path.join(events, '21.json'), '{}');
+  // The 01:30 tick accepted the graph with an unknown bar and an ok receipt.
+  await accept([{ id: '21', attendance: null }]);
+  await fs.writeFile(status, JSON.stringify({ status: 'ok', output: 'accepted runs/21-old' }));
+  let calls = 0;
+  const invoke = () => { calls++; return { status: 0, stdout: 'accepted runs/21-new' }; };
+  // HockeyTech still has no crowd: the settled receipt is not re-run.
+  assert.equal(runAttendance(state, 21, attendanceNow, false, invoke, attendanceBoard([homeFinal(21, 0, '2026-11-30')])), 'settled');
+  assert.equal(calls, 0);
+  // HockeyTech now reports 742 while the accepted frame still has a null bar: run the hook.
+  const late = attendanceBoard([homeFinal(21, 742, '2026-11-30')]);
+  assert.equal(runAttendance(state, 21, attendanceNow, false, invoke, late), 'ok');
+  assert.equal(calls, 1);
+  // The hook published 742. Every later tick is a zero-agent no-op.
+  await accept([{ id: '21', attendance: 742 }]);
+  assert.equal(runAttendance(state, 21, attendanceNow + 60000, false, invoke, late), 'settled');
+  assert.equal(runAttendance(state, 21, attendanceNow + 120000, false, invoke, late), 'settled');
+  assert.equal(calls, 1);
+});
+
+test('reconciles the older home final, backfills its event, and leaves road finals alone', async t => {
+  const { state, accept } = await attendanceSandbox(t);
+  const events = path.join(state, 'home-finals');
+  await fs.mkdir(events, { recursive: true });
+  const newest = homeFinal(22, 900, '2026-11-30'), older = homeFinal(21, 742, '2026-11-29');
+  const board = attendanceBoard([newest, older]);
+  await accept([{ id: '21', attendance: null }, { id: '22', attendance: 900 }]);
+  const seen = [];
+  const invoke = id => { seen.push(id); return { status: 0, stdout: 'accepted runs/' + id }; };
+  // The newest final is already accepted; no event file exists for either home final yet.
+  assert.deepEqual(reconcileAttendance(state, board, attendanceNow, false, invoke),
+    { status: 'ran', results: [{ game_id: 21, status: 'ok' }] });
+  assert.deepEqual(seen, [21]);
+  assert.deepEqual((await fs.readdir(events)).sort(), ['21-attendance.json', '21.json', '22.json']);
+  assert.equal(JSON.parse(await fs.readFile(path.join(events, '21.json'))).backfilled, true);
+  // Once the rebuilt graph carries the older crowd, nothing runs again.
+  await accept([{ id: '21', attendance: 742 }, { id: '22', attendance: 900 }]);
+  assert.deepEqual(reconcileAttendance(state, board, attendanceNow + 60000, false, invoke),
+    { status: 'settled', results: [] });
+  assert.deepEqual(seen, [21]);
+  // A road final never gets an event or a hook, even when its crowd is late.
+  const road = { ...homeFinal(23, 615, '2026-11-28'), home: false };
+  assert.deepEqual(reconcileAttendance(state, attendanceBoard([road]), attendanceNow, false, invoke),
+    { status: 'no-home-final', results: [] });
+  assert.equal(runAttendance(state, 23, attendanceNow, false, invoke, attendanceBoard([road])), 'not-home');
+  assert.deepEqual(seen, [21]);
+  await assert.rejects(fs.stat(path.join(events, '23.json')), { code: 'ENOENT' });
+});
+
+test('a permanently ineligible newest row settles and never starves an older late crowd', async t => {
+  const { state, accept } = await attendanceSandbox(t);
+  // Both accepted bars are unknown while HockeyTech now reports a crowd for both finals.
+  await accept([{ id: '22', attendance: null }, { id: '21', attendance: null }]);
+  const board = attendanceBoard([homeFinal(22, 900, '2026-11-30'), homeFinal(21, 742, '2026-11-29')]);
+  const seen = [], results = { 22: 'ineligible', 21: 'accepted runs/21' };
+  const invoke = id => { seen.push(id); return { status: 0, stdout: results[id] }; };
+  // The newest row cannot build a frame, but the older positive crowd still gets its turn.
+  assert.deepEqual(reconcileAttendance(state, board, attendanceNow, false, invoke),
+    { status: 'ran', results: [{ game_id: 22, status: 'ineligible' }, { game_id: 21, status: 'ok' }] });
+  assert.deepEqual(seen, [22, 21]);
+  // The same official crowd was already refused: an unchanged tick buys no second review,
+  // and the accepted older crowd settles without the hook.
+  await accept([{ id: '22', attendance: null }, { id: '21', attendance: 742 }]);
+  assert.deepEqual(reconcileAttendance(state, board, attendanceNow + 60000, false, invoke),
+    { status: 'settled', results: [] });
+  assert.deepEqual(seen, [22, 21]);
+  // A corrected official count is a change, so the newest row is attempted again.
+  results[22] = 'accepted runs/22';
+  const corrected = attendanceBoard([homeFinal(22, 901, '2026-11-30'), homeFinal(21, 742, '2026-11-29')]);
+  assert.equal(runAttendance(state, 22, attendanceNow + 120000, false, invoke, corrected), 'ok');
+  assert.deepEqual(seen, [22, 21, 22]);
+  assert.equal(JSON.parse(await fs.readFile(path.join(state, 'home-finals', '22-attendance.json'))).reported, 901);
+});
+
+test('a truncated hook receipt costs nothing unchanged and is repaired once the crowd appears', async t => {
+  const { state, accept } = await attendanceSandbox(t);
+  const events = path.join(state, 'home-finals');
+  await fs.mkdir(events, { recursive: true });
+  await fs.writeFile(path.join(events, '21.json'), '{}');
+  await fs.writeFile(path.join(events, '21-attendance.json'), '{"status":"ok","out');
+  await accept([{ id: '21', attendance: null }]);
+  let calls = 0;
+  const invoke = () => { calls++; return { status: 0, stdout: 'unchanged' }; };
+  // No new official crowd: a truncated receipt wedges nothing and buys no review.
+  assert.equal(runAttendance(state, 21, attendanceNow, false, invoke, attendanceBoard([homeFinal(21, 0, '2026-11-30')])), 'settled');
+  assert.equal(calls, 0);
+  // HockeyTech now reports the crowd: the unreadable receipt cannot suppress the repair.
+  assert.equal(runAttendance(state, 21, attendanceNow + 60000, false, invoke,
+    attendanceBoard([homeFinal(21, 742, '2026-11-30')])), 'ok');
+  assert.equal(calls, 1);
+  assert.equal(JSON.parse(await fs.readFile(path.join(events, '21-attendance.json'))).status, 'ok');
+});
+
 test('actual Chrome output keeps labels in bounds from 8 through playoff density; thins dates but retains every crowd', async t => {
   const dir = await sandbox(t);
   for (const n of [8,11,14,18,22,28,36]) {
@@ -92,4 +222,20 @@ test('actual Chrome output keeps labels in bounds from 8 through playoff density
     await renderFrame(data,out); const png = await fs.readFile(out);
     assert.deepEqual([png.toString('ascii',1,4), png.readUInt32BE(16), png.readUInt32BE(20)], ['PNG',1920,1080]);
   }
+});
+
+test('an explicit replay re-runs only the named final and leaves accepted peers settled', async t => {
+  const { state, accept } = await attendanceSandbox(t);
+  const board = attendanceBoard([homeFinal(22, 900, '2026-11-30'), homeFinal(21, 742, '2026-11-29')]);
+  // Both crowds are already accepted into the graph's live dataset.
+  await accept([{ id: '22', attendance: 900 }, { id: '21', attendance: 742 }]);
+  const seen = [];
+  const invoke = id => { seen.push(id); return { status: 0, stdout: 'accepted runs/' + id }; };
+  assert.deepEqual(reconcileAttendance(state, board, attendanceNow, 22, invoke),
+    { status: 'ran', results: [{ game_id: 22, status: 'ok' }] });
+  assert.deepEqual(seen, [22]);
+  // Without a named replay, both accepted rows settle and buy nothing.
+  assert.deepEqual(reconcileAttendance(state, board, attendanceNow + 60000, null, invoke),
+    { status: 'settled', results: [] });
+  assert.deepEqual(seen, [22]);
 });

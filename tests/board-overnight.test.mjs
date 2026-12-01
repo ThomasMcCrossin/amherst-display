@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { verifyInference } from '../bakeoff/overnight/agent.mjs';
-import { approve, candidatePool, checkSnapshot, factBank } from '../bakeoff/overnight/cards.mjs';
+import { codexArgs, STANDARD_AGENT_TIMEOUT_MS, verifyInference } from '../bakeoff/overnight/agent.mjs';
+import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure } from '../bakeoff/overnight/cards.mjs';
 import { runOvernight, selectGame } from '../bakeoff/overnight/run.mjs';
 
 const generatedAt = '2026-12-01T05:20:00.000Z';
@@ -27,12 +27,13 @@ const board = {
     ...season.map(g => `gameSummary_${g.id}`)].map(key => [key, generatedAt])),
 };
 const generation = { ideas: [{ lead: 'latest-skaters-42', context: 'scoring-surge-42' }] };
-const candidateIds = candidatePool(factBank(board, now), generation).map(row => row.item.id);
+const pool = candidatePool(factBank(board, now), generation);
+const candidateIds = pool.map(row => row.item.id);
 const review = (...keep) => ({ decisions: candidateIds.map(id =>
   ({ id, score: keep.includes(id) ? 90 : 40, decision: keep.includes(id) ? 'kept' : 'rejected',
     reason: keep.includes(id) ? 'Verified in the official game sheet.' : 'Less timely than the selected angles.' })) });
 const combined = 'agent-latest-skaters-42-with-scoring-surge-42';
-const copy = (...keep) => approve(board, gameId, generation, review(...keep), now);
+const copy = (...keep) => approve(board, gameId, review(...keep), now, { candidates: pool });
 
 test('selects only the latest recent final during the Halifax overnight window', () => {
   assert.deepEqual(selectGame(board, () => false, now), { status: 'new-final', game_id: gameId });
@@ -54,6 +55,39 @@ test('requires observed standard tier and high effort on the inference wire', ()
   assert.throws(() => verifyInference({ ...request, reasoning: { effort: 'low' } }, {}), /Wrong reasoning effort/);
 });
 
+test('buys the standard-tier Sol high call ten minutes without ever opting into ultrafast', () => {
+  assert.equal(STANDARD_AGENT_TIMEOUT_MS, 10 * 60_000);
+  const args = codexArgs('/state/run/generation-1/schema.json');
+  assert.equal(args[args.indexOf('-m') + 1], 'gpt-6.2-sol');
+  assert.ok(args.includes('model_reasoning_effort="high"'));
+  assert.ok(args.includes('service_tier="default"'));
+  assert.ok(!args.join(' ').includes('ultrafast'));
+  assert.equal(args[args.indexOf('--output-schema') + 1], '/state/run/generation-1/schema.json');
+  assert.equal(args.at(-1), '-');
+});
+
+test('back-to-back finals pick the freshest unpublished final and never resurrect an older one', () => {
+  const newer = { ...season[0], id: gameId + 1, date: '2026-11-29', start_iso: '2026-11-29T19:00:00-04:00' };
+  const two = { ...board, season_results: [newer, ...season], recent: [newer, ...season] };
+  // The earlier final failed; the newer one still arrives and is selected.
+  assert.deepEqual(selectGame(two, () => false, now, gameId + 1), { status: 'new-final', game_id: gameId + 1 });
+  // The earlier final published while the newer one had not: the newer one is selected.
+  assert.deepEqual(selectGame(two, id => id === gameId, now, gameId + 1), { status: 'new-final', game_id: gameId + 1 });
+  // Both terminal: a repeated tick does no work and reports the freshest final.
+  assert.deepEqual(selectGame(two, () => true, now, gameId + 1), { status: 'already-published', game_id: gameId + 1 });
+  // A newer accepted final is never replaced by an unpublished older one: once the freshest is
+  // terminal, the older final is archived from its own scoped snapshot, newest first.
+  // A forced rehearsal names one final: it never reaches into a different archive final.
+  assert.deepEqual(selectGame(two, id => id === gameId + 1, now, gameId + 1),
+    { status: 'already-published', game_id: gameId + 1 });
+  // Without a force, the settled freshest final lets the older one be archived from its own
+  // snapshot, newest first.
+  assert.deepEqual(selectGame(two, id => id === gameId + 1, now),
+    { status: 'archive-final', game_id: gameId, latest_id: gameId + 1 });
+  // Manual rehearsal can only name the freshest final.
+  assert.throws(() => selectGame(two, () => false, now, gameId), /latest official final/);
+});
+
 test('builds agent compositions from verified facts and caps validity at the next game', () => {
   const report = copy(combined, 'save-night-5137');
   assert.deepEqual(report.kept.map(item => ({ id: item.id, expiry: item.valid_until })), [
@@ -66,28 +100,44 @@ test('builds agent compositions from verified facts and caps validity at the nex
 });
 
 test('rejects injected numbers, goalie projections, missing evidence and expired cards', () => {
-  const pool = factBank(board, now);
-  assert.throws(() => candidatePool(pool, { ideas: [{ lead: 'latest-skaters-42', context: 'save-night-5137' }] }),
+  const facts = factBank(board, now);
+  assert.throws(() => candidatePool(facts, { ideas: [{ lead: 'latest-skaters-42', context: 'save-night-5137' }] }),
     /unverified or unrelated facts/);
-  assert.throws(() => candidatePool(pool, { ideas: [{ ...generation.ideas[0], headline: 'Miller scored 99 goals' }] }),
+  assert.throws(() => candidatePool(facts, { ideas: [{ ...generation.ideas[0], headline: 'Miller scored 99 goals' }] }),
     /Unexpected JSON fields/);
   const injected = review('save-night-5137');
   injected.decisions.find(row => row.decision === 'kept').detail = 'Grant gets the nod on Friday.';
-  assert.throws(() => approve(board, gameId, generation, injected, now), /Unexpected JSON fields/);
+  assert.throws(() => approve(board, gameId, injected, now, { candidates: pool }), /Unexpected JSON fields/);
   const missing = { ...board, source_fetched_at: { ...board.source_fetched_at, player_42: null } };
   const noGeneration = { ideas: [] };
   const rejected = { decisions: factBank(missing, now).map(({ item }) => ({
     id: item.id, decision: item.id === 'latest-skaters-42' ? 'kept' : 'rejected', score: 90, reason: 'Claim checked carefully.',
   })) };
-  assert.throws(() => approve(missing, gameId, noGeneration, rejected, now), /Missing or stale HockeyTech timestamp for player_42/);
+  assert.throws(() => approve(missing, gameId, rejected, now,
+    { candidates: candidatePool(factBank(missing, now), noGeneration) }),
+  /Missing or stale HockeyTech timestamp for player_42/);
   const expired = { ...board, next_game: { ...board.next_game, start_iso: '2026-12-01T05:19:00Z' } };
-  assert.throws(() => approve(expired, gameId, generation, review(combined), now), /already expired/);
+  assert.throws(() => approve(expired, gameId, review(combined), now,
+    { candidates: candidatePool(factBank(expired, now), generation) }), /already expired/);
   assert.throws(() => checkSnapshot(board, gameId, now + 30 * 60000), /Stale or future/);
   const missingSheet = { ...board, source_fetched_at: { ...board.source_fetched_at, gameSummary_5137: null } };
   assert.throws(() => checkSnapshot(missingSheet, gameId, now), /Fresh HockeyTech source required: gameSummary_5137/);
 });
 
-function setup(t) {
+test('approves the exact pool the review received and reads a later expiry as freshness', () => {
+  // A rebuild at the publication clock would reject the expired fact and blame the agent for it.
+  assert.throws(() => approve(board, gameId, review(combined), now),
+    /approved only against the pool it received/);
+  assert.equal(approve(board, gameId, review(combined), now, { candidates: pool }).kept[0].id, combined);
+  assert.throws(() => approve(board, gameId, review(combined), now + 31 * 60000,
+    { snapshot: () => {}, candidates: pool }), FreshnessFailure);
+  // An expired card at publication is the same freshness failure, never a malformed review.
+  const late = { ...board, next_game: { ...board.next_game, start_iso: new Date(now + 60_000).toISOString() } };
+  assert.throws(() => approve(late, gameId, review(combined), now + 120_000,
+    { candidates: candidatePool(factBank(late, now), generation) }), /already expired/);
+});
+
+function setup(t, current = board) {
   const parent = path.join(homedir(), '.local/state/watch-rams');
   mkdirSync(parent, { recursive: true });
   const root = mkdtempSync(path.join(parent, 'overnight-test-'));
@@ -97,17 +147,17 @@ function setup(t) {
   const live = path.join(data, 'overnight-storylines.json');
   const original = '{"lastKnownGood": true}\r\n';
   writeFileSync(live, original);
-  writeFileSync(path.join(data, 'board.json'), JSON.stringify(board));
+  writeFileSync(path.join(data, 'board.json'), JSON.stringify(current));
   const seen = [];
   return { deploy, state, live, original, seen, args: {
     deploy, state, clock: () => now, log: () => {},
     snapshot: run => {
-      writeFileSync(path.join(run, 'board.json'), JSON.stringify(board));
+      writeFileSync(path.join(run, 'board.json'), JSON.stringify(current));
       const raw = path.join(run, 'raw');
       mkdirSync(raw);
-      for (const game of season) writeFileSync(path.join(raw, `gameSummary_${game.id}.json`), JSON.stringify({
+      for (const game of current.season_results) writeFileSync(path.join(raw, `gameSummary_${game.id}.json`), JSON.stringify({
         details: { id: game.id, final: '1' },
-        homeTeam: { info: { id: board.team.id }, stats: { goals: game.score.for } },
+        homeTeam: { info: { id: current.team.id }, stats: { goals: game.score.for } },
         visitingTeam: { info: { id: game.opp.id }, stats: { goals: game.score.against } },
       }));
     },
@@ -140,6 +190,16 @@ test('rolls back byte-for-byte if the real-kiosk gate fails after atomic replace
   assert.ok(!readdirSync(path.join(state, String(gameId))).includes('published.json'));
 });
 
+// Older finals inside the seven-day window are archived by design; these tests are about a
+// settled tick, so seed the earlier games as already archived.
+function settleEarlierFinals(state, latestId) {
+  for (const earlier of season.filter(game => game.id !== latestId)) {
+    const directory = path.join(state, String(earlier.id));
+    mkdirSync(directory, { recursive: true });
+    writeFileSync(path.join(directory, 'archived.json'), JSON.stringify({ status: 'archived', game_id: earlier.id }));
+  }
+}
+
 test('keeps an atomically verified publication and skips repeat runs with zero agent calls', async t => {
   const { args, live, seen, state } = setup(t);
   const result = await runOvernight(args);
@@ -147,8 +207,32 @@ test('keeps an atomically verified publication and skips repeat runs with zero a
   assert.deepEqual(result.kept, [combined]);
   assert.equal(JSON.parse(readFileSync(live)).items[0].id, combined);
   assert.equal(JSON.parse(readFileSync(path.join(state, String(gameId), 'published.json'))).game_id, gameId);
+  settleEarlierFinals(state, gameId);
   assert.deepEqual(await runOvernight({ ...args, forceGame: gameId }), { status: 'already-published', game_id: gameId });
   assert.deepEqual(seen, ['generation', 'review']);
+});
+
+test('retries a transient agent timeout on the next tick, then stops with zero agent calls', async t => {
+  const { args, live, original, state } = setup(t);
+  let calls = 0;
+  const flaky = { ...args, agent: (run, stage, input) => {
+    calls++;
+    if (calls === 1) throw new Error('generation agent failed: SIGKILL');
+    return args.agent(run, stage, input);
+  } };
+  await assert.rejects(runOvernight(flaky), /generation agent failed/);
+  assert.equal(readFileSync(live, 'utf8'), original);
+  const gameDir = path.join(state, String(gameId));
+  const [run] = readdirSync(gameDir).filter(name => name.startsWith('run-'));
+  const failure = JSON.parse(readFileSync(path.join(gameDir, run, 'failure.json')));
+  assert.deepEqual([failure.status, failure.retryable, failure.stage], ['failed', true, 'generation']);
+  assert.ok(!readdirSync(gameDir).includes('published.json'));
+  assert.equal(selectGame(board, id => existsSync(path.join(state, String(id), 'published.json')), now).status, 'new-final');
+  assert.equal((await runOvernight(flaky)).status, 'published');
+  settleEarlierFinals(state, gameId);
+  const settledCalls = calls;
+  assert.deepEqual(await runOvernight(flaky), { status: 'already-published', game_id: gameId });
+  assert.equal(calls, settledCalls);
 });
 
 test('recovers a crashed unaccepted swap before advancing the game gate', async t => {
@@ -168,4 +252,322 @@ test('recovers a crashed unaccepted swap before advancing the game gate', async 
   })).status, 'outside-overnight-window');
   assert.equal(readFileSync(live, 'utf8'), original);
   assert.deepEqual(seen, []);
+});
+
+// Picks the first kept player lead with a second kept fact about the same player, so one mock
+// agent can serve both the live snapshot and an archive's scoped snapshot.
+function adaptiveAgent() {
+  const chosen = new Map();
+  return (run, stage, input) => {
+    if (stage === 'generation') {
+      const kept = input.facts.filter(fact => fact.decision === 'kept' && fact.subject && fact.item.kind === 'player');
+      for (const lead of kept) {
+        const context = kept.find(other => other !== lead && other.subject === lead.subject &&
+          other.item.detail !== lead.item.detail);
+        if (context) {
+          chosen.set(run, `agent-${lead.item.id}-with-${context.item.id}`);
+          return { result: { ideas: [{ lead: lead.item.id, context: context.item.id }] }, receipt: {} };
+        }
+      }
+      chosen.set(run, null);
+      return { result: { ideas: [] }, receipt: {} };
+    }
+    const keep = chosen.get(run);
+    return { result: { decisions: input.candidates.map(candidate => ({
+      id: candidate.item.id, score: candidate.item.id === keep ? 90 : 40,
+      decision: candidate.item.id === keep ? 'kept' : 'rejected',
+      reason: candidate.item.id === keep ? 'Verified in the official game sheet.' : 'Less timely than the selected angles.',
+    })) }, receipt: {} };
+  };
+}
+
+function backToBack() {
+  const newer = { ...season[0], id: gameId + 1, date: '2026-11-29', start_iso: '2026-11-29T19:00:00-04:00' };
+  const twoSeason = [newer, ...season];
+  return {
+    ...board, season_results: twoSeason, recent: twoSeason,
+    standings: { divisions: [{ rows: [{ is_ramblers: true, gp: twoSeason.length }] }] },
+    skaters: board.skaters.map(player => ({ ...player,
+      last5: [{ game_id: newer.id, pts: 3, g: 1, a: 2 }, ...player.last5] })),
+    source_fetched_at: { ...board.source_fetched_at, [`gameSummary_${newer.id}`]: generatedAt },
+  };
+}
+
+test('two ticks publish the newer final live, then archive the older one without replacing it', async t => {
+  const current = backToBack(), newerId = gameId + 1;
+  const { args, live, state } = setup(t, current);
+  const agent = adaptiveAgent();
+  const published = await runOvernight({ ...args, agent });
+  assert.deepEqual([published.status, published.game_id], ['published', newerId]);
+  const liveCards = readFileSync(live, 'utf8');
+  assert.equal(JSON.parse(liveCards).game_id, newerId);
+  // The next tick sees the fresher final already terminal and archives the earlier one.
+  const archived = await runOvernight({ ...args, agent });
+  assert.deepEqual([archived.status, archived.game_id, archived.latest_id, archived.live],
+    ['archived', gameId, newerId, false]);
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  const feed = JSON.parse(readFileSync(path.join(state, String(gameId), 'archive', 'feed.json')));
+  assert.deepEqual([feed.archived, feed.live, feed.game_id, feed.scope.through_game_id, feed.revision[0]],
+    [true, false, gameId, gameId, gameId]);
+  assert.ok(feed.items.length >= 1 && feed.items.every(card => Date.parse(card.valid_until) > now));
+  // The archived copy is scoped to the archived final: its "last game" wording names Nov 28,
+  // never the fresher Nov 29 game whose cards stay on the live feed.
+  const archivedCard = feed.items.find(card => card.detail.includes('Coen Miller'));
+  assert.ok(archivedCard && archivedCard.detail.includes('Nov 28') && !archivedCard.detail.includes('Nov 29'));
+  assert.ok(JSON.parse(liveCards).items.every(card => !card.detail.includes('Nov 28')));
+  const receipt = JSON.parse(readFileSync(path.join(state, String(gameId), 'archived.json')));
+  assert.deepEqual([receipt.status, receipt.kept.length > 0, receipt.live], ['archived', true, false]);
+  assert.equal(existsSync(path.join(state, String(gameId), 'published.json')), false);
+  // Back-to-back: the next tick advances to the final after that one instead of redoing 5137.
+  assert.equal((await runOvernight({ ...args, agent })).game_id, gameId - 1);
+  // Once every recent final is terminal the tick costs no agent calls.
+  settleEarlierFinals(state, newerId);
+  assert.deepEqual(await runOvernight({ ...args, agent }), { status: 'already-published', game_id: newerId });
+});
+
+test('records a precise refusal instead of faking an archive when the factual gate keeps nothing', async t => {
+  const current = backToBack(), newerId = gameId + 1;
+  const { args, live, state } = setup(t, current);
+  const agent = adaptiveAgent();
+  const published = await runOvernight({ ...args, agent });
+  assert.equal(published.game_id, newerId);
+  const liveCards = readFileSync(live, 'utf8');
+  // The reviewer keeps none of the older final's candidates.
+  const refusing = { ...agent, review: (run, stage, input) => ({
+    result: { decisions: input.candidates.map(candidate => ({ id: candidate.item.id, score: 30,
+      decision: 'rejected', reason: 'Nothing on this earlier final still reads as fresh.' })) }, receipt: {} }) };
+  const refused = await runOvernight({ ...args, agent: (run, stage, input) =>
+    stage === 'review' ? refusing.review(run, stage, input) : agent(run, stage, input) });
+  assert.equal(refused.status, 'unavailable');
+  assert.match(refused.reason, /Review must keep one to six distinct cards/);
+  assert.equal(refused.archived, false);
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  const terminal = JSON.parse(readFileSync(path.join(state, String(gameId), 'archive-unavailable.json')));
+  assert.deepEqual([terminal.status, terminal.live, terminal.game_id], ['unavailable', false, gameId]);
+  assert.equal(existsSync(path.join(state, String(gameId), 'archived.json')), false);
+  assert.equal(existsSync(path.join(state, String(gameId), 'archive', 'feed.json')), false);
+  // The refusal is terminal, so a later tick advances past this final instead of re-reviewing it.
+  assert.equal((await runOvernight({ ...args, agent })).game_id, gameId - 1);
+  assert.deepEqual(JSON.parse(readFileSync(path.join(state, String(gameId), 'archive-unavailable.json'))).reason,
+    terminal.reason);
+});
+
+test('a failed archive attempt retries the earlier final, then settles it without touching the live cards', async t => {
+  const current = backToBack(), newerId = gameId + 1;
+  const { args, live, state } = setup(t, current);
+  const agent = adaptiveAgent();
+  assert.equal((await runOvernight({ ...args, agent })).game_id, newerId);
+  const liveCards = readFileSync(live, 'utf8');
+  let calls = 0;
+  const flaky = { ...args, agent: (run, stage, input) => {
+    if (stage === 'generation' && calls++ === 0) throw new Error('generation agent failed: SIGKILL');
+    return agent(run, stage, input);
+  } };
+  const gameDir = path.join(state, String(gameId));
+  await assert.rejects(runOvernight(flaky), /generation agent failed/);
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  const [run] = readdirSync(gameDir).filter(name => name.startsWith('run-'));
+  const failure = JSON.parse(readFileSync(path.join(gameDir, run, 'failure.json')));
+  assert.deepEqual([failure.status, failure.retryable, failure.stage], ['failed', true, 'generation']);
+  assert.equal(existsSync(path.join(gameDir, 'archived.json')), false);
+  // The retry reuses the same run and the same snapshot, then settles the earlier final.
+  assert.equal((await runOvernight(flaky)).status, 'archived');
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  assert.equal(JSON.parse(readFileSync(path.join(gameDir, 'archived.json'))).game_id, gameId);
+});
+
+// The real agent writes one completed inference directory per stage attempt. The stub records the
+// same shapes so a test can prove which receipt the next tick is allowed to replay.
+const recordReceipt = (run, stage) => mkdirSync(path.join(run, `${stage}-1`), { recursive: true });
+const entriesIn = run => readdirSync(run);
+
+test('archives an older final by deriving its recent window from the official season rows', async t => {
+  const current = backToBack(), newerId = gameId + 1;
+  // The fresh board's recent list carries only the freshest final, but the older final is still an
+  // official season row, so its archived window is derived from those rows instead of throwing.
+  const truncated = { ...current, recent: current.recent.slice(0, 1) };
+  const { args, live, state } = setup(t, truncated);
+  const agent = adaptiveAgent();
+  assert.equal((await runOvernight({ ...args, agent })).game_id, newerId);
+  const liveCards = readFileSync(live, 'utf8');
+  const archived = await runOvernight({ ...args, agent });
+  assert.deepEqual([archived.status, archived.game_id, archived.latest_id, archived.live],
+    ['archived', gameId, newerId, false]);
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  const feed = JSON.parse(readFileSync(path.join(state, String(gameId), 'archive', 'feed.json')));
+  // The derived window still ends at the archived final, never at the fresher Nov 29 game.
+  assert.deepEqual([feed.revision[0], feed.scope.through_game_id], [gameId, gameId]);
+  assert.ok(feed.items.length >= 1);
+  assert.equal(existsSync(path.join(state, String(gameId), 'archive-unavailable.json')), false);
+});
+
+test('records a per-game disposition when the recent window cannot be projected, and advances', async t => {
+  const current = backToBack(), newerId = gameId + 1;
+  // The recent list disagrees with the official season rows for the older final: that game gets a
+  // clear disposition instead of throwing before a refusal and blocking the queue every tick.
+  const tampered = { ...current,
+    recent: [current.recent[0], { ...current.recent[1], score: { for: 9, against: 0 } }] };
+  const { args, live, state } = setup(t, tampered);
+  const agent = adaptiveAgent();
+  assert.equal((await runOvernight({ ...args, agent })).game_id, newerId);
+  const liveCards = readFileSync(live, 'utf8');
+  const refused = await runOvernight({ ...args, agent });
+  assert.deepEqual([refused.status, refused.game_id, refused.stage], ['unavailable', gameId, 'archive-view']);
+  assert.match(refused.reason, /disagrees with the official season rows/);
+  assert.deepEqual([refused.live, refused.archived, refused.generation, refused.review],
+    [false, false, null, null]);
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  const gameDir = path.join(state, String(gameId));
+  const terminal = JSON.parse(readFileSync(path.join(gameDir, 'archive-unavailable.json')));
+  assert.deepEqual([terminal.status, terminal.stage, terminal.live], ['unavailable', 'archive-view', false]);
+  assert.equal(existsSync(path.join(gameDir, 'archived.json')), false);
+  // The disposition settles that one game: selection moves on to the final before it.
+  const settled = id => ['published.json', 'archived.json', 'archive-unavailable.json']
+    .some(file => existsSync(path.join(state, String(id), file)));
+  assert.equal(selectGame(tampered, settled, now).game_id, gameId - 1);
+});
+
+test('retries a malformed live generation payload with a fresh receipt and no repeat review spend', async t => {
+  const { args, live, original, state } = setup(t);
+  let generations = 0;
+  const seen = [];
+  const malformed = { ...args, agent: (run, stage, input) => {
+    seen.push(stage);
+    if (stage === 'generation' && generations++ === 0) {
+      recordReceipt(run, stage);
+      return { result: { ideas: [{ lead: 'latest-skaters-42', context: 'save-night-5137' }] }, receipt: {} };
+    }
+    recordReceipt(run, stage);
+    return args.agent(run, stage, input);
+  } };
+  await assert.rejects(runOvernight(malformed), /unverified or unrelated facts/);
+  assert.equal(readFileSync(live, 'utf8'), original);
+  const gameDir = path.join(state, String(gameId));
+  const [run] = readdirSync(gameDir).filter(name => name.startsWith('run-'));
+  const failure = JSON.parse(readFileSync(path.join(gameDir, run, 'failure.json')));
+  assert.deepEqual([failure.retryable, failure.stage], [true, 'generation']);
+  // The invalid inference is moved aside, so the next tick buys a fresh generation.
+  const first = entriesIn(path.join(gameDir, run));
+  assert.ok(!first.includes('generation-1'));
+  assert.ok(first.some(name => /^generation-1-rejected-/.test(name)));
+  assert.ok(!first.includes('review-1'));
+  // The retry pays one fresh generation plus the first review, then publishes.
+  assert.equal((await runOvernight(malformed)).status, 'published');
+  assert.deepEqual(seen, ['generation', 'generation', 'review']);
+  const retried = entriesIn(path.join(gameDir, run));
+  assert.ok(retried.includes('generation-1'));
+  assert.ok(retried.includes('review-1'));
+});
+
+test('retries a malformed live review payload and keeps the generation receipt', async t => {
+  const { args, live, original, state } = setup(t);
+  let reviews = 0;
+  const flaky = { ...args, agent: (run, stage, input) => {
+    recordReceipt(run, stage);
+    if (stage === 'review' && reviews++ === 0) {
+      return { result: { decisions: [{ id: candidateIds[0], score: 90, decision: 'kept',
+        reason: 'Only one candidate reviewed.' }] }, receipt: {} };
+    }
+    return args.agent(run, stage, input);
+  } };
+  await assert.rejects(runOvernight(flaky), /Review must cover the whole pool/);
+  assert.equal(readFileSync(live, 'utf8'), original);
+  const gameDir = path.join(state, String(gameId));
+  const [run] = readdirSync(gameDir).filter(name => name.startsWith('run-'));
+  const failure = JSON.parse(readFileSync(path.join(gameDir, run, 'failure.json')));
+  assert.deepEqual([failure.retryable, failure.stage], [true, 'review']);
+  const first = entriesIn(path.join(gameDir, run));
+  assert.ok(first.includes('generation-1'));
+  assert.ok(!first.some(name => /^generation-.*-rejected-/.test(name)));
+  assert.ok(first.some(name => /^review-1-rejected-/.test(name)));
+  // The retry reuses the run and only pays for a fresh review, then publishes.
+  assert.equal((await runOvernight(flaky)).status, 'published');
+  assert.equal(JSON.parse(readFileSync(live)).items[0].id, combined);
+});
+
+test('retries a malformed archive review without re-buying the good generation receipt', async t => {
+  const current = backToBack(), newerId = gameId + 1;
+  const { args, live, state } = setup(t, current);
+  const agent = adaptiveAgent();
+  assert.equal((await runOvernight({ ...args, agent })).game_id, newerId);
+  const liveCards = readFileSync(live, 'utf8');
+  let malformed = true;
+  const seen = [];
+  const flaky = { ...args, agent: (run, stage, input) => {
+    seen.push(stage);
+    recordReceipt(run, stage);
+    if (stage === 'review' && malformed) return { result: { decisions: [] }, receipt: {} };
+    return agent(run, stage, input);
+  } };
+  await assert.rejects(runOvernight(flaky), /Review must cover the whole pool/);
+  const gameDir = path.join(state, String(gameId));
+  const [run] = readdirSync(gameDir).filter(name => name.startsWith('run-'));
+  const failure = JSON.parse(readFileSync(path.join(gameDir, run, 'failure.json')));
+  assert.deepEqual([failure.retryable, failure.stage], [true, 'review']);
+  // Only the bad review receipt is invalidated; the good generation receipt stays payable.
+  const first = entriesIn(path.join(gameDir, run));
+  assert.ok(first.includes('generation-1'));
+  assert.ok(!first.some(name => /^generation-.*-rejected-/.test(name)));
+  assert.ok(!first.includes('review-1'));
+  assert.ok(first.some(name => /^review-1-rejected-/.test(name)));
+  assert.equal(existsSync(path.join(gameDir, 'archive-unavailable.json')), false);
+  assert.equal(existsSync(path.join(gameDir, 'archived.json')), false);
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  // The retry reuses the run, re-buys only the review, and settles the earlier final.
+  malformed = false;
+  assert.equal((await runOvernight(flaky)).status, 'archived');
+  assert.deepEqual(seen, ['generation', 'review', 'generation', 'review']);
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+});
+
+test('a card that expires during review is retried as freshness, never as a malformed response', async t => {
+  const soon = { ...board, next_game: { ...board.next_game, start_iso: new Date(now + 60_000).toISOString() } };
+  const { args, live, original, state } = setup(t, soon);
+  let late = false;
+  const expiring = { ...args, clock: () => late ? now + 120_000 : now, agent: (run, stage, input) => {
+    recordReceipt(run, stage);
+    if (stage === 'review') late = true;
+    return args.agent(run, stage, input);
+  } };
+  await assert.rejects(runOvernight(expiring), /already expired/);
+  assert.equal(readFileSync(live, 'utf8'), original);
+  const gameDir = path.join(state, String(gameId));
+  const [run] = readdirSync(gameDir).filter(name => name.startsWith('run-'));
+  const failure = JSON.parse(readFileSync(path.join(gameDir, run, 'failure.json')));
+  // The stage is not reusable: a stale card needs a fresh snapshot and a new generation.
+  assert.deepEqual([failure.retryable, failure.stage], [true, 'facts']);
+  // The reviewer answered correctly about the pool it received, so no receipt is discarded.
+  const entries = entriesIn(path.join(gameDir, run));
+  assert.ok(entries.includes('generation-1') && entries.includes('review-1'));
+  assert.ok(!entries.some(name => /-rejected-/.test(name)));
+  assert.equal(existsSync(path.join(gameDir, 'published.json')), false);
+});
+
+test('an archive that goes stale during review is retried instead of refusing the game', async t => {
+  const current = backToBack(), newerId = gameId + 1;
+  const { args, live, state } = setup(t, current);
+  const agent = adaptiveAgent();
+  assert.equal((await runOvernight({ ...args, agent })).game_id, newerId);
+  const liveCards = readFileSync(live, 'utf8');
+  let stale = false;
+  const expiring = { ...args, clock: () => stale ? now + 31 * 60000 : now, agent: (run, stage, input) => {
+    recordReceipt(run, stage);
+    if (stage === 'review') stale = true;
+    return agent(run, stage, input);
+  } };
+  await assert.rejects(runOvernight(expiring), /over 30 minutes old/);
+  const gameDir = path.join(state, String(gameId));
+  // A spent snapshot or a race is not this game's disposition: nothing terminal is written.
+  assert.equal(existsSync(path.join(gameDir, 'archive-unavailable.json')), false);
+  assert.equal(existsSync(path.join(gameDir, 'archived.json')), false);
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  const [run] = readdirSync(gameDir).filter(name => name.startsWith('run-'));
+  const failure = JSON.parse(readFileSync(path.join(gameDir, run, 'failure.json')));
+  assert.deepEqual([failure.status, failure.retryable, failure.stage], ['failed', true, 'facts']);
+  assert.ok(!entriesIn(path.join(gameDir, run)).some(name => /-rejected-/.test(name)));
+  // The next tick retries from a fresh snapshot and settles the earlier final.
+  stale = false;
+  assert.equal((await runOvernight({ ...args, agent })).status, 'archived');
+  assert.equal(readFileSync(live, 'utf8'), liveCards);
+  assert.equal(JSON.parse(readFileSync(path.join(gameDir, 'archived.json'))).game_id, gameId);
 });

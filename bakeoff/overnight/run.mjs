@@ -6,8 +6,8 @@ import {
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { approve, candidatePool, checkSnapshot, factBank, revision } from './cards.mjs';
-import { runAgent } from './agent.mjs';
+import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure, InvalidAgentPayload, revision } from './cards.mjs';
+import { invalidateAgent, runAgent } from './agent.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
 const readJson = filename => JSON.parse(readFileSync(filename, 'utf8'));
@@ -44,8 +44,77 @@ function readOptional(filename) {
   }
 }
 
-export function selectGame(board, published, now, forceGame) {
-  const observed = revision(board)?.[0];
+const DAY = 86_400_000;
+const RECENT_DAYS = 7;
+
+// Recent official finals, newest first. season_results is already newest-first.
+function recentFinals(board, now) {
+  return (board.season_results ?? []).filter(game => {
+    const started = Date.parse(game.start_iso);
+    return game.final && Number.isSafeInteger(game.id) &&
+      started <= now && now - started < RECENT_DAYS * DAY;
+  });
+}
+
+function gameFor(board, id) {
+  return [...(board?.season_results ?? []), ...(board?.recent ?? [])]
+    .find(game => String(game.id) === String(id)) ?? null;
+}
+
+const publishedFile = (state, id) => path.join(state, String(id), 'published.json');
+const archivedFile = (state, id) => path.join(state, String(id), 'archived.json');
+const unavailableFile = (state, id) => path.join(state, String(id), 'archive-unavailable.json');
+
+// A final is terminally handled once it is the served revision, an archived review, or a
+// reviewed refusal that records why no safe archive exists.
+export function gameSettled(state, id) {
+  return [publishedFile, archivedFile, unavailableFile].some(file => existsSync(file(state, id)));
+}
+
+// Older finals are archived from the same fresh official snapshot, scoped to the games that had
+// been played when the archived final was. The freshest final stays the live source, and this view
+// keeps "last game" wording honest for the archived game instead of the newest one.
+// The recent window is derived from the official season rows themselves (the board builds it as a
+// prefix of those rows), so a truncated or stale recent list can never strand an archive by
+// hiding a final the season rows still carry. Only the game window is scoped here: team and player
+// season aggregates, league ranks and goalie season lines remain the present snapshot, so archived
+// copy must never present one of those as if it were the value as of this older final.
+function archiveRecent(board, played) {
+  assert.ok(Array.isArray(board.recent) && board.recent.length > 0, 'Fresh snapshot has no recent games window');
+  const official = new Map(board.season_results.map(game => [String(game.id), game]));
+  for (const game of board.recent) {
+    assert.deepEqual(game, official.get(String(game.id)),
+      `Recent game ${game.id} disagrees with the official season rows`);
+  }
+  return played.slice(0, board.recent.length);
+}
+
+export function archiveView(board, id) {
+  assert.notEqual(revision(board)?.[0], id, 'The freshest final publishes live, never to the archive');
+  const target = board.season_results?.find(game => game.id === id);
+  assert.ok(target?.final, `Game ${id} is not an official final in the fresh snapshot`);
+  const start = Date.parse(target.start_iso);
+  assert.ok(Number.isFinite(start), `Game ${id} has no usable start time`);
+  const played = board.season_results.filter(game => Date.parse(game.start_iso) <= start);
+  assert.equal(played[0]?.id, id, 'Archived final is not the newest game through its own date');
+  const recent = archiveRecent(board, played);
+  assert.equal(recent[0]?.id, id, 'Archived final is missing from recent games');
+  return { ...board, season_results: played, recent };
+}
+
+// The archive view is a projection of one already-validated fresh snapshot, never a second
+// source: every field except the scoped season/recent window must be the fresh snapshot itself.
+export function checkArchiveView(board, view, id) {
+  const expected = archiveView(board, id);
+  assert.deepEqual(view.season_results, expected.season_results,
+    'Archived snapshot is not the fresh official season prefix');
+  assert.deepEqual(view.recent, expected.recent, 'Archived recent games are not the fresh official prefix');
+  assert.equal(revision(view)?.[0], id, 'Archived snapshot does not start at the archived final');
+}
+
+export function selectGame(board, settled, now, forceGame) {
+  const finals = (board.season_results ?? []).filter(game => game.final && Number.isSafeInteger(game.id));
+  const observed = revision(board)?.[0] ?? finals[0]?.id ?? null;
   if (forceGame !== undefined) {
     assert.equal(observed, forceGame, 'Manual rehearsal must name the latest official final');
   } else {
@@ -55,10 +124,18 @@ export function selectGame(board, published, now, forceGame) {
     if (hour < 1 || hour >= 6) return { status: 'outside-overnight-window' };
   }
   if (!observed) return { status: 'no-final' };
-  if (published(observed)) return { status: 'already-published', game_id: observed };
-  const started = Date.parse(board.season_results[0].start_iso);
-  if (!(started <= now && now - started < 7 * 86_400_000)) return { status: 'no-recent-final', game_id: observed };
-  return { status: 'new-final', game_id: observed };
+  const recent = recentFinals(board, now);
+  if (!recent.length || recent[0].id !== observed) return { status: 'no-recent-final', game_id: observed };
+  // The freshest unpublished final always publishes live first: the served feed and the curated
+  // storyline card both key on the latest final's revision. Only once that is terminal does an
+  // older unpublished final inside the same seven-day window get a reviewed archive, newest
+  // first, so a failure on one never strands the next.
+  if (!settled(observed)) return { status: 'new-final', game_id: observed };
+  // A forced rehearsal names one game: it never reaches into a different archive final.
+  if (forceGame !== undefined) return { status: 'already-published', game_id: observed };
+  const older = recent.slice(1).find(game => !settled(game.id));
+  if (older) return { status: 'archive-final', game_id: older.id, latest_id: observed };
+  return { status: 'already-published', game_id: observed };
 }
 
 function rollback(transaction, pending, liveFile = transaction.liveFile) {
@@ -129,23 +206,97 @@ function callAttendance(id) {
   });
 }
 
-export function runAttendance(state, id, now, replay = false, invoke = callAttendance) {
-  if (process.env.BOARD_ATTENDANCE_HOOK !== '1') return;
+const attendanceState = () => process.env.ATTENDANCE_GRAPH_STATE ??
+  path.join(process.env.HOME ?? '', '.local/state/watch-rams/attendance-graph');
+
+// Attendance already accepted into the graph's live dataset, or undefined when the game
+// (or whole dataset) is not published yet.
+function acceptedAttendance(id) {
+  try {
+    const data = JSON.parse(readFileSync(path.join(attendanceState(), 'current', 'data.json'), 'utf8'));
+    const game = (Array.isArray(data.games) ? data.games : []).find(row => String(row.id) === String(id));
+    return game ? game.attendance : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const reportedCount = value => Number.isSafeInteger(value) && value > 0 ? value : null;
+
+function settledAcknowledged(previous) {
+  try {
+    const acknowledged = JSON.parse(previous);
+    return acknowledged?.status === 'ok' && acknowledged.output?.trim() !== 'ineligible';
+  } catch {
+    // A truncated receipt must not wedge every future tick; re-run the hook instead.
+    return false;
+  }
+}
+
+// The hook already refused this exact official crowd. Another review of unchanged input would
+// only burn inference, so the row waits for a different count instead.
+function refusedSameCrowd(previous, reported) {
+  try {
+    const prior = JSON.parse(previous);
+    return prior?.status === 'ineligible' && prior.reported === reported;
+  } catch {
+    return false;
+  }
+}
+
+export function runAttendance(state, id, now, replay = false, invoke = callAttendance, board = null) {
+  if (process.env.BOARD_ATTENDANCE_HOOK !== '1') return 'disabled';
   const eventDir = path.join(state, 'home-finals');
-  if (!existsSync(path.join(eventDir, `${id}.json`))) return;
+  const event = path.join(eventDir, `${id}.json`);
+  if (board) {
+    const game = gameFor(board, id);
+    if (!game || !game.final) return 'not-final';
+    if (!game.home) return 'not-home';
+    // A home final accepted before the event file existed still needs its record and crowd.
+    if (!existsSync(event)) {
+      mkdirSync(eventDir, { recursive: true, mode: 0o700 });
+      save(event, { game_id: id, snapshot: null, source_generated_at: board.generated_at ?? null, backfilled: true });
+    }
+  }
+  if (!existsSync(event)) return 'no-event';
   const statusFile = path.join(eventDir, `${id}-attendance.json`);
   const previous = readOptional(statusFile);
-  if (!replay && previous) {
-    const acknowledged = JSON.parse(previous);
-    if (acknowledged?.status === 'ok' && acknowledged.output?.trim() !== 'ineligible') return;
+  if (!replay) {
+    if (board) {
+      const accepted = acceptedAttendance(id);
+      const reported = reportedCount(Number(gameFor(board, id)?.attendance));
+      // Publish a new home final even before its crowd arrives. Once its gap is accepted,
+      // wait for a positive official count; transient hook failures are still retryable.
+      if (reportedCount(accepted) !== null || (reported === null && accepted === null) ||
+        (reported === null && settledAcknowledged(previous)) || refusedSameCrowd(previous, reported)) return 'settled';
+    } else if (previous !== null && settledAcknowledged(previous)) return 'settled';
   }
   const result = invoke(id);
   const output = result.stdout?.trim() ?? '';
   const status = result.status !== 0 ? 'failed' : output === 'ineligible' ? 'ineligible' :
     (output === 'unchanged' || output.startsWith('accepted ')) ? 'ok' : 'failed';
-  save(statusFile, { status, attempted_at: iso(now), exit_code: result.status,
+  const reported = board ? reportedCount(Number(gameFor(board, id)?.attendance)) : null;
+  save(statusFile, { status, reported, attempted_at: iso(now), exit_code: result.status,
     error: result.error?.message ?? null, output: (result.stdout ?? '') + (result.stderr ?? '') });
   if (status !== 'ok') console.error(`Attendance hook ${status} for ${id}; see ${statusFile}`);
+  return status;
+}
+
+// One hook run rebuilds the whole home-crowd graph, so the rows are visited newest-first and every
+// row that still needs the hook gets its turn: an ineligible or failed newest row never starves an
+// older row's late crowd. Rows with nothing new settle without starting the hook. An explicit
+// replay names one game; every other home final keeps the normal accepted-crowd guard.
+export function reconcileAttendance(state, board, now, replayGame = null, invoke = callAttendance) {
+  if (process.env.BOARD_ATTENDANCE_HOOK !== '1') return { status: 'disabled', results: [] };
+  const homeFinals = recentFinals(board, now).filter(game => game.home);
+  if (!homeFinals.length) return { status: 'no-home-final', results: [] };
+  const results = [];
+  for (const game of homeFinals) {
+    const replay = replayGame != null && String(game.id) === String(replayGame);
+    const status = runAttendance(state, game.id, now, replay, invoke, board);
+    if (['ok', 'failed', 'ineligible'].includes(status)) results.push({ game_id: game.id, status });
+  }
+  return { status: results.length ? 'ran' : 'settled', results };
 }
 
 function renderPreview(run) {
@@ -176,13 +327,25 @@ export async function runOvernight({
       status: existsSync(path.join(transaction.game, 'published.json')) ? 'already-accepted' : 'interrupted-publication-restored' });
   }
   const liveBoard = () => readJson(path.join(deploy, 'data', 'board.json'));
-  const picked = selectGame(liveBoard(), id => existsSync(path.join(state, String(id), 'published.json')), clock(), forceGame);
-  if (picked.status !== 'new-final') {
-    if (picked.status === 'already-published') runAttendance(state, picked.game_id, clock(), forceGame !== undefined);
-    log(JSON.stringify({ ...picked, agent_calls: 0 }));
+  const picked = selectGame(liveBoard(), id => gameSettled(state, id), clock(), forceGame);
+  if (picked.status !== 'new-final' && picked.status !== 'archive-final') {
+    let attendance = 'skipped';
+    if (picked.status === 'already-published') {
+      // Storylines are settled, but a late HockeyTech crowd number still needs the graph.
+      attendance = reconcileAttendance(state, liveBoard(), clock(), forceGame);
+    }
+    log(JSON.stringify({ ...picked, attendance, agent_calls: 0 }));
     return picked;
   }
+  if (picked.status === 'archive-final') {
+    // An older final is archived only once the freshest one is terminal. Its crowd is
+    // reconciled first so a late bar cannot be lost behind the archive work.
+    log(JSON.stringify({ ...picked, attendance: reconcileAttendance(state, liveBoard(), clock(),
+      forceGame) }));
+  }
   const id = picked.game_id;
+  // Both paths validate and reuse a run against the freshest final, the only live revision.
+  const observed = picked.latest_id ?? id;
   const game = path.join(state, String(id));
   mkdirSync(game, { recursive: true, mode: 0o700 });
   const candidates = readdirSync(game).filter(name => name.startsWith('run-')).sort().reverse();
@@ -190,11 +353,11 @@ export async function runOvernight({
   for (const candidate of candidates) {
     const directory = path.join(game, candidate);
     try {
-      checkSnapshot(readJson(path.join(directory, 'board.json')), id, clock());
+      checkSnapshot(readJson(path.join(directory, 'board.json')), observed, clock());
       // A structurally terminal failed attempt needs a new snapshot and trace. Render and Pi
       // retries can reuse the same source, exact prompts and completed inference receipts.
       const failure = readOptional(path.join(directory, 'failure.json'));
-      if (!failure || ['generation', 'review', 'render', 'kiosk', 'publish'].includes(JSON.parse(failure).stage)) {
+      if (!failure || ['generation', 'review', 'render', 'kiosk', 'publish', 'archive'].includes(JSON.parse(failure).stage)) {
         run = directory;
         break;
       }
@@ -211,6 +374,19 @@ export async function runOvernight({
     stage = stageName;
     log(JSON.stringify({ game_id: id, stage, run }));
   };
+  // A structurally invalid agent response is retryable: move only that stage's completed receipt
+  // aside so the next tick buys a fresh answer, and leave a good peer receipt payable once.
+  const checkedPayload = (stageName, build) => {
+    try {
+      return build();
+    } catch (error) {
+      if (error instanceof InvalidAgentPayload) {
+        stage = stageName;
+        invalidateAgent(run, stageName);
+      }
+      throw error;
+    }
+  };
   try {
     progress('snapshot');
     const snapshotFile = path.join(run, 'board.json');
@@ -218,24 +394,86 @@ export async function runOvernight({
     const board = readJson(snapshotFile);
     const approvedAt = Date.parse(board.generated_at);
     const observedRevision = revision(board);
-    checkSnapshot(board, id, clock());
+    checkSnapshot(board, observed, clock());
     checkOfficialSheets(run, board);
     assert.deepEqual(revision(liveBoard()), observedRevision, 'Served board and fresh snapshot have different game revisions');
+    if (picked.status === 'archive-final') {
+      // A projection that cannot be built from the fresh official snapshot is one game's
+      // disposition, never a wedge that re-selects the same final every tick.
+      const refuse = (error, refusalStage, receipts = {}) => {
+        // A reviewed refusal is a record, not a publication: name the exact gate that blocked
+        // the archive instead of writing a feed nobody accepted.
+        const refusal = { status: 'unavailable', archived: false, live: false, game_id: id,
+          latest_id: observed, stage: refusalStage, reason: error.message, refused_at: iso(clock()),
+          source_generated_at: board.generated_at, run, generation: receipts.generation?.receipt ?? null,
+          review: receipts.review?.receipt ?? null };
+        save(path.join(run, 'archive-unavailable.json'), refusal);
+        save(unavailableFile(state, id), refusal);
+        log(JSON.stringify(refusal));
+        return refusal;
+      };
+      let view, facts;
+      try {
+        view = archiveView(board, id);
+        facts = factBank(view, approvedAt);
+      } catch (error) {
+        return refuse(error, 'archive-view');
+      }
+      progress('generation');
+      const generation = agent(run, 'generation', { snapshot: view, facts });
+      const pool = checkedPayload('generation', () => candidatePool(facts, generation.result));
+      progress('review');
+      const review = agent(run, 'review', { snapshot: view, game_id: id, candidates: pool });
+      progress('facts');
+      let report;
+      try {
+        report = checkedPayload('review', () => approve(view, id, review.result, clock(), {
+          candidates: pool,
+          snapshot: (scoped, scopedId) => checkArchiveView(board, scoped, scopedId),
+        }));
+      } catch (error) {
+        // A malformed agent answer is retried with a fresh inference, and so is a snapshot or card
+        // that went stale while the agents ran: neither is this game's disposition. Only a factual
+        // gate that refuses the reviewed content writes a terminal archive refusal.
+        if (error instanceof InvalidAgentPayload || error instanceof FreshnessFailure) throw error;
+        return refuse(error, 'facts', { generation, review });
+      }
+      const feed = { archived: true, live: false, game_id: id, revision: revision(view),
+        generated_at: report.reviewed_at, source_generated_at: board.generated_at,
+        scope: { through_game_id: id, games: view.season_results.length }, items: report.kept };
+      save(path.join(run, 'review.json'), { ...report, scope: 'archived',
+        agents: { generation: generation.receipt, review: review.receipt } });
+      progress('archive');
+      // The served feed keeps the freshest accepted revision; an archived game is never
+      // written there, and a newer final that arrives mid-run wins the next tick instead.
+      assert.deepEqual(revision(liveBoard()), observedRevision, 'Served game changed before archiving');
+      const artifact = path.join(game, 'archive');
+      mkdirSync(artifact, { recursive: true, mode: 0o700 });
+      save(path.join(artifact, 'feed.json'), feed);
+      const receipt = { status: 'archived', archived: true, live: false, game_id: id, latest_id: observed,
+        archived_at: iso(clock()), source_generated_at: board.generated_at, scope: feed.scope,
+        kept: report.kept.map(card => card.id), candidates: report.reviewed.length,
+        feed: path.join(artifact, 'feed.json'), run,
+        generation: generation.receipt, review: review.receipt };
+      save(archivedFile(state, id), receipt);
+      log(JSON.stringify(receipt));
+      return receipt;
+    }
     if (board.recent[0].home) {
       const eventDir = path.join(state, 'home-finals');
       mkdirSync(eventDir, { recursive: true, mode: 0o700 });
       const event = path.join(eventDir, `${id}.json`);
       if (!existsSync(event)) save(event, { game_id: id, snapshot: snapshotFile, source_generated_at: board.generated_at });
-      runAttendance(state, id, clock());
+      runAttendance(state, id, clock(), false, callAttendance, board);
     }
     const facts = factBank(board, approvedAt);
     progress('generation');
     const generation = agent(run, 'generation', { snapshot: board, facts });
-    const pool = candidatePool(facts, generation.result);
+    const pool = checkedPayload('generation', () => candidatePool(facts, generation.result));
     progress('review');
     const review = agent(run, 'review', { snapshot: board, game_id: id, candidates: pool });
     progress('facts');
-    const report = approve(board, id, generation.result, review.result, clock());
+    const report = checkedPayload('review', () => approve(board, id, review.result, clock(), { candidates: pool }));
     const feed = { game_id: id, revision: observedRevision, generated_at: report.reviewed_at,
       source_generated_at: board.generated_at, items: report.kept };
     save(path.join(run, 'review.json'), { ...report, agents: { generation: generation.receipt, review: review.receipt } });
@@ -264,7 +502,9 @@ export async function runOvernight({
     log(JSON.stringify(accepted));
     return accepted;
   } catch (error) {
-    const failure = { failed_at: iso(clock()), stage, reason: error.message };
+    // A transient agent, render, kiosk or publish failure is never a publication. Record it as
+    // retryable so the next timer tick picks the same unpublished final up again.
+    const failure = { status: 'failed', retryable: true, failed_at: iso(clock()), stage, reason: error.message };
     const history = path.join(run, 'failures');
     mkdirSync(history, { recursive: true, mode: 0o700 });
     save(path.join(history, `${failure.failed_at.replaceAll(':', '-')}-${stage}.json`), failure);
