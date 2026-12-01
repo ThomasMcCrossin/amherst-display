@@ -81,13 +81,17 @@ def test_build_packets_bounds_decodes_and_resumes_each_incident(tmp_path, monkey
 class Reviewer:
     name = "first"
 
+    def __init__(self, *, refresh_first=False):
+        self.refresh_first = refresh_first
+
     def identity(self):
         return self.name
 
     def review(self, packet_path, out_path, **kwargs):
         verdict = read_json(FIXTURES / "r1.json")
-        verdict.update(decision="keep", in_t=None, out_t=None, confidence=0.90,
-                       visible_evidence={"kind": "visible_goal", "t": -12.5, "identity": "White #17 scores the go-ahead goal"})
+        if out_path.stem != "r1" or not self.refresh_first:
+            verdict.update(decision="keep", in_t=None, out_t=None, confidence=0.90,
+                           visible_evidence={"kind": "visible_goal", "t": -12.5, "identity": "White #17 scores the go-ahead goal"})
         out_path.write_text(json.dumps(verdict))
         return {"verdict": verdict}
 
@@ -183,6 +187,19 @@ def test_second_review_cache_uses_objection_content(incident):
         result = review.run_role(Reviewer(), "reviewer", path, path, "r2", doc, objection_path=objection)
         assert (result["cached"], result["verdict"]["decision"]) == (False, "keep")
     assert review.run_role(Reviewer(), "reviewer", path, path, "r2", doc, objection_path=objection)["cached"]
+
+
+def test_new_first_verdict_refreshes_second_round_with_same_objection(incident):
+    path, _, _, _ = incident
+    original = review.review_incident(path, Reviewer(), Adversary(first_dispute=True))
+    (path / "out" / "first" / "run1" / "r1.meta.json").unlink()
+    refreshed = review.review_incident(path, Reviewer(refresh_first=True), Adversary(first_dispute=True))
+
+    assert original["r1_final"]["status"] == "keep"
+    assert refreshed["r1_final"]["status"] == "override"
+    assert refreshed["a1"]["objections"] == original["a1"]["objections"]
+    assert [step["cached"] for step in refreshed["steps"]] == [False] * 4
+    assert refreshed["dispute"] == "resolved_by_second_review"
 
 
 def test_cli_refuses_writing_review_directory_already_in_use(tmp_path, monkeypatch, capsys):

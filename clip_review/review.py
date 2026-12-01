@@ -142,7 +142,7 @@ def _cached(path: Path, key: str, allow_any: bool) -> Optional[Dict[str, Any]]:
             if m.get("ok") and (m.get("key") == key or (allow_any and os.environ.get("CLIP_REVIEW_CACHE_ANY") == "1")):
                 return {"verdict": json.loads(path.read_text()), "stats": m.get("stats") or {}, "error": None,
                         "attempts": m.get("attempts"), "cached": True, "cache_override": m.get("key") != key,
-                        "log": m.get("log")}
+                        "log": m.get("log"), "cache_key": key}
         except ValueError:
             pass
     return None
@@ -204,7 +204,7 @@ def run_role(backend: Any, role: str, packet: Path, out_dir: Path, tag: str, inc
     meta_path.write_text(json.dumps(meta, indent=2))
     verdict = (res or {}).get("verdict")
     return {"verdict": verdict, "valid": ok, "stats": total, "error": None if ok else "; ".join(errors),
-            "attempts": n, "cached": False, "log": meta["log"]}
+            "attempts": n, "cached": False, "log": meta["log"], "cache_key": key}
 
 
 # ---------------------------------------------------------------------------------------
@@ -247,12 +247,13 @@ def review_incident(packet: Path, reviewer: Any, adversary: Optional[Any] = None
             objection = adv_dir / "objection_a1.json"
             objection.write_text(json.dumps(a1["verdict"], indent=2))
             r2 = run_role(reviewer, "reviewer", packet, adv_dir, "r2", incident, attempts=attempts, objection_path=objection,
-                          objection=a1["verdict"])
+                          objection=a1["verdict"], cache_salt=a1["cache_key"])
             step("r2", r2)
             v2 = r2["verdict"] if r2.get("error") is None else None
             final2 = enforce(v2, incident)
             res.update(r2=v2, r2_final=final2)
-            a2 = _adversary(adversary, packet, adv_dir, "a2", incident, adv_dir / "r2.json", final2, attempts) if v2 else None
+            a2 = _adversary(adversary, packet, adv_dir, "a2", incident, adv_dir / "r2.json", final2, attempts,
+                            review_context=r2["cache_key"]) if v2 else None
             if a2:
                 step("a2", a2)
                 res["a2"] = a2["verdict"] if a2.get("error") is None else None
@@ -318,7 +319,7 @@ def _escalate(res: Dict[str, Any], step: Any, escalator: Any, packet: Path, adv_
 
 
 def _adversary(adversary: Any, packet: Path, adv_dir: Path, tag: str, incident: Dict[str, Any], verdict_path: Path,
-               final: Dict[str, Any], attempts: int) -> Dict[str, Any]:
+               final: Dict[str, Any], attempts: int, *, review_context: str = "") -> Dict[str, Any]:
     reviewed = verdict_path.read_bytes()
     verdict = json.loads(reviewed)
     window = f"{final.get('in_t')}|{final.get('out_t')}|{final['status']}"
@@ -327,7 +328,7 @@ def _adversary(adversary: Any, packet: Path, adv_dir: Path, tag: str, incident: 
     h.update(Path(__file__).read_bytes())
     h.update(Path(frames.__file__).read_bytes())
     frame_key = h.hexdigest()[:24]
-    salt = f"{frame_key}|{hashlib.sha256(reviewed).hexdigest()}"
+    salt = f"{frame_key}|{hashlib.sha256(reviewed).hexdigest()}|{review_context}"
 
     def prepare() -> dict:
         # Reuse the wide final sheets across rounds with the same window.
