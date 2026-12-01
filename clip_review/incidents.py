@@ -139,7 +139,7 @@ def build_incidents(game_dir: Path, *, tv_empty_net_windows: bool = False) -> Li
             if tv_empty_net_windows and e.get("empty_net"):
                 # Empty-net goals often follow a short turnover or clear. Offer
                 # that candidate before review. The agents can still hold it.
-                before = min(before, 10.0)
+                before = min(before, 12.0)
                 source = "empty_net_candidate"
                 clip_path = None
             incidents.append({

@@ -82,5 +82,5 @@ def test_empty_net_candidate_is_chosen_before_review(tmp_path):
     [normal, regular] = build_incidents(tmp_path)
     [quick, other] = build_incidents(tmp_path, tv_empty_net_windows=True)
     assert (normal["engine_in"], normal["engine_out"], normal["clip_path"]) == (88, 136, "clips/0.mp4")
-    assert (quick["engine_in"], quick["engine_out"], quick["clip_path"]) == (110, 136, None)
+    assert (quick["engine_in"], quick["engine_out"], quick["clip_path"]) == (108, 136, None)
     assert other == regular
