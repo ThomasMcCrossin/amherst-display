@@ -2,13 +2,13 @@
  * Test script to fetch game summary page and find API endpoints
  */
 
-import { chromium } from 'playwright';
+import { launchStableChrome } from './browser.mjs';
 
 const GAME_URL = 'https://www.themhl.ca/stats/game-summary/4718';
 
 async function inspectGameSummary() {
   console.log('Launching browser...');
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchStableChrome({ headless: true });
   const page = await browser.newPage();
 
   // Listen for API calls

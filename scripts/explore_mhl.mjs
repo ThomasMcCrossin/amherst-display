@@ -3,7 +3,7 @@
  * Uses Playwright to render JS and capture what's available
  */
 
-import { chromium } from 'playwright';
+import { launchStableChrome } from './browser.mjs';
 
 const PAGES_TO_EXPLORE = [
   { url: 'https://www.themhl.ca/stats/player-stats', name: 'Player Stats' },
@@ -154,7 +154,7 @@ async function captureNetworkRequests(page) {
 async function main() {
   console.log('Starting MHL Website Exploration with Playwright...\n');
 
-  const browser = await chromium.launch({
+  const browser = await launchStableChrome({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });

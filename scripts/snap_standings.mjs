@@ -1,6 +1,7 @@
-// Render the successfully acquired season, never an independently scraped page default.
+// Render the requested local standings metadata snapshot from the already acquired
+// season, never an independently scraped page default.
 import fs from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { launchStableChrome } from './browser.mjs';
 import { pathToFileURL } from 'node:url';
 import { config } from './hockeytech.mjs';
 
@@ -27,7 +28,7 @@ export function standingsHTML(data) {
 export async function snapshotStandings() {
   const data = JSON.parse(await fs.readFile('standings_mhl.json', 'utf8'));
   const html = standingsHTML(data);
-  const browser = await chromium.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+  const browser = await launchStableChrome({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 1200 }, deviceScaleFactor: 2 });
     await page.setContent(html, { waitUntil: 'load' });
