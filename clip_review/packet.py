@@ -115,12 +115,12 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
                     spacing = plan["step"]
                     try:
                         fr = frames.extract(video, doc["anchor"] + plan["from"], doc["anchor"] + plan["to"], spacing)
+                        sheets = frames.make_sheets(fr, doc["anchor"], generation, name, precise=spacing < 1)
                     except (OSError, subprocess.CalledProcessError) as exc:
                         if name == "coarse":
                             raise
                         print(f"{inc['id']}: goal focus unavailable: {exc}", file=sys.stderr, flush=True)
-                        fr = []
-                    sheets = frames.make_sheets(fr, doc["anchor"], generation, name, precise=spacing < 1)
+                        sheets = []
                     doc[f"{name}_sheets"] = [
                         dict(s, path=str(Path(s["path"]).relative_to(pk)), step=spacing) for s in sheets
                     ]

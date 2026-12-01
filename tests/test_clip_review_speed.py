@@ -78,13 +78,15 @@ def test_build_packets_bounds_decodes_and_resumes_each_incident(tmp_path, monkey
     assert build() == packets
     assert len(decodes) == 6
 
-    def no_focus(video_path, start, end, step):
-        if step == 0.5:
-            raise subprocess.CalledProcessError(1, "ffmpeg")
-        return extract(video_path, start, end, step)
+    make_sheets = packet.frames.make_sheets
+
+    def no_focus(images, anchor, destination, name, **kwargs):
+        if name == "goal_focus":
+            raise OSError("supplemental output unavailable")
+        return make_sheets(images, anchor, destination, name, **kwargs)
 
     video.write_bytes(b"source c")
-    monkeypatch.setattr(packet.frames, "extract", no_focus)
+    monkeypatch.setattr(packet.frames, "make_sheets", no_focus)
     assert build() == packets
     first_doc = read_json(first / "incident.json")
     assert first_doc["goal_focus_sheets"] == []
@@ -112,9 +114,10 @@ class Reviewer:
 class Adversary:
     name = "second"
 
-    def __init__(self, *, first_dispute=False, timeout=False):
+    def __init__(self, *, first_dispute=False, timeout=False, objection=None):
         self.first_dispute = first_dispute
         self.timeout = timeout
+        self.objection = objection
         self.inputs = []
 
     def identity(self):
@@ -125,6 +128,8 @@ class Adversary:
         verdict = read_json(FIXTURES / "a1.json")
         if not (self.first_dispute and out_path.stem == "a1"):
             verdict.update(agree=True, objections=[], visible_evidence_confirmed=True)
+        elif self.objection:
+            verdict["objections"][0]["detail"] = self.objection
         out_path.write_text(json.dumps(verdict))
         return {"verdict": verdict, "error": "agent timed out" if self.timeout else None}
 
@@ -229,6 +234,20 @@ def test_new_first_verdict_refreshes_second_round_with_same_objection(incident):
     assert refreshed["r1_final"]["status"] == "override"
     assert refreshed["a1"]["objections"] == original["a1"]["objections"]
     assert [step["cached"] for step in refreshed["steps"]] == [False] * 4
+    assert refreshed["dispute"] == "resolved_by_second_review"
+
+
+def test_changed_objection_cannot_reuse_a_dispute_even_in_bakeoff_mode(incident, monkeypatch):
+    path, _, _, _ = incident
+    original = review.review_incident(path, Reviewer(), Adversary(first_dispute=True))
+    (path / "out" / "first" / "run1" / "adv-second" / "a1.meta.json").unlink()
+    monkeypatch.setenv("CLIP_REVIEW_CACHE_ANY", "1")
+    text = "At +12s the scorer is still next to the bench celebrating"
+    refreshed = review.review_incident(path, Reviewer(), Adversary(first_dispute=True, objection=text))
+
+    assert refreshed["a1"]["objections"][0]["detail"] == text
+    assert original["a1"]["objections"] != refreshed["a1"]["objections"]
+    assert [step["cached"] for step in refreshed["steps"]] == [True, False, False, False]
     assert refreshed["dispute"] == "resolved_by_second_review"
 
 

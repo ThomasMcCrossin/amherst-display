@@ -158,7 +158,7 @@ def _cached(path: Path, key: str, allow_any: bool) -> Optional[Dict[str, Any]]:
 
 
 def run_role(backend: Any, role: str, packet: Path, out_dir: Path, tag: str, incident: Dict[str, Any],
-             attempts: int = 3, *, allow_any_cache: bool = True, cache_salt: str = "",
+             attempts: int = 3, *, cache_salt: str = "",
              prepare: Optional[Callable[[], dict]] = None, **kw: Any) -> Dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{tag}.json"
@@ -166,7 +166,9 @@ def run_role(backend: Any, role: str, packet: Path, out_dir: Path, tag: str, inc
     context = [hashlib.sha256(kw[k].read_bytes()).hexdigest()
                for k in ("objection_path", "escalation_path") if kw.get(k) is not None]
     key = "|".join([prompt_hash(backend, role), packet_hash, tag, cache_salt, *context])
-    hit = _cached(path, key, allow_any_cache)
+    # The legacy bake-off override can reuse a standalone first verdict.
+    # A judgment about another verdict must match its exact inputs.
+    hit = _cached(path, key, not (cache_salt or context))
     if hit:
         return hit
     # A failed or interrupted refresh must never pair a new verdict with
@@ -353,7 +355,5 @@ def _adversary(adversary: Any, packet: Path, adv_dir: Path, tag: str, incident: 
         }, indent=2))
         return {"adv_input": adv_input}
 
-    # A cached agreement on a different visual claim cannot corroborate this one.
-    allow_any_cache = not bool(verdict.get("visible_evidence"))
     return run_role(adversary, "adversary", packet, adv_dir, tag, incident, attempts=attempts,
-                    prepare=prepare, cache_salt=salt, allow_any_cache=allow_any_cache)
+                    prepare=prepare, cache_salt=salt)
