@@ -195,7 +195,8 @@ class KnowledgeBase:
                 JOIN captures AS c ON c.id = o.capture {link_join}
                 WHERE g.season = ?
             ), historical_slots AS (
-                SELECT source, external_id, team_one, team_two, GROUP_CONCAT(DISTINCT start) AS starts
+                SELECT source, external_id, team_one, team_two, GROUP_CONCAT(DISTINCT start) AS starts,
+                    COUNT(*) OVER (PARTITION BY source, external_id) AS matchups
                 FROM observations GROUP BY source, external_id, team_one, team_two
             ), ranked AS (
                 SELECT observations.*,
@@ -212,7 +213,7 @@ class KnowledgeBase:
                     result AS (claim ORDER BY (status = 'final') DESC, captured_at DESC,
                         (format = 'grayjay') DESC, capture DESC)
             )
-            SELECT ranked.*, historical_slots.starts AS historical_starts
+            SELECT ranked.*, historical_slots.starts AS historical_starts, historical_slots.matchups
             FROM ranked JOIN historical_slots USING (source, external_id, team_one, team_two)
             WHERE rank = 1
         """.format(

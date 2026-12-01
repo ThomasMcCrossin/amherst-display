@@ -107,8 +107,9 @@ errors, including partial success.
 
 Within a workspace, the same source game ID and matchup identify one game
 across captures and formats, including date and start-time changes. A source
-game ID cannot change its season-scoped matchup. For distinct workspaces,
-catalog a verified ID link after checking the source records:
+game ID cannot change its season-scoped matchup. A legacy source ID
+associated with different matchups stays disputed and out of scoring.
+For distinct workspaces, catalog a verified ID link after checking the source records:
 
 ```json
 {

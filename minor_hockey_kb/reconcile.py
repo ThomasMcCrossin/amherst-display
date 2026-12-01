@@ -83,7 +83,10 @@ def game_groups(rows, season):
     linked = defaultdict(list)
     units = []
     for row in rows:
-        if row["link"] is None:
+        if row["matchups"] > 1:
+            key = identity("source-conflict", season, row["source"], row["external_id"], row["team_one"], row["team_two"])
+            yield key, [row], True
+        elif row["link"] is None:
             units.append([row])
         else:
             linked[row["link"]].append(row)

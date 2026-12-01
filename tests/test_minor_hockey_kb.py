@@ -516,3 +516,36 @@ def test_disputed_doubleheader_reports_stay_disputed_after_both_move(kb):
     ]
     assert {game["status"] for game in games} == {"conflict"}
     assert kb.export(season=SEASON)["teams"][RAMBLERS]["record"]["played"] == 0
+
+
+def test_cli_export_excludes_legacy_source_id_reused_for_different_matchups(tmp_path):
+    database = tmp_path / "legacy.sqlite"
+    with KnowledgeBase(database) as kb:
+        kb.import_catalog(json.loads(fixture("catalog")))
+        assert grayjay(
+            kb, sample_game(), sample_game(game_id=913, game_date="2026-12-06"),
+            sample_game(game_id=914, league_name="U18-A", team_b_name="Truro Bearcats",
+                        team_a_id=201, team_b_id=202),
+        )["errors"] == []
+    # Phase 1 accepted the same source ID for different teams across captures.
+    # Reconstruct that schema and data without weakening the current importer.
+    with sqlite3.connect(database) as db:
+        db.executescript("""
+            DROP TABLE source_game_links;
+            DROP TABLE game_links;
+            DROP INDEX observations_source_ref;
+            INSERT INTO captures
+                (source, season, format, captured_at, source_url, digest, payload, report)
+            SELECT source, season, format, '2026-12-08T00:00:00.000000+00:00',
+                source_url, digest, payload, report FROM captures WHERE id = 1;
+            UPDATE game_observations SET capture = 2, external_id = 'id:911' WHERE external_id = 'id:914';
+        """)
+    original = database.read_bytes()
+    output = subprocess.check_output([
+        sys.executable, "-m", "minor_hockey_kb", "--db", str(database), "export", "--season", SEASON,
+    ])
+    assert database.read_bytes() == original
+    teams = json.loads(output)["teams"]
+    assert (teams[RAMBLERS]["record"]["played"], teams[RAMBLERS]["record"]["conflicting_games"]) == (1, 1)
+    older_team = teams["cumberland-u18-a-2026"]["record"]
+    assert (older_team["played"], older_team["conflicting_games"]) == (0, 1)
