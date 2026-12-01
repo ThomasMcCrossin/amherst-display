@@ -38,6 +38,11 @@ test('season-wide insights include games outside the recap window and retire old
   assert.match(overtime.detail, /^Two of nine games/);
   assert.equal(items.some(x => x.id === 'local-first-goal-37'), false);
 
+  const { season_results, ...legacySnapshot } = snapshot;
+  const legacyItems = buildItems(legacySnapshot).items;
+  assert.equal(legacyItems.some(item => item.id === 'extra-time-points'), false);
+  assert.equal(legacyItems.some(item => item.id === 'local-first-goal-37'), false);
+
   const freshFirst = structuredClone(snapshot);
   freshFirst.skaters[0].g = freshFirst.skaters[0].career.g = 1;
   freshFirst.season_results.at(-1).scorers = [];
@@ -84,6 +89,9 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
     await page.clock.runFor(30000);
     assert.doesNotMatch(await ticker.textContent(), /Current Ramblers storyline/);
     assert.notEqual(await page.locator('.panel.active').getAttribute('data-key'), before);
+    await page.clock.fastForward(31 * 60000);
+    await ticker.getByText('Alex Fraser leads the Ramblers in scoring').first().waitFor({ state: 'detached' });
+    assert.doesNotMatch(await ticker.textContent(), /Current Ramblers storyline/);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

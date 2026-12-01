@@ -258,7 +258,7 @@ export function buildItems(board, opts = {}) {
 
     // crowd watch
     const homeGames = seasonOld.filter(g => g.home && g.attendance);
-    if (ng.home && homeGames.length >= 3) {
+    if (completeSeason && ng.home && homeGames.length >= 3) {
       const best = homeGames.reduce((a, g) => (g.attendance > a.attendance ? g : a));
       const prev = raw.schedule_prev ?? [];
       const prevHome = prev.filter(g => g.final === '1' && g.home_team === String(me.id) && +g.attendance > 0);
@@ -406,7 +406,7 @@ export function buildItems(board, opts = {}) {
       const og = lastGame.starting_goalie.against;
       add({ id: 'shots-last-game', kind: 'team', priority: 4, valid_until: recentEvent(lastGame), team_id: me.id,
         headline: `${lastGame.shots.for} shots ${mdOf(lastGame.date)}: ${town(lastGame.opp.abbr)}'s goalie stopped ${og.sv}`.slice(0, 60),
-        detail: `Outshot ${town(lastGame.opp.abbr)} ${lastGame.shots.for}-${lastGame.shots.against}, and the goalie was named first star. Season high is ${maxFor.shots.for} at ${town(maxFor.opp.abbr)} (${mdOf(maxFor.date)}).`,
+        detail: `Outshot ${town(lastGame.opp.abbr)} ${lastGame.shots.for}-${lastGame.shots.against}, and the goalie was named first star.${completeSeason ? ` Season high: ${maxFor.shots.for} at ${town(maxFor.opp.abbr)} (${mdOf(maxFor.date)}).` : ''}`,
         stat: { value: String(lastGame.shots.for), label: `shots vs ${lastGame.opp.abbr}` }, sources: [`${resultSource}[id=${lastGame.id}].shots`] });
     }
 
@@ -418,7 +418,7 @@ export function buildItems(board, opts = {}) {
         let w = 0, l = 0, otl = 0;
         for (const g of fin) {
           const home = g.home_team === String(me.id), f = +(home ? g.home_goal_count : g.visiting_goal_count), a = +(home ? g.visiting_goal_count : g.home_goal_count);
-          if (f > a) w++; else if (g.overtime === '1' || g.shootout !== '0' || /OT|SO/.test(g.game_status)) otl++; else l++;
+          if (f > a) w++; else if (g.overtime === '1' || Number(g.shootout) > 0 || /OT|SO/.test(g.game_status)) otl++; else l++;
         }
         const lastPts = w * 2 + otl, thisPts = ams.pts;
         if (thisPts > lastPts) {
