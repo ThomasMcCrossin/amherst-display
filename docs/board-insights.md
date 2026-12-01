@@ -140,3 +140,19 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 4. The skater goal sum is 22 against a team GF of 23: the missing goal is the shootout winner (Sep 16), so "22" is the right denominator
    for skater share stats and "23" for team totals.
 5. `streaks.*.note` says league top 8 but the lists hold 8 rows each; "longest active run" is only the longest among those rows.
+
+## Review new storylines
+
+To review a current snapshot, build the board with the usual HockeyTech configuration, then run:
+
+```sh
+node bakeoff/review_candidates.mjs bakeoff/data/board.json > review.json
+node bakeoff/preview_candidates.mjs bakeoff/data/board.json review.json ramblers-review.html
+```
+
+The report includes every generated candidate, the ranking decision, and the fetch timestamps for the
+specific HockeyTech inputs. The review rejects stale evidence, expired events, weak ranks, unsupported
+goalie copy and negative individual copy. Goalie candidates in this pass are completed-game save lines.
+The shortlist allows one card per angle and player, with six cards at most. The existing board
+rotation still reads `insights.json`. The preview supplies selected candidates only to an isolated
+browser and renders the existing 1920×1080 Storylines panel. Publish the HTML with `share-page` for approval.
