@@ -458,3 +458,29 @@ def test_newer_schedule_update_preserves_an_older_final(kb):
     )
     claim, = game["sources"]
     assert (claim["capture"], claim["schedule_capture"]) == (first["capture"], correction["capture"])
+
+
+def test_verified_move_keeps_stale_doubleheader_report_disputed(kb):
+    third = "third.example"
+    links = link_fixture()
+    second = link_fixture()["game_links"][0]
+    links["game_links"].append(dict(second, id="confirmed-rematch", sources={TOURNAMENT: 4002, third: 9002}))
+    kb.import_catalog(links)
+    assert bluenose(kb)["errors"] == []
+    assert bluenose(kb, id=4002, start="2026-12-05T14:00:00-04:00", home_score=0, away_score=2)["errors"] == []
+    assert grayjay(kb, sample_game(game_date="2026-12-06"))["errors"] == []
+    assert grayjay(
+        kb, sample_game(game_id=9001),
+        sample_game(game_id=9002, game_start_time="14:00:00", goals_a=0, goals_b=2), source=third,
+    )["errors"] == []
+    games = kb.games(season=SEASON)
+    assert [(game["start"], game["status"], {row["external_id"] for row in game["sources"]}) for game in games] == [
+        ("2026-12-05T16:00:00.000000+00:00", "conflict", {"id:9001"}),
+        ("2026-12-05T18:00:00.000000+00:00", "final", {"id:4002", "id:9002"}),
+        ("2026-12-06T16:00:00.000000+00:00", "final", {"id:911", "id:4001"}),
+    ]
+    record = kb.export(season=SEASON)["teams"][RAMBLERS]["record"]
+    assert (record["played"], record["wins"], record["losses"], record["conflicting_games"]) == (2, 1, 1, 1)
+    assert bluenose(kb, start="2026-12-06T16:00:00Z")["errors"] == []
+    assert kb.games(season=SEASON)[0]["status"] == "conflict"
+    assert kb.export(season=SEASON)["teams"][RAMBLERS]["record"] == record

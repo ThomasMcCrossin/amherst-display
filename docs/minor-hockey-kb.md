@@ -136,8 +136,10 @@ Separate verified groups and distinct IDs from the same workspace also block
 automatic merging. Unverified time or date changes remain separate, including
 CCMHA schedule rows without source IDs. When an unlinked doubleheader
 report might duplicate another report for that day, it is marked disputed
-and excluded from scoring until the IDs are verified. Linked finals and
-distinct IDs reported by the same workspace can still count independently.
+and excluded from scoring until the IDs are verified. Previously observed
+slots for a linked game remain evidence for spotting stale reports after a
+move. Linked finals and distinct IDs reported by the same workspace can
+still count independently.
 
 A final takes precedence within a source. A newer final can correct an older
 final. At equal capture timestamps within a source, the raw GrayJay claim

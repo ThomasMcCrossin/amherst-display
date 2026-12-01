@@ -187,32 +187,38 @@ class KnowledgeBase:
             "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'source_game_links'",
         ).fetchone()
         rows = self.db.execute("""
-            WITH ranked AS (
-                SELECT g.season, g.team_one, g.team_two, o.home, o.away, o.status,
-                    o.home_score, o.away_score, o.decision, o.tournament, c.source, c.source_url,
-                    c.captured_at, c.format, c.id AS capture, o.external_id,
-                    FIRST_VALUE(g.start) OVER schedule AS scheduled_start,
-                    FIRST_VALUE(o.venue) OVER schedule AS scheduled_venue,
-                    FIRST_VALUE(c.captured_at) OVER schedule AS schedule_captured_at,
-                    FIRST_VALUE(c.format) OVER schedule AS schedule_format,
-                    FIRST_VALUE(c.id) OVER schedule AS schedule_capture,
-                    ROW_NUMBER() OVER result AS rank
+            WITH observations AS (
+                SELECT g.start, g.team_one, g.team_two, o.home, o.away, o.status, o.home_score, o.away_score,
+                    o.decision, o.tournament, o.venue, c.source, c.source_url, c.captured_at, c.format,
+                    c.id AS capture, o.external_id, {link_column}
                 FROM games AS g JOIN game_observations AS o ON o.game = g.id
-                JOIN captures AS c ON c.id = o.capture
+                JOIN captures AS c ON c.id = o.capture {link_join}
                 WHERE g.season = ?
+            ), historical_slots AS (
+                SELECT link, GROUP_CONCAT(DISTINCT start) AS starts
+                FROM observations WHERE link IS NOT NULL GROUP BY link
+            ), ranked AS (
+                SELECT observations.*,
+                    FIRST_VALUE(start) OVER schedule AS scheduled_start,
+                    FIRST_VALUE(venue) OVER schedule AS scheduled_venue,
+                    FIRST_VALUE(captured_at) OVER schedule AS schedule_captured_at,
+                    FIRST_VALUE(format) OVER schedule AS schedule_format,
+                    FIRST_VALUE(capture) OVER schedule AS schedule_capture,
+                    ROW_NUMBER() OVER result AS rank
+                FROM observations
                 WINDOW
-                    claim AS (PARTITION BY c.source, o.external_id, g.team_one, g.team_two),
-                    schedule AS (claim ORDER BY c.captured_at DESC, (c.format = 'grayjay') DESC, c.id DESC),
-                    result AS (claim ORDER BY (o.status = 'final') DESC, c.captured_at DESC,
-                        (c.format = 'grayjay') DESC, c.id DESC)
+                    claim AS (PARTITION BY source, external_id, team_one, team_two),
+                    schedule AS (claim ORDER BY captured_at DESC, (format = 'grayjay') DESC, capture DESC),
+                    result AS (claim ORDER BY (status = 'final') DESC, captured_at DESC,
+                        (format = 'grayjay') DESC, capture DESC)
             )
-            SELECT ranked.*, {link_column}
-            FROM ranked {link_join}
+            SELECT ranked.*, historical_slots.starts AS historical_starts
+            FROM ranked LEFT JOIN historical_slots USING (link)
             WHERE rank = 1
         """.format(
             link_column="l.link" if links else "NULL AS link",
-            link_join="""LEFT JOIN source_game_links AS l ON l.season = ranked.season
-                AND l.source = ranked.source AND l.external_id = ranked.external_id""" if links else "",
+            link_join="""LEFT JOIN source_game_links AS l ON l.season = c.season
+                AND l.source = c.source AND l.external_id = o.external_id""" if links else "",
         ), (season,))
         projected = [
             self._project_game(key, group, disputed) for key, group, disputed in reconcile.game_groups(rows, season)
