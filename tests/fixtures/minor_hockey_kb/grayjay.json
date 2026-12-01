@@ -1,0 +1,20 @@
+{
+  "status": "success",
+  "data": [
+    {
+      "game_id": 911,
+      "game_date": "2026-12-05",
+      "game_start_time": "12:00:00",
+      "venue_tz": "America/Halifax",
+      "game_locked": "1",
+      "team_a_id": 101,
+      "team_b_id": 102,
+      "team_a_name": "Cumberland Ramblers",
+      "team_b_name": "Truro U13-AA Bearcats",
+      "game_team_a_score": "4",
+      "game_team_b_score": "3",
+      "league_name": "U13 AA",
+      "venue_name": "Amherst Stadium"
+    }
+  ]
+}
