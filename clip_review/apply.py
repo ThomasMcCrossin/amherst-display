@@ -67,7 +67,9 @@ def game_tv_proof(result: dict, incident: dict) -> dict | None:
     round_ = "2" if result.get("dispute") == "resolved_by_second_review" else "1"
     adversary = "a" + round_
     valid = {s["step"] for s in result.get("steps", []) if s.get("valid") and not s.get("cache_override")}
-    if (result.get(adversary) or {}).get("agree") is not True or not {"r" + round_, adversary} <= valid:
+    checked = result.get(adversary) or {}
+    if (checked.get("agree") is not True or checked.get("visible_evidence_confirmed") is not True
+            or not {"r" + round_, adversary} <= valid):
         return None
     confidence = verdict["confidence"]
     if not 0.9 <= confidence <= 1:

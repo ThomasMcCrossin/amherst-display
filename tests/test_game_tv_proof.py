@@ -18,7 +18,7 @@ def review():
             "visible_evidence": {"kind": "visible_goal", "t": -1, "identity": "White #17 scores on the 2–1 goal"},
             "evidence": [{"t": -1, "what": "The puck goes in off white #17's stick at the back post"}],
         },
-        "a1": {"agree": True},
+        "a1": {"agree": True, "visible_evidence_confirmed": True},
         "steps": [{"step": "r1", "valid": True}, {"step": "a1", "valid": True}],
     }
 
@@ -44,6 +44,7 @@ def test_game_tv_proof_requires_a_cited_live_incident_and_valid_corroboration(re
     ("verdict", "visible_evidence", None),
     ("verdict", "evidence", [{"t": 2, "what": "Celebration"}]),
     ("a1", "agree", False),
+    ("a1", "visible_evidence_confirmed", False),
 ])
 def test_game_tv_proof_holds_unsafe_clips(review, section, key, value):
     review[section][key] = value

@@ -60,6 +60,7 @@
         "role": {"enum": ["adversary"]},
         "incident_id": {"type": "string"},
         "agree": {"type": "boolean"},
+        "visible_evidence_confirmed": {"type": "boolean"},
         "objections": {
           "type": "array",
           "items": {

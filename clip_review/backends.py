@@ -304,7 +304,7 @@ Run the skill scripts with: {python}
 Write the verdict JSON to: "{out}"
 Then run: "{python}" "{skill}/scripts/check_verdict.py" "{out}" --packet "{packet}"
 and fix the verdict until it prints OK.
-Budget: at most ~20 turns and ~12 frame pulls; coarse sheets first, dense frames only around the boundaries.
+Read all coarse sheets, then pull dense frames around the event and both boundaries. Pull individual frames when you need a visible identity cue.
 {extra}Finish with one line: VERDICT {out}"""
 
 ESCALATION_NOTE = """You are the ESCALATION reviewer: a first review and a second review of this incident were both

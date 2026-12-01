@@ -35,12 +35,11 @@ You are given a packet directory. Everything is relative to it.
 
 ## Budget
 
-Every review bills against a shared plan. Per incident: **at most ~20 turns and ~12 frame
-pulls** (`frames.py` calls plus image reads beyond the coarse sheets). Coarse sheets first;
-pull dense frames only around the boundaries you are pinning (in-point, event, out-point),
-never a whole range at 0.5 s. One wider scan is allowed when the event is not in the coarse
-range. When the budget is spent, write the best verdict you have (`unsure` if you must). The
-harness may stop you at a hard limit, and a run with no verdict counts as a failure.
+Read every coarse sheet, then pull dense frames at the event, in-point, and out-point.
+Inspect individual frames for the scoring and identification cues when the contact sheet
+is unclear. A wider scan is useful when the event is outside the coarse range. Spend the
+tool budget on these visual checks. When it is spent, give the best verdict you can support
+and use `unsure` when the frames are inconclusive.
 
 ## Procedure (reviewer)
 
@@ -193,7 +192,10 @@ when the reviewer dropped the clip or was unsure: then check the coarse sheets).
   - `too_long` only past `bounds.len_max` or with long dead time (more than ~15 s) after the
     celebration/whistle.
   - A boundary within about 3 s of where you would put it is fine.
-  If the verdict claims Game TV visual proof, check both the cited frame and its identity cue yourself. Object if either is unsupported. Agree when none apply. Disputes cost a second review, so a weak objection is a wrong one.
+  If the verdict claims Game TV visual proof, pull dense frames around its cited moment
+  and independently check the live event and the official identity. Set
+  `visible_evidence_confirmed: true` only after verifying both. Object if either is unsupported.
+  Agree when none apply. Disputes cost a second review, so a weak objection is a wrong one.
 
 Write `hockey-clip-review/adversary@1` JSON to the path you were given and run
 `check_verdict.py` on it:
@@ -204,6 +206,7 @@ Write `hockey-clip-review/adversary@1` JSON to the path you were given and run
   "role": "adversary",
   "incident_id": "<from incident.json>",
   "agree": false,
+  "visible_evidence_confirmed": false,
   "objections": [{"kind": "cut_before_event", "t": 6.0, "detail": "puck crosses at +6, clip ends +4"}],
   "suggested_in_t": null,
   "suggested_out_t": 16.0,
