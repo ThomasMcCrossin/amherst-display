@@ -107,12 +107,15 @@ export function candidatePool(facts, generation) {
   const used = new Set();
   const ideas = generation.ideas.map(idea => {
     exactKeys(idea, ['lead', 'context']);
-    const lead = byId.get(idea.lead), context = byId.get(idea.context);
+    const lead = byId.get(idea.lead) ?? facts.find(({ item }) =>
+      idea.lead === `${item.headline} — ${item.stat?.value} ${item.stat?.label}`);
+    const context = byId.get(idea.context) ?? facts.find(({ item, subject }) =>
+      subject === lead?.subject && idea.context === item.detail && item.id !== lead?.item.id);
     assert.ok(lead?.decision === 'kept' && context?.decision === 'kept' && lead !== context &&
       lead.item.kind === 'player' && context.item.kind === 'player' &&
       lead.subject && lead.subject === context.subject, 'Generated idea has unverified or unrelated facts');
     assert.notEqual(lead.item.detail, context.item.detail, 'Generated idea repeats the same detail');
-    const id = `agent-${idea.lead}-with-${idea.context}`;
+    const id = `agent-${lead.item.id}-with-${context.item.id}`;
     assert.ok(!used.has(id), 'Duplicate generated idea');
     used.add(id);
     const sources = [...new Map([...lead.sources, ...context.sources].map(s => [s.key, s])).values()];

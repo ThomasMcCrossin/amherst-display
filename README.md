@@ -150,6 +150,7 @@ Every amherst-display service on canteenhub runs from the one main checkout, `~/
 |---|---|
 | `game-board-http.service` | `bakeoff/serve.py` on `0.0.0.0:8810` (the LAN bind, so it follows the box DHCP address), serving `~/.local/share/watch-rams/game-board` to the Pi 4 |
 | `game-board-refresh.timer` / `.service` | `bakeoff/game-board-refresh.sh` every minute; rebuilds the untracked `bakeoff/data/board.json` and `insights.json` and publishes them. Season-wide storylines use complete results and the page suppresses stale or mismatched insights. |
+| `game-board-overnight.timer` / `.service` | Reviews the latest new official Ramblers final overnight, publishes verified storylines, and checks the Pi kiosk. See [overnight storylines](docs/board-insights.md#overnight-storylines). |
 | `amherst-live-observations.service` | `scripts/live_game_monitor.py`; state in `~/.local/state/my-web-scrapers/amherst-live-observations` |
 
 The Rams director, intermission/postgame highlights and Pi TV rotation live in the separate `watch-rams`

@@ -105,6 +105,33 @@ function buildSnapshot(run) {
   assert.equal(result.status, 0, `HockeyTech refresh failed (see ${run}/snapshot-build.log)`);
 }
 
+function checkOfficialSheets(run, board) {
+  for (const game of board.season_results) {
+    const box = readJson(path.join(run, 'raw', `gameSummary_${game.id}.json`));
+    const [home, away] = [box.homeTeam, box.visitingTeam];
+    const [mine, opponent] = game.home ? [home, away] : [away, home];
+    assert.ok(box.details.final === '1' && Number(box.details.id) === game.id &&
+      Number(mine.info.id) === board.team.id && Number(opponent.info.id) === game.opp.id &&
+      Number(mine.stats.goals) === game.score.for && Number(opponent.stats.goals) === game.score.against,
+    `Official schedule and final sheet disagree for game ${game.id}`);
+  }
+}
+
+function runAttendance(state, id, now) {
+  if (process.env.BOARD_ATTENDANCE_HOOK !== '1') return;
+  const eventDir = path.join(state, 'home-finals');
+  if (!existsSync(path.join(eventDir, `${id}.json`))) return;
+  const statusFile = path.join(eventDir, `${id}-attendance.json`);
+  const previous = readOptional(statusFile);
+  if (previous && JSON.parse(previous).status === 'ok') return;
+  const result = spawnSync('bash', [path.join(here, 'attendance/postgame.sh'), String(id)], {
+    cwd: path.dirname(here), encoding: 'utf8', timeout: 120_000, killSignal: 'SIGKILL',
+  });
+  save(statusFile, { status: result.status === 0 ? 'ok' : 'failed', attempted_at: iso(now), exit_code: result.status,
+    error: result.error?.message ?? null, output: (result.stdout ?? '') + (result.stderr ?? '') });
+  if (result.status !== 0) console.error(`Attendance hook failed for ${id}; see ${statusFile}`);
+}
+
 function renderPreview(run) {
   const result = spawnSync(process.execPath, [path.join(here, 'preview_candidates.mjs'),
     path.join(run, 'board.json'), path.join(run, 'review.json'), path.join(run, 'proof.html')], {
@@ -135,6 +162,7 @@ export async function runOvernight({
   const liveBoard = () => readJson(path.join(deploy, 'data', 'board.json'));
   const picked = selectGame(liveBoard(), id => existsSync(path.join(state, String(id), 'published.json')), clock(), forceGame);
   if (picked.status !== 'new-final') {
+    if (picked.status === 'already-published') runAttendance(state, picked.game_id, clock());
     log(JSON.stringify({ ...picked, agent_calls: 0 }));
     return picked;
   }
@@ -150,7 +178,7 @@ export async function runOvernight({
       // A structurally terminal failed attempt needs a new snapshot and trace. Render and Pi
       // retries can reuse the same source, exact prompts and completed inference receipts.
       const failure = readOptional(path.join(directory, 'failure.json'));
-      if (!failure || ['render', 'kiosk', 'publish'].includes(JSON.parse(failure).stage)) {
+      if (!failure || ['generation', 'review', 'render', 'kiosk', 'publish'].includes(JSON.parse(failure).stage)) {
         run = directory;
         break;
       }
@@ -175,11 +203,14 @@ export async function runOvernight({
     const approvedAt = Date.parse(board.generated_at);
     const observedRevision = revision(board);
     checkSnapshot(board, id, clock());
+    checkOfficialSheets(run, board);
     assert.deepEqual(revision(liveBoard()), observedRevision, 'Served board and fresh snapshot have different game revisions');
     if (board.recent[0].home) {
       const eventDir = path.join(state, 'home-finals');
       mkdirSync(eventDir, { recursive: true, mode: 0o700 });
-      save(path.join(eventDir, `${id}.json`), { game_id: id, snapshot: snapshotFile, source_generated_at: board.generated_at });
+      const event = path.join(eventDir, `${id}.json`);
+      if (!existsSync(event)) save(event, { game_id: id, snapshot: snapshotFile, source_generated_at: board.generated_at });
+      runAttendance(state, id, clock());
     }
     const facts = factBank(board, approvedAt);
     progress('generation');

@@ -3,6 +3,8 @@ import fs from 'node:fs/promises';
 import test from 'node:test';
 import { chromium } from 'playwright';
 import { buildItems } from '../bakeoff/build_insights.mjs';
+import { revision } from '../bakeoff/overnight/cards.mjs';
+import { captureStories, expectedPages } from '../bakeoff/overnight/browser.mjs';
 
 const generated_at = '2026-12-01T04:00:00Z';
 const stats = { is_ramblers: true, team_id: 1, abbr: 'AMH', rank: 1, gp: 9, w: 7, l: 2, otl: 0, sol: 0, pts: 14, gf: 14 };
@@ -55,6 +57,7 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
     const snapshot = board();
     const story = (id, headline, valid_until) => ({ id, headline, kind: 'player', priority: 1, valid_until });
+    let overnight = null;
     let insights = { generated_at, source_generated_at: '2026-11-30T04:00:00Z', items: [story('stale', 'Stale cached storyline')] };
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -62,6 +65,7 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
     await page.route('http://board.test/**', async route => {
       const file = new URL(route.request().url()).pathname.split('/').at(-1);
       if (file === 'board.json') return route.fulfill({ json: snapshot });
+      if (file === 'overnight-storylines.json') return route.fulfill({ json: overnight });
       if (file === 'insights.json') return route.fulfill({ json: insights });
       if (['index.html', 'app.js', 'style.css'].includes(file)) {
         const body = await fs.readFile(new URL('../bakeoff/designs/hybrid/' + file, import.meta.url));
@@ -92,6 +96,31 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
     await page.clock.fastForward(31 * 60000);
     await ticker.getByText('Alex Fraser leads the Ramblers in scoring').first().waitFor({ state: 'detached' });
     assert.doesNotMatch(await ticker.textContent(), /Current Ramblers storyline/);
+
+    const later = await page.evaluate(() => Date.now());
+    snapshot.generated_at = new Date(later).toISOString();
+    snapshot.season_results[0].final = true;
+    const items = [{
+      ...story('curated', 'Fraser shone against Pictou County', new Date(later + 210000).toISOString()),
+      detail: 'Alex Fraser scored in the opening period.', stat: { value: '1', label: 'goal in the first' },
+    }];
+    overnight = { game_id: snapshot.season_results[0].id, revision: revision(snapshot), generated_at: snapshot.generated_at,
+      source_generated_at: '2026-12-01T04:00:00Z', items };
+    await page.reload();
+    await ticker.getByText('Fraser shone against Pictou County').first().waitFor({ state: 'attached' });
+    await page.clock.runFor(14_000);
+    await page.waitForFunction(() => {
+      const card = document.querySelector('.panel.active[data-key="stories"] .ic');
+      return card && getComputedStyle(card).opacity === '1';
+    });
+    const sample = await page.evaluate(captureStories);
+    assert.deepEqual(sample, { revision: overnight.generated_at, problems: [], cards: expectedPages(items)[0] });
+    await page.locator('.panel.active .dt').evaluate(el => { el.textContent = 'Long detail '.repeat(80); });
+    assert.match((await page.evaluate(captureStories)).problems.join(' '), /Clipped or empty dt/);
+    snapshot.season_results[0].score.for++;
+    snapshot.generated_at = new Date(later + 60_000).toISOString();
+    await page.clock.runFor(50_000);
+    await ticker.getByText('Fraser shone against Pictou County').first().waitFor({ state: 'detached' });
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

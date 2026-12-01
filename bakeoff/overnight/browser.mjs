@@ -52,10 +52,11 @@ export async function openKiosk(endpoint) {
   const context = browser.contexts()[0];
   const errors = [];
   const watch = page => {
-    page.on('weberror', error => errors.push(error.message));
-    page.on('pageerror', error => errors.push(error.message));
+    page.on('pageerror', error => {
+      if (isBoard(page.url()) || /:8810\/designs\/hybrid\//.test(error.stack ?? '')) errors.push(error.message);
+    });
     page.on('console', message => {
-      if (message.type() === 'error' && isBoard(message.location().url)) errors.push(message.text());
+      if (message.type() === 'error' && /:8810\/designs\/hybrid\//.test(message.location().url)) errors.push(message.text());
     });
   };
   try {

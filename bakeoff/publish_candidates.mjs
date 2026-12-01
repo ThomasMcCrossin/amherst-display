@@ -9,8 +9,6 @@ const approved = new Map([
     'Coen Miller had 4 goals and 10 assists in 5 appearances through Nov 28.'],
   ['Amherst scored 9 last time Valley visited',
     '9–6 on Nov 21. The teams meet again at Amherst Stadium on Dec 5.'],
-  ['Amherst Stadium’s largest reported crowd was 815',
-    '815 against CAM on Oct 17. Average: 699 over 11 reported home crowds.'],
   ['Amherst’s power play went 12-for-27 in five games',
     '44% on the power play over five games through Nov 28.'],
   ['Wheeler earned a star in 2 of the last five games',

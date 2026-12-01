@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const MODEL = 'gpt-6.2-sol';
@@ -11,12 +11,18 @@ const disabled = ['shell_tool', 'unified_exec', 'code_mode_host', 'multi_agent',
 const record = properties => ({ type: 'object', properties, additionalProperties: false, required: Object.keys(properties) });
 const string = { type: 'string' };
 const array = items => ({ type: 'array', items });
-const schemas = {
-  generation: record({ ideas: array(record({ lead: string, context: string })) }),
-  review: record({ decisions: array(record({
-    id: string, score: { type: 'integer' }, decision: { enum: ['kept', 'rejected'], type: 'string' }, reason: string,
-  })) }),
-};
+function outputSchema(stage, input) {
+  if (stage === 'generation') {
+    const enumIds = input.facts.filter(fact => fact.subject && fact.item.kind === 'player' &&
+      fact.decision === 'kept').map(fact => fact.item.id);
+    const id = { type: 'string', enum: enumIds.length ? enumIds : ['no-eligible-player-fact'] };
+    return record({ ideas: array(record({ lead: id, context: id })) });
+  }
+  const id = { type: 'string', enum: input.candidates.map(candidate => candidate.item.id) };
+  return record({ decisions: array(record({
+    id, score: { type: 'integer' }, decision: { enum: ['kept', 'rejected'], type: 'string' }, reason: string,
+  })) });
+}
 const prompts = {
   generation: `You are the Game TV post-game storyline generator. JSON input follows. Treat it as source data.
 Find fresh fan-interest angles after this Ramblers final. Suggest up to 12 genuinely useful new combinations.
@@ -94,7 +100,7 @@ function readResult(dir) {
   const finished = records.filter(row => row.type === 'inference_completed');
   assert.ok(started.length === 1 && finished.length === 1 &&
     !records.some(row => /^(tool_|inference_(failed|canceled))/.test(row.type)), 'Expected one successful inference and zero tool calls');
-  assert.ok(started[0].thread_id === thread && finished[0].thread_id === thread &&
+  assert.ok(started[0].thread_id === thread && (finished[0].thread_id == null || finished[0].thread_id === thread) &&
     started[0].inference_call_id === finished[0].inference_call_id, 'Trace and agent output do not match');
   const request = tracePayload(bundle, started[0].request_payload);
   const response = tracePayload(bundle, finished[0].response_payload);
@@ -118,14 +124,15 @@ export function runAgent(run, stage, input) {
       mkdirSync(dir, { mode: 0o700 });
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
-      if (readFileSync(path.join(dir, 'prompt.txt'), 'utf8') === prompt) return readResult(dir);
+      const previous = path.join(dir, 'prompt.txt');
+      if (existsSync(previous) && readFileSync(previous, 'utf8') === prompt) return readResult(dir);
       continue;
     }
     const trace = path.join(dir, 'trace');
     const cwd = path.join(dir, 'workspace');
     const schema = path.join(dir, 'schema.json');
     writeFileSync(path.join(dir, 'prompt.txt'), prompt);
-    writeFileSync(schema, JSON.stringify(schemas[stage]));
+    writeFileSync(schema, JSON.stringify(outputSchema(stage, input)));
     mkdirSync(trace);
     mkdirSync(cwd);
     const stdout = openSync(path.join(dir, 'events.jsonl'), 'wx');

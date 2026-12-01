@@ -73,7 +73,7 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 | 35 | Shots for/against per game | `team_stats.shots_*_pg` | Later (43.5 against reads as negative; useful once the goalie story is positive: see #52) | 33.9 for, 43.5 against |
 | 36 | Special-teams trend (PP% by game) | `recent[].pp` | Later (3-for-26 is too negative for the TV) | |
 | 37 | Score by period before each intermission | goals by period | Later (needs a live game; the data is there) | (template) Ramblers have led after one period in 2 of 8 |
-| 38 | Home attendance trend | `recent[].attendance`, `schedule_prev` | Built [crowd-watch] | Season-high home crowd: 793. Can Friday top it? |
+| 38 | Home attendance trend | `recent[].attendance`, `schedule_prev` | Attendance visual | |
 | 39 | Line combinations, power-play units | `lineupPairingReport` | **Blocked**: null | |
 | 40 | Team shot attempts, faceoff win% | | **Blocked**: not published | |
 
@@ -116,7 +116,7 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 | # | Idea | Source | Status | Example line |
 |---|---|---|---|---|
 | 65 | Versus last year's start | `raw/schedule_prev.json` | Built [vs-last-year] | 1 point better than last year's start |
-| 66 | Biggest crowd last year came against tonight's opponent | `schedule_prev` | Built inside [crowd-watch] | Last year's biggest home crowd, 1,285, came against Chaleur. |
+| 66 | Biggest crowd last year came against tonight's opponent | `schedule_prev` | Attendance visual | |
 | 67 | "Last time we beat X" | `schedule_prev`, `recent` | Later | Last win over Chaleur: Nov 15, 3-2 in Chaleur |
 | 68 | Next home dates | `upcoming` | Later (cut for the 40-item cap; code removed, trivial to restore from `upcoming`) | Next three home games at Amherst Stadium |
 | 69 | Single-game records (most goals, most shots) | `recent` | Later (needs a longer season) | |
@@ -161,3 +161,54 @@ The minute refresh runs `bakeoff/publish_candidates.mjs` after the ordinary insi
 matches the exact headlines and details approved on Dec 1 in ThomasMcCrossin/watch-rams#110,
 then rechecks evidence and expiry on the current board revision. Eligible cards carry their
 HockeyTech fetch timestamps and rotate alongside the regular insights.
+
+## Overnight storylines
+
+`game-board-overnight.timer` checks the served board at 01:30–05:30 Halifax time.
+It exits before inference when the latest official final was already published or there is
+no recent final. The timer also runs after boot to recover any interrupted publication.
+It works on the latest final only. Older games are skipped if the host was offline
+through several finals.
+
+A new run refetches HockeyTech schedules, standings, skater and goalie stats and every
+completed Ramblers game sheet in an isolated directory. The generation agent composes
+angles from verified facts about the same player. A separate high-effort Sol 6.2 review at
+the standard/default tier ranks the full pool. Each agent's native inference trace must
+confirm its model, effort and tier. The validator rebuilds the candidate pool from the
+same snapshot and accepts only referenced facts with current source timestamps.
+Approved cards expire by the next scheduled game or seven days after the final,
+whichever comes first. Standalone crowd counts are assigned to the attendance visual.
+
+The preview checks every approved card at 1920 × 1080 in the real Hybrid layout.
+The runner atomically installs the curated file, then waits for all approved story pages
+to appear naturally on the Pi. A verification failure or interrupted publish restores the
+previous file byte-for-byte. The normal board refresh continues publishing its regular
+insights. The board uses those when the curated cards expire or the game revision changes.
+
+Install the user units from `ops/systemd/` on canteenhub alongside the existing board
+units. Ensure local Node can import Playwright, Google Chrome is available, the official
+feed credential exists in `~/.local/state/watch-rams/amherst-highlights.env`, and the
+Game TV CDP tunnel is running on loopback port 19223. The service supports
+`BOARD_NODE`, `BOARD_BROWSER` and `BOARD_PI_CDP` overrides in
+`~/.config/watch-rams/game-board-overnight.env`.
+
+```sh
+install -m 0644 ops/systemd/game-board-overnight.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user restart game-board-http.service
+systemctl --user start game-board-refresh.service
+systemctl --user enable --now game-board-overnight.timer
+BOARD_BROWSER=/usr/bin/google-chrome bakeoff/overnight-storylines.sh --force --game-id 5137
+```
+
+`--force --game-id ID` bypasses the time window for the latest official final. An
+already accepted game still skips without inference. The state at
+`~/.local/state/watch-rams/overnight-storylines/<game-id>/` holds the snapshots,
+agent ledgers, failures, PNGs and browser proof. `published.json` is written only after
+the running kiosk displays every kept page. A fresh home final also writes
+`home-finals/<game-id>.json` with the official snapshot path and timestamp for the
+attendance updater. To enable the optional attendance hook after its cutover is
+approved, set `BOARD_ATTENDANCE_HOOK=1` in the service environment file. The hook
+runs `bash bakeoff/attendance/postgame.sh GAME_ID` for home finals only. Its
+receipt sits beside the home-final event. Attendance runs independently of
+storyline review and publishing.
