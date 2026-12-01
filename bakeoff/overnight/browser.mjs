@@ -17,8 +17,13 @@ export function captureStories() {
         outer.right > screen.right + 1) problems.push(`Card outside stage: ${headline}`);
     for (const copy of card.querySelectorAll('.kd,.sv,.sl,.hl,.dt')) {
       const box = copy.getBoundingClientRect();
-      if (!copy.textContent.trim() || copy.scrollHeight > copy.clientHeight + 1 ||
-          copy.scrollWidth > copy.clientWidth + 1 || box.bottom > outer.bottom + 1) {
+      const style = getComputedStyle(copy);
+      // Fonts can extend a few pixels beyond their line box without losing a line.
+      const clippedLine = style.overflowY !== 'visible' &&
+        copy.scrollHeight > copy.clientHeight + Number.parseFloat(style.lineHeight) / 2;
+      if (!copy.textContent.trim() || clippedLine || copy.scrollWidth > copy.clientWidth + 1 ||
+          box.left < outer.left - 1 || box.right > outer.right + 1 ||
+          box.top < outer.top - 1 || box.bottom > outer.bottom + 1) {
         problems.push(`Clipped or empty ${copy.className}: ${copy.textContent}`);
       }
     }
@@ -79,7 +84,11 @@ export async function openKiosk(endpoint) {
             let sample;
             try {
               if (await page.evaluate(() => document.visibilityState) !== 'visible') continue;
-              if (frame.parentFrame() && !await (await frame.frameElement()).isVisible()) continue;
+              if (frame.parentFrame() && !await (await frame.frameElement()).evaluate(iframe => {
+                if (!iframe.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+                const bounds = iframe.getBoundingClientRect();
+                return document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === iframe;
+              })) continue;
               sample = await frame.evaluate(captureStories);
             } catch (error) {
               if (frame.isDetached() || /Execution context was destroyed/.test(error.message)) continue;

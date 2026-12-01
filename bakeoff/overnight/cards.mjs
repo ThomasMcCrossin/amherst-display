@@ -100,6 +100,11 @@ function exactKeys(value, keys) {
   assert.deepEqual(Object.keys(value).sort(), [...keys].sort(), 'Unexpected JSON fields');
 }
 
+const playerScopes = {
+  'last-game-standout': 'Last game', 'playmaking': 'Last game', 'game-stars': 'Last game', 'overtime-winner': 'Last game',
+  'recent-scoring': 'Recent form', 'recent-stars': 'Recent form', 'league-scoring': 'Season totals',
+};
+
 export function candidatePool(facts, generation) {
   exactKeys(generation, ['ideas']);
   assert.ok(Array.isArray(generation.ideas) && generation.ideas.length <= 12, 'Invalid generated idea list');
@@ -115,13 +120,16 @@ export function candidatePool(facts, generation) {
       lead.item.kind === 'player' && context.item.kind === 'player' &&
       lead.subject && lead.subject === context.subject, 'Generated idea has unverified or unrelated facts');
     assert.notEqual(lead.item.detail, context.item.detail, 'Generated idea repeats the same detail');
+    const leadScope = playerScopes[lead.topic], contextScope = playerScopes[context.topic];
+    assert.ok(leadScope && contextScope, 'Generated idea has an unknown statistical scope');
+    const detail = leadScope === contextScope ? context.item.detail : `${contextScope} · ${context.item.detail}`;
     const id = `agent-${lead.item.id}-with-${context.item.id}`;
     assert.ok(!used.has(id), 'Duplicate generated idea');
     used.add(id);
     const sources = [...new Map([...lead.sources, ...context.sources].map(s => [s.key, s])).values()];
     const windows = [lead.item.valid_until, context.item.valid_until].filter(Boolean).map(Date.parse);
     return { ...lead, sources, evidence: sources.map(s => s.key), item: { ...lead.item, id,
-      detail: context.item.detail, sources: sources.map(s => s.key),
+      detail, sources: sources.map(s => s.key),
       valid_until: windows.length ? new Date(Math.min(...windows)).toISOString() : null,
     } };
   });
@@ -158,7 +166,8 @@ export function approve(board, gameId, generation, selection, now) {
         candidate.item.valid_until ? Date.parse(candidate.item.valid_until) : Infinity,
         Number.isFinite(next) ? next : Infinity);
       assert.ok(expires > now, 'Approved card has already expired');
-      kept.push({ ...candidate.item, valid_until: new Date(expires).toISOString(), score: row.score });
+      kept.push({ ...candidate.item, valid_until: new Date(expires).toISOString(), score: row.score,
+        source_fetched_at: Object.fromEntries(candidate.sources.map(source => [source.key, source.fetched_at])) });
     }
     return { ...candidate, ...row };
   });

@@ -9,7 +9,7 @@ Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=BOARD_BROWSER=/usr/bin/google-chrome
 EnvironmentFile=-%h/.config/watch-rams/game-board-overnight.env
 ExecStart=%h/amherst-display/bakeoff/overnight-storylines.sh
-TimeoutStartSec=26min
+TimeoutStartSec=28min
 Nice=10
 SuccessExitStatus=75
 Restart=on-abnormal

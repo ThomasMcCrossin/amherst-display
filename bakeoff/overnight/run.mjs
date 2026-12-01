@@ -61,7 +61,8 @@ export function selectGame(board, published, now, forceGame) {
   return { status: 'new-final', game_id: observed };
 }
 
-function rollback(transaction, pending, liveFile) {
+function rollback(transaction, pending) {
+  const { liveFile } = transaction;
   const accepted = path.join(transaction.game, 'published.json');
   if (!existsSync(accepted)) {
     const current = readOptional(liveFile);
@@ -82,16 +83,20 @@ function rollback(transaction, pending, liveFile) {
 
 export async function publish({ game, run, liveFile, pending, feed, receipt, verify }) {
   const previous = readOptional(liveFile);
-  const transaction = { game, run, had_previous: previous !== null };
+  const transaction = { game, run, liveFile, had_previous: previous !== null };
   save(path.join(run, 'feed.json'), feed);
   if (previous !== null) atomicWrite(path.join(run, 'previous.json'), previous);
   save(pending, transaction);
+  const accepted = path.join(game, 'published.json');
+  let committed = false;
   try {
     atomicWrite(liveFile, readFileSync(path.join(run, 'feed.json')));
     await verify(feed, run);
-    save(path.join(game, 'published.json'), receipt());
+    save(accepted, receipt());
+    committed = true;
   } finally {
-    rollback(transaction, pending, liveFile);
+    if (!committed) rmSync(accepted, { force: true });
+    rollback(transaction, pending);
   }
 }
 
@@ -155,7 +160,7 @@ export async function runOvernight({
   mkdirSync(state, { recursive: true, mode: 0o700 });
   if (existsSync(pending)) {
     const transaction = readJson(pending);
-    rollback(transaction, pending, liveFile);
+    rollback(transaction, pending);
     save(path.join(transaction.run, 'recovery.json'), { recovered_at: iso(clock()),
       status: existsSync(path.join(transaction.game, 'published.json')) ? 'already-accepted' : 'interrupted-publication-restored' });
   }
@@ -248,7 +253,11 @@ export async function runOvernight({
     log(JSON.stringify(accepted));
     return accepted;
   } catch (error) {
-    save(path.join(run, 'failure.json'), { failed_at: iso(clock()), stage, reason: error.message });
+    const failure = { failed_at: iso(clock()), stage, reason: error.message };
+    const history = path.join(run, 'failures');
+    mkdirSync(history, { recursive: true, mode: 0o700 });
+    save(path.join(history, `${failure.failed_at.replaceAll(':', '-')}-${stage}.json`), failure);
+    save(path.join(run, 'failure.json'), failure);
     throw error;
   }
 }

@@ -85,6 +85,14 @@ export function verifyInference(request, response) {
   assert.ok(response.service_tier == null || response.service_tier === 'default', 'Provider reported a nonstandard tier');
 }
 
+function turnCompleted(dir) {
+  const events = path.join(dir, 'events.jsonl');
+  if (!existsSync(events)) return false;
+  return readFileSync(events, 'utf8').split('\n').some(line => {
+    try { return JSON.parse(line).type === 'turn.completed'; } catch { return false; }
+  });
+}
+
 function readResult(dir) {
   const events = jsonLines(path.join(dir, 'events.jsonl'));
   const threads = events.filter(row => row.type === 'thread.started');
@@ -125,7 +133,7 @@ export function runAgent(run, stage, input) {
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       const previous = path.join(dir, 'prompt.txt');
-      if (existsSync(previous) && readFileSync(previous, 'utf8') === prompt) return readResult(dir);
+      if (existsSync(previous) && readFileSync(previous, 'utf8') === prompt && turnCompleted(dir)) return readResult(dir);
       continue;
     }
     const trace = path.join(dir, 'trace');

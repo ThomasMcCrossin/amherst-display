@@ -78,6 +78,7 @@ function realInsights(){
   var t=now();
   return feed.items.filter(function(i){
     if(!i||!i.headline||/^stub/.test(i.id||'')||i.notable===false)return false;
+    if(curated&&!i.valid_until)return false;
     if(i.valid_until){var v=Date.parse(i.valid_until);if(!isFinite(v)||v<=t)return false;}
     return true;
   }).sort(function(a,b){return (a.priority||9)-(b.priority||9);});

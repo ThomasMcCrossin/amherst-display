@@ -60,7 +60,7 @@ test('builds agent compositions from verified facts and caps validity at the nex
     { id: 'save-night-5137', expiry: '2026-12-04T23:00:00.000Z' },
     { id: combined, expiry: '2026-12-04T23:00:00.000Z' },
   ]);
-  assert.equal(report.kept[1].detail, 'Coen Miller had 5 goals and 6 assists in 5 appearances through Nov 28.');
+  assert.equal(report.kept[1].detail, 'Recent form · Coen Miller had 5 goals and 6 assists in 5 appearances through Nov 28.');
   assert.throws(() => copy(combined, 'scoring-surge-42'), /distinct topics and players/);
   assert.throws(() => copy('home-crowd'), /Standalone attendance counts/);
 });
@@ -158,9 +158,14 @@ test('recovers a crashed unaccepted swap before advancing the game gate', async 
   const feed = '{"interrupted":true}\n';
   writeFileSync(path.join(run, 'previous.json'), original);
   writeFileSync(path.join(run, 'feed.json'), feed);
-  writeFileSync(path.join(state, 'publish-pending.json'), JSON.stringify({ game: gameDir, run, had_previous: true }));
+  writeFileSync(path.join(state, 'publish-pending.json'), JSON.stringify({ game: gameDir, run, liveFile: live, had_previous: true }));
   writeFileSync(live, feed);
-  assert.equal((await runOvernight({ ...args, clock: () => now + 9 * 3600000 })).status, 'outside-overnight-window');
+  const replacementDeploy = path.join(path.dirname(args.deploy), 'replacement-deploy');
+  mkdirSync(path.join(replacementDeploy, 'data'), { recursive: true });
+  writeFileSync(path.join(replacementDeploy, 'data', 'board.json'), JSON.stringify(board));
+  assert.equal((await runOvernight({
+    ...args, deploy: replacementDeploy, clock: () => now + 9 * 3600000,
+  })).status, 'outside-overnight-window');
   assert.equal(readFileSync(live, 'utf8'), original);
   assert.deepEqual(seen, []);
 });

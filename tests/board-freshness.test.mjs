@@ -105,7 +105,8 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
       detail: 'Alex Fraser scored in the opening period.', stat: { value: '1', label: 'goal in the first' },
     }];
     overnight = { game_id: snapshot.season_results[0].id, revision: revision(snapshot), generated_at: snapshot.generated_at,
-      source_generated_at: '2026-12-01T04:00:00Z', items };
+      source_generated_at: '2026-12-01T04:00:00Z',
+      items: [...items, story('undated', 'Undated card must stay off the board')] };
     await page.reload();
     await ticker.getByText('Fraser shone against Pictou County').first().waitFor({ state: 'attached' });
     await page.clock.runFor(14_000);
@@ -114,6 +115,7 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
       return card && getComputedStyle(card).opacity === '1';
     });
     const sample = await page.evaluate(captureStories);
+    assert.doesNotMatch(await ticker.textContent(), /Undated card/);
     assert.deepEqual(sample, { revision: overnight.generated_at, problems: [], cards: expectedPages(items)[0] });
     await page.locator('.panel.active .dt').evaluate(el => { el.textContent = 'Long detail '.repeat(80); });
     assert.match((await page.evaluate(captureStories)).problems.join(' '), /Clipped or empty dt/);
