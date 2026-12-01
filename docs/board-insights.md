@@ -207,8 +207,8 @@ already accepted game still skips without inference. The state at
 agent ledgers, failures, PNGs and browser proof. `published.json` is written only after
 the running kiosk displays every kept page. A fresh home final also writes
 `home-finals/<game-id>.json` with the official snapshot path and timestamp for the
-attendance updater. To enable the optional attendance hook after its cutover is
-approved, set `BOARD_ATTENDANCE_HOOK=1` in the service environment file. The hook
+[Game TV attendance updater](../bakeoff/attendance/README.md). The approved rotation uses
+`BOARD_ATTENDANCE_HOOK=1` in the service environment file. The hook
 runs `bash bakeoff/attendance/postgame.sh GAME_ID` for home finals only. Its
 receipt sits beside the home-final event. Attendance runs independently of
 storyline review and publishing.
