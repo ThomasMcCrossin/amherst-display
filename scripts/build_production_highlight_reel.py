@@ -31,6 +31,7 @@ sys.path.insert(0, str(REPO_ROOT))
 from pipeline_progress import progress
 
 _overlay_jobs: Optional[List[Dict[str, Any]]] = None
+LOWER_THIRD_SIZE = (1020, 240)
 
 TEAM_COLOR_PRESETS: Dict[str, Dict[str, str]] = {
     "amherst-ramblers": {"primary": "#412580", "secondary": "#24114f"},
@@ -1112,7 +1113,7 @@ def _build_ffmpeg_filter(
             f"setsar=1[v{i}base]"
         )
         parts.append(
-            f"[{ov_in}:v]format=rgba,"
+            f"[{ov_in}:v]format=rgba,scale={overlay_w}:{overlay_h},"
             f"fade=t=in:st=0:d={overlay_start_fade}:alpha=1,"
             f"fade=t=out:st={overlay_out_start}:d={overlay_end_fade}:alpha=1"
             f"[ov{i}]"
@@ -1279,8 +1280,9 @@ def main() -> int:
     overlays_dir.mkdir(parents=True, exist_ok=True)
 
     video_size = _ffprobe_video_size(base_clip_paths[0])
-    overlay_w = _scale_px(video_size, 1020)
-    overlay_h = _scale_px(video_size, 228)
+    # The browser lays out the lower third at its design size. Scale the
+    # complete graphic when compositing onto the recording.
+    overlay_w, overlay_h = (_scale_px(video_size, value) for value in LOWER_THIRD_SIZE)
     overlay_margin = _scale_px(video_size, 64)
 
     if args.game_intro_cards:
@@ -1396,7 +1398,7 @@ def main() -> int:
             _render_overlay_png(
                 overlay_path,
                 video_size=video_size,
-                overlay_size=(overlay_w, overlay_h),
+                overlay_size=LOWER_THIRD_SIZE,
                 home=home,
                 away=away,
                 scoring_team=scoring_team,
@@ -1428,7 +1430,7 @@ def main() -> int:
         _render_penalty_overlay_png(
             overlay_path,
             video_size=video_size,
-            overlay_size=(overlay_w, overlay_h),
+            overlay_size=LOWER_THIRD_SIZE,
             home=home,
             away=away,
             penalized_team=penalized_team,

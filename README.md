@@ -324,7 +324,8 @@ instead of one ffmpeg seek a frame), `GOAL_LOCATOR_WORKERS` (default 6 vision fr
 flight), `CLIP_WORKERS` (default 3 clips encoded at once), `CLIP_OVERLAY_FFMPEG=0`
 (back to the MoviePy overlay path), `VALIDATE_WORKERS` (default 4 vision calls at once).
 Step 5's split and these numbers: `docs/postgame-match-performance.md`, reproduced with
-`scripts/bench_match_events.py`. Production/reviewed reels batch lower-thirds in one browser and report
+`scripts/bench_match_events.py`. Production/reviewed reels lay out the complete lower third at its design dimensions and scale it
+to the video while compositing, so both score rows fit at 720p. They batch lower-thirds in one browser and report
 `reel_overlays` and `reel_encode` progress (media seconds). The final encode defaults to x264 `medium`
 at unchanged CRF 18; `--encoder-preset slow` restores the previous setting. Measurements and full-reel
 quality checks: `docs/postgame-reel-performance.md`.
