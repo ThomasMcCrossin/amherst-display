@@ -184,18 +184,18 @@ class KnowledgeBase:
             WITH ranked AS (
                 SELECT g.*, o.home, o.away, o.status, o.home_score, o.away_score, o.decision,
                     o.venue, o.tournament, c.source, c.source_url, c.captured_at,
-                    c.format, c.digest, c.id AS capture, o.external_id,
-                    RANK() OVER (
+                    c.format, c.id AS capture, o.external_id,
+                    ROW_NUMBER() OVER (
                         PARTITION BY c.source, o.external_id
                         ORDER BY (o.status = 'final') DESC, c.captured_at DESC,
-                            (c.format = 'grayjay') DESC
+                            (c.format = 'grayjay') DESC, c.id DESC
                     ) AS rank
                 FROM games AS g JOIN game_observations AS o ON o.game = g.id
                 JOIN captures AS c ON c.id = o.capture
                 WHERE g.season = ?
             )
             SELECT * FROM ranked WHERE rank = 1
-            ORDER BY start, id, (status = 'final') DESC, captured_at DESC, source, external_id, digest
+            ORDER BY start, id, (status = 'final') DESC, captured_at DESC, source, external_id
         """, (season,))
         groups = {}
         for row in rows:

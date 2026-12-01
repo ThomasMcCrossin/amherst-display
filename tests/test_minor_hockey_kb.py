@@ -127,11 +127,12 @@ def test_missing_malformed_and_ambiguous_rows_cannot_bind_or_score(kb):
         sample_game(game_id=5, team_b_name=None),
         sample_game(game_id=6, team_b_name="Second Bearcats"),
         sample_game(game_id=7, team_b_name=None, goals_a=4, goals_b=4, decision="SO"),
+        {key: value for key, value in sample_game(game_id=8).items() if key != "game_locked"},
     )
     assert report["games"] == 1
-    assert [error["row"] for error in report["errors"]] == [f"games[{i}]" for i in (0, 1, 2, 3, 4, 5, 7)]
+    assert [error["row"] for error in report["errors"]] == [f"games[{i}]" for i in (0, 1, 2, 3, 4, 5, 7, 8)]
     assert [match["id"] for match in kb.lookup_team("Truro Bearcats", season=SEASON, division="U13-AA")] == [
-        BEARCATS, "truro-second-u13",
+        "truro-second-u13", BEARCATS,
     ]
     game, = kb.games(season=SEASON)
     assert (game["home"], game["home_score"], game["away_score"]) == ("truro-second-u13", 3, 4)
@@ -159,6 +160,13 @@ def test_pending_reschedule_corrections_and_source_conflicts(kb):
     )["games"] == 1
     result = kb.head_to_head(RAMBLERS, BEARCATS, season=SEASON)
     assert (result["played"], result["conflicting_games"], result["goals_for"]) == (1, 0, 5)
+
+
+def test_equal_timestamp_keeps_one_claim_per_source_game(kb):
+    assert grayjay(kb, sample_game(game_locked=0))["games"] == 1
+    assert grayjay(kb, sample_game(game_locked=0, game_start_time="14:00:00"))["games"] == 1
+    game, = kb.games(season=SEASON)
+    assert (game["start"], game["status"]) == ("2026-12-05T18:00:00.000000+00:00", "scheduled")
 
 
 def test_logo_resolution_checks_local_file_then_uses_source_or_organization(kb, tmp_path):

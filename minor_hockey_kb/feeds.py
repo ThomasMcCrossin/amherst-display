@@ -67,7 +67,7 @@ def game_row(row, format_):
     if format_ == "grayjay":
         if str(row.get("game_date_tba")) == "1":
             raise InputError("start time is TBA")
-        status = {"0": "scheduled", "1": "final", "2": "live"}.get(str(row.get("game_locked", 0)))
+        status = {"0": "scheduled", "1": "final", "2": "live"}.get(str(row.get("game_locked")))
         home = team_ref(row.get("team_b_name"), row.get("team_b_id"))
         away = team_ref(row.get("team_a_name"), row.get("team_a_id"))
         scores = tuple(

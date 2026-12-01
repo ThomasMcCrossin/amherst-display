@@ -81,6 +81,7 @@ CREATE TABLE IF NOT EXISTS game_observations (
             AND home_score >= 0 AND away_score >= 0)
         OR (status <> 'final' AND home_score IS NULL AND away_score IS NULL AND decision IS NULL)
     ),
+    CHECK (decision NOT IN ('OT', 'SO') OR home_score <> away_score),
     PRIMARY KEY (capture, external_id)
 );
 

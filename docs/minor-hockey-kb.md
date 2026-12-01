@@ -66,7 +66,7 @@ private. Raw payloads may carry fields beyond scores and team names.
 
 | Format | Input | Rules |
 | --- | --- | --- |
-| `grayjay` | Successful `{"status":"success","data":[...]}` response from GrayJay game/schedule endpoints | Team B is home and team A away. `game_locked` 1 means final, 2 means live; missing defaults to scheduled. Prefer epoch seconds, then an unambiguous venue-local date/time. |
+| `grayjay` | Successful `{"status":"success","data":[...]}` response from GrayJay games endpoint | Team B is home and team A away. `game_locked` 0 means scheduled, 1 means final and 2 means live. Prefer epoch seconds, then an unambiguous venue-local date/time. |
 | `bluenose` | `grayjay_bluenose.mjs` output with `tournament`, `divisions` and `games` | Use labeled sides. Read division standings for source team IDs and retain the tournament name. |
 | `ccmha` | `ccmha_games.json` output from `scripts/ccmha.mjs` | Schedule only, with the labeled sides. The exported file has no source game IDs. |
 
@@ -90,7 +90,9 @@ Two sources describe the same game when season, UTC puck-drop time, and
 unordered canonical team IDs agree. Different source IDs and home/away
 ordering can still describe one game. With a stable source game ID, a newer
 schedule can replace an older schedule, and a newer final can correct an
-older final. A scheduled or live claim cannot erase a final. If independent
+older final. At equal capture timestamps, prefer the raw GrayJay claim and
+then the most recently imported claim. A scheduled or live claim cannot erase
+a final. If independent
 sources report different final scores or decisions, the projection marks the
 game as `conflict` and omits it from the record totals. Each capture and
 observation remains available for audit even after the game projection changes.
