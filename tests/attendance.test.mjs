@@ -64,6 +64,7 @@ test('overnight retries an unexpectedly ineligible home final, skips idle succes
   const results = ['ineligible', 'accepted first', 'accepted corrected'];
   const call = replay => runAttendance(state, 21, Date.now(), replay, () => ({ status: 0, stdout: results.shift() }));
   const receipt = async () => JSON.parse(await fs.readFile(path.join(events, '21-attendance.json')));
+  await fs.writeFile(path.join(events, '21-attendance.json'), JSON.stringify({ status: 'ok', output: 'ineligible\n' }));
   call(false); assert.equal((await receipt()).status, 'ineligible');
   call(false); assert.equal((await receipt()).output, 'accepted first');
   call(false); assert.deepEqual(results, ['accepted corrected']);
