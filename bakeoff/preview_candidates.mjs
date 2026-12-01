@@ -58,6 +58,10 @@ try {
           for (const animation of card.getAnimations()) animation.finish();
         }
       });
+      assert.ok(await page.locator('.panel.active[data-key="stories"]').evaluate(panel => {
+        const style = getComputedStyle(panel);
+        return style.visibility === 'visible' && style.opacity === '1';
+      }), 'Expected a fully visible storylines panel');
       assert.deepEqual(await headings.allTextContents(), expected);
       assert.equal(await cards.count(), expected.length);
       const sample = await page.evaluate(captureStories);
