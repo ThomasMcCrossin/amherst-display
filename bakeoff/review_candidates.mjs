@@ -9,9 +9,19 @@ const BOARD_MAX_AGE = 30 * 60e3;
 const SHORTLIST_SIZE = 6;
 const boxes = games => games.map(g => `gameSummary_${g.id}`);
 const lastName = name => name.split(' ').slice(1).join(' ') || name;
-const localDate = day => new Intl.DateTimeFormat('en-CA', {
-  month: 'short', day: 'numeric', timeZone: 'UTC',
-}).format(new Date(day + 'T12:00:00Z'));
+const dateFormat = new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+function localDate(day) {
+  const date = new Date(day + 'T12:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? dateFormat.format(date) : null;
+}
+function expiresAfter(game, duration) {
+  const start = Date.parse(game?.start_iso);
+  return Number.isFinite(start) ? new Date(start + duration).toISOString() : null;
+}
+function validSaveLine(goalie) {
+  return Number.isInteger(goalie?.id) && goalie.id > 0 && typeof goalie.name === 'string' &&
+    Number.isInteger(goalie.sv) && Number.isInteger(goalie.sa) && goalie.sv >= 0 && goalie.sv <= goalie.sa;
+}
 const tally = (games, stat) => games.reduce((n, game) => n + stat(game), 0);
 
 export function generateCandidates(board) {
@@ -19,8 +29,8 @@ export function generateCandidates(board) {
   const season = board.season_results;
   const latest = board.recent[0];
   if (!season?.length || !latest) return candidates;
-  const gameEnd = g => new Date(Date.parse(g.start_iso) + 3 * 3600e3).toISOString();
-  const recentEnd = new Date(Date.parse(latest.start_iso) + 7 * DAY).toISOString();
+  const gameEnd = g => expiresAfter(g, 3 * 3600e3);
+  const recentEnd = expiresAfter(latest, 7 * DAY);
   const add = ({ topic, score, subject, evidence, verdict, ...item }) => {
     candidates.push({
       topic, score, subject, evidence, verdict,
@@ -37,13 +47,14 @@ export function generateCandidates(board) {
   const opponents = season.filter(g => g.opp.id === near?.opponent.id);
   const other = near?.opponent?.abbr;
   const gameDate = localDate(latest.date);
+  const recentWindow = gameDate && recentEnd;
 
   for (const player of board.skaters.filter(p => p.pos !== 'G')) {
     const name = lastName(player.name);
     const evidence = ['schedule', `player_${player.id}`];
     const games = (player.last5 ?? []).filter(r => lastFive.some(g => g.id === r.game_id));
     const last = games.find(g => g.game_id === latest.id);
-    if (last?.pts >= 2) {
+    if (recentWindow && last?.pts >= 2) {
       add({
         id: `latest-skaters-${player.id}`, kind: 'player', topic: 'last-game-standout',
         player_id: player.id, subject: player.id, evidence: [...evidence, ...boxes([latest])],
@@ -54,13 +65,13 @@ export function generateCandidates(board) {
       });
     }
     const points = tally(games, g => g.pts);
-    if (games.length >= 3 && points >= 3) {
+    if (recentWindow && games.length >= 3 && points >= 3) {
       const goals = tally(games, g => g.g);
       const assists = tally(games, g => g.a);
       add({
-        id: `scoring-surge-${player.id}`, kind: 'streak', topic: 'recent-scoring',
+        id: `scoring-surge-${player.id}`, kind: 'player', topic: 'recent-scoring',
         player_id: player.id, subject: player.id, evidence,
-        headline: `${name}: ${points} points over Amherst’s last five games`,
+        headline: `${name} put up ${points} points in Amherst’s last five games`,
         detail: `${player.name} had ${goals} goals and ${assists} assists in ${games.length} appearances through ${gameDate}.`,
         stat: { value: String(points), label: 'points in team’s last 5' }, valid_until: recentEnd,
         score: 70 + 3 * points, verdict: points < 7 ? 'Fewer than seven points in the five-game team window.' : null,
@@ -80,12 +91,12 @@ export function generateCandidates(board) {
       });
     }
     const stars = lastFive.flatMap(game => (game.three_stars ?? []).filter(s => s.id === player.id));
-    if (stars.length >= 2) {
+    if (recentWindow && stars.length >= 2) {
       const first = stars.filter(s => s.star === 1).length;
       add({
         id: `three-stars-${player.id}`, kind: 'player', topic: 'recent-stars',
         player_id: player.id, subject: player.id, evidence: gameScope, valid_until: recentEnd,
-        headline: `${name} earned a star in ${stars.length} of Amherst’s last five`,
+        headline: `${name} earned a star in ${stars.length} of the last five games`,
         detail: `${player.name} was ${first ? `first star in ${first} of those games` : `one of the three stars in ${stars.length} games`} through ${gameDate}.`,
         stat: { value: String(stars.length), label: 'three-star selections' },
         score: 76 + 5 * stars.length,
@@ -95,13 +106,15 @@ export function generateCandidates(board) {
 
   for (const game of lastFive) {
     const goalie = game.starting_goalie?.for;
-    if (!goalie || goalie.sv < 32) continue;
+    const valid_until = expiresAfter(game, 7 * DAY);
+    const date = localDate(game.date);
+    if (!validSaveLine(goalie) || goalie.sv < 32 || !valid_until || !date) continue;
     add({
       id: `save-night-${game.id}`, kind: 'goalie', topic: 'save-night',
       player_id: goalie.id, subject: goalie.id, evidence: ['schedule', ...boxes([game])],
-      valid_until: new Date(Date.parse(game.start_iso) + 7 * DAY).toISOString(),
+      valid_until,
       headline: `${lastName(goalie.name)} made ${goalie.sv} saves against ${game.opp.abbr}`,
-      detail: `${localDate(game.date)} game sheet: ${goalie.sv} saves on ${goalie.sa} shots.`,
+      detail: `${date} game sheet: ${goalie.sv} saves on ${goalie.sa} shots.`,
       stat: { value: String(goalie.sv), label: 'saves on the night' },
       score: 73 + Math.min(20, goalie.sv - 32) + (game.result === 'W' ? 7 : 0),
       verdict: goalie.sv < 38 ? 'Fewer than 38 saves in the game.' : null,
@@ -122,24 +135,25 @@ export function generateCandidates(board) {
 
   const home = season.filter(game => game.home && game.attendance > 0);
   const crowd = [...home].sort((a, b) => b.attendance - a.attendance)[0];
-  if (home.length >= 3) {
+  if (home.length >= 3 && localDate(crowd.date)) {
     const avg = Math.round(tally(home, g => g.attendance) / home.length);
     add({
       id: 'home-crowd', kind: 'team', topic: 'local-crowd', evidence: ['schedule', 'teams_overall', ...boxes(home)],
-      headline: `Amherst Stadium’s biggest crowd this season: ${crowd.attendance}`,
+      headline: `Amherst Stadium’s largest reported crowd was ${crowd.attendance}`,
       detail: `${crowd.attendance} against ${crowd.opp.abbr} on ${localDate(crowd.date)}. Average: ${avg} over ${home.length} reported home crowds.`,
-      stat: { value: String(crowd.attendance), label: 'season-high home crowd' },
+      stat: { value: String(crowd.attendance), label: 'largest reported crowd' },
       score: 88, verdict: !completedSeason ? 'Season schedule and standings disagree on game count.' :
         crowd.attendance < 800 ? 'Peak attendance is below the 800-person threshold.' : null,
     });
   }
 
-  if (near && opponents.length >= 2) {
+  const nextDate = localDate(near?.start_iso?.slice(0, 10));
+  if (nextDate && gameEnd(near) && opponents.length >= 2) {
     const close = opponents.filter(g => Math.abs(g.score.for - g.score.against) === 1);
     add({
       id: 'series-margins', kind: 'matchup', topic: 'next-matchup', evidence: ['schedule'], valid_until: gameEnd(near),
       headline: `One-goal finishes against ${other}: ${close.length}`,
-      detail: `The clubs have met ${opponents.length} times. They play again ${localDate(near.start_iso.slice(0, 10))}.`,
+      detail: `The clubs have met ${opponents.length} times. They play again ${nextDate}.`,
       stat: { value: `${close.length} / ${opponents.length}`, label: 'one-goal meetings' },
       score: 93, verdict: close.length < 2 || close.length * 2 < opponents.length ? 'Fewer than two close games or under half the season series.' : null,
     });
@@ -147,26 +161,29 @@ export function generateCandidates(board) {
 
   for (const upcoming of (board.upcoming ?? []).slice(0, 3).filter(g => g.home)) {
     const lastVisit = season.find(g => g.home && g.opp.id === upcoming.opp.id);
-    if (!lastVisit || lastVisit.score.for < 5) continue;
+    const visitDate = localDate(lastVisit?.date);
+    const returnDate = localDate(upcoming.start_iso?.slice(0, 10));
+    if (!visitDate || !returnDate || !gameEnd(upcoming) || lastVisit.score.for < 5) continue;
+    const opponent = upcoming.opp.abbr === 'VAL' ? 'Valley' : upcoming.opp.abbr;
     add({
       id: `last-visit-${upcoming.id}`, kind: 'matchup', topic: 'next-matchup',
       evidence: ['schedule', ...boxes([lastVisit])], valid_until: gameEnd(upcoming),
-      headline: `Amherst scored ${lastVisit.score.for} in ${upcoming.opp.abbr}’s last visit`,
-      detail: `${lastVisit.score.for}–${lastVisit.score.against} on ${localDate(lastVisit.date)}. The teams meet again at Amherst Stadium on ${localDate(upcoming.start_iso.slice(0, 10))}.`,
+      headline: `Amherst scored ${lastVisit.score.for} last time ${opponent} visited`,
+      detail: `${lastVisit.score.for}–${lastVisit.score.against} on ${visitDate}. The teams meet again at Amherst Stadium on ${returnDate}.`,
       stat: { value: String(lastVisit.score.for), label: 'goals in last home meeting' },
       score: 84 + lastVisit.score.for,
       verdict: lastVisit.score.for < 6 ? 'Under six goals in the previous home meeting.' : null,
     });
   }
 
-  const teamDates = lastFive.length >= 5 ? `through ${gameDate}` : '';
+  const teamDates = recentWindow && lastFive.length >= 5 ? `through ${gameDate}` : '';
   const pp = lastFive.map(game => game.pp?.for?.split('/').map(Number));
   if (teamDates && pp.every(line => line?.length === 2 && line.every(Number.isFinite))) {
     const goals = tally(pp, line => line[0]), chances = tally(pp, line => line[1]);
     if (chances >= 10) {
       add({
         id: 'power-play-form', kind: 'team', topic: 'special-teams', evidence: gameScope, valid_until: recentEnd,
-        headline: `Amherst’s power play: ${goals}-for-${chances} in five games`,
+        headline: `Amherst’s power play went ${goals}-for-${chances} in five games`,
         detail: `${Math.round(100 * goals / chances)}% on the power play over five games ${teamDates}.`,
         stat: { value: `${goals} / ${chances}`, label: 'power plays converted' },
         score: 88, verdict: goals / chances < 0.25 || goals < 4 ? 'Below four goals or 25% across five games.' : null,
@@ -206,7 +223,9 @@ export function reviewCandidates(board, candidates, now = Date.now()) {
     });
     const goalieSheet = board.season_results?.find(g => item.id === `save-night-${g.id}`);
     const recordedGoalie = goalieSheet?.starting_goalie?.for;
-    const goalieSupported = item.kind !== 'goalie' || (recordedGoalie && recordedGoalie.id === item.player_id &&
+    const isGoalie = item.kind === 'goalie' || board.goalies.some(g => g.id === item.player_id);
+    const goalieSupported = !isGoalie || (validSaveLine(recordedGoalie) && localDate(goalieSheet.date) &&
+      item.valid_until === expiresAfter(goalieSheet, 7 * DAY) && recordedGoalie.id === item.player_id &&
       evidence.includes(`gameSummary_${goalieSheet.id}`) &&
       item.headline === `${lastName(recordedGoalie.name)} made ${recordedGoalie.sv} saves against ${goalieSheet.opp.abbr}` &&
       item.detail === `${localDate(goalieSheet.date)} game sheet: ${recordedGoalie.sv} saves on ${recordedGoalie.sa} shots.` &&

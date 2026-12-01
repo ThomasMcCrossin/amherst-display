@@ -28,8 +28,8 @@ const board = {
 test('ranks real claims and rejects duplicate angles and weaker stories', () => {
   const { kept, reviewed } = reviewCandidates(board, generateCandidates(board), now);
   assert.deepEqual(kept.map(i => i.headline), [
-    'Miller: 12 points over Amherst’s last five games',
-    'Amherst’s power play: 10-for-20 in five games',
+    'Miller put up 12 points in Amherst’s last five games',
+    'Amherst’s power play went 10-for-20 in five games',
     'Grant made 42 saves against VAL',
   ]);
   const verdicts = Object.fromEntries(reviewed.map(r => [r.item.id, r.reason]));
@@ -70,4 +70,15 @@ test('uses the goalie game date for expiry even when a newer final has arrived',
   const report = reviewCandidates(copy, generateCandidates(copy), now);
   assert.equal(report.reviewed.find(r => r.item.id === 'save-night-48').reason, 'The story has expired.');
   assert.equal(report.kept.find(i => i.kind === 'goalie').headline, 'Grant made 42 saves against VAL');
+});
+
+test('invalid source data suppresses only the affected candidate', () => {
+  const copy = structuredClone(board);
+  copy.season_results[0].starting_goalie.for.sv = undefined;
+  copy.season_results[1].starting_goalie = { for: { id: 9, name: 'Drew Grant', sv: 52, sa: 51 } };
+  copy.season_results[2].starting_goalie = { for: { id: 9, name: 'Drew Grant', sv: 42, sa: 43 } };
+  copy.season_results[2].start_iso = 'unknown';
+  const report = reviewCandidates(copy, generateCandidates(copy), now);
+  assert.equal(report.reviewed.some(r => r.item.kind === 'goalie'), false);
+  assert.equal(report.kept[0].headline, 'Miller put up 12 points in Amherst’s last five games');
 });
