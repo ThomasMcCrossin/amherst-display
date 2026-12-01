@@ -6,6 +6,10 @@ function count(value) {
   assert.ok(/^\d+$/.test(String(value)) && Number.isSafeInteger(+value) && +value > 0, 'Invalid reported attendance');
   return +value;
 }
+function goals(value, gameId) {
+  assert.ok((typeof value === 'number' || typeof value === 'string') && /^\d+$/.test(String(value)) && Number.isSafeInteger(Number(value)), `Invalid final score for game ${gameId}`);
+  return Number(value);
+}
 const mean = values => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length) : null;
 
 export function snapshot(games, season, source = 'HockeyTech') {
@@ -38,7 +42,11 @@ export async function official(gameId, schedule = acquireSchedule, sheet = (game
       typeof row.visiting_team_city === 'string' && row.visiting_team_city.trim() && /^[A-Z0-9]{2,5}$/.test(row.visiting_team_code), 'Invalid date or opponent');
     const report = count(d.attendance), listing = count(row.attendance);
     assert.ok(report === null || listing === null || report === listing, `Conflicting attendance for game ${row.game_id}`);
-    games.push({ id: String(row.game_id), seasonId: String(row.season_id), date: row.date_played, city: row.visiting_team_city,
+    // stats.goals is the official final, including the shootout decision (not the skaters’ goalCount).
+    const homeGoals = goals(box.homeTeam.stats?.goals, row.game_id), awayGoals = goals(box.visitingTeam.stats?.goals, row.game_id);
+    assert.ok(homeGoals !== awayGoals && homeGoals === goals(row.home_goal_count, row.game_id) && awayGoals === goals(row.visiting_goal_count, row.game_id),
+      `Tied or conflicting final score for game ${row.game_id}`);
+    games.push({ homeGoals, awayGoals, outcome: homeGoals > awayGoals ? 'W' : 'L', id: String(row.game_id), seasonId: String(row.season_id), date: row.date_played, city: row.visiting_team_city,
       opponent: row.visiting_team_code, attendance: report ?? listing, sheet: report, schedule: listing });
   }
   return snapshot(games, config.season_label);

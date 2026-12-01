@@ -9,7 +9,7 @@ const txt = (x, y, cls, value, anchor = 'start') => `<text x="${x}" y="${y}" cla
 const rule = (x, y, x2, y2, cls = 'rule') => `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
 
 function chart(d) {
-  const left = 596, right = 1824, top = 435, bottom = 809;
+  const left = 596, right = 1824, top = 435, bottom = 790;
   const n = d.games.length, pitch = (right - left) / Math.max(1, n), bw = Math.min(84, pitch * .67);
   const x = i => left + (i + .5) * pitch;
   const high = d.high?.attendance ?? 1;
@@ -24,10 +24,11 @@ function chart(d) {
   const tickCount = pitch >= 108 ? n : Math.min(n, 8);
   const ticks = new Set(Array.from({ length: tickCount }, (_, i) => Math.round(i * (n - 1) / Math.max(1, tickCount - 1))));
   d.games.forEach((g, i) => {
-    if (g.attendance != null) plot.push(`<rect class="${g.id === d.high?.id ? 'peak' : 'bar'}" x="${x(i) - bw / 2}" y="${y(g.attendance)}" width="${bw}" height="${bottom - y(g.attendance)}"/>`);
-    else plot.push(txt(x(i), bottom - 12, 'missing', '–', 'middle'));
-    if (ticks.has(i)) plot.push(rule(x(i), bottom + 2, x(i), bottom + 11, 'baseline'),
-      txt(x(i), bottom + 48, 'tick', day(g.date), 'middle'), txt(x(i), bottom + 86, 'axis', g.opponent, 'middle'));
+    if (g.attendance != null) {
+      plot.push(`<rect class="${g.id === d.high?.id ? 'peak' : 'bar'}" x="${x(i) - bw / 2}" y="${y(g.attendance)}" width="${bw}" height="${bottom - y(g.attendance)}"/>`,
+        txt(x(i), bottom + 42, `result ${g.outcome === 'W' ? 'win' : 'loss'}`, g.outcome, 'middle'));
+    } else plot.push(txt(x(i), bottom - 12, 'missing', '–', 'middle'));
+    if (ticks.has(i)) plot.push(txt(x(i), bottom + 85, 'tick', day(g.date), 'middle'), txt(x(i), bottom + 122, 'axis', g.opponent, 'middle'));
   });
   let points = '';
   d.rolling.forEach((v, i) => {
@@ -57,6 +58,7 @@ export async function frameHtml(d) {
   .title,.hero,.metric,.ctitle{font-family:Bebas,sans-serif}.title{font-size:104px}.hero{font-size:154px}.metric{font-size:86px}.ctitle{font-size:52px}
   .tag,.axis,.detail,.credit,.missing{fill:var(--muted)}.detail,.credit{font-size:30px}.tick{font-size:32px}.note{font-size:38px}
   .rule,.grid,.baseline{stroke:var(--grid);stroke-width:2}.baseline{stroke:var(--muted)}.grid{stroke-dasharray:5 9}
+  .result{font:42px Bebas,sans-serif}.win{fill:oklch(84% .18 148)}.loss{fill:oklch(72% .19 27)}
   .bar{fill:var(--lilac)}.peak{fill:oklch(86% .084 305)}.trail,.trail-under{fill:none;stroke-linejoin:round;stroke-linecap:round}.trail-under,.dot{stroke:var(--deep);stroke-width:11}.trail{stroke:var(--gold);stroke-width:5}.dot{stroke-width:2;fill:var(--gold)}
   </style><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-label="Amherst Ramblers home attendance">
   <rect width="1920" height="1080" fill="var(--deep)"/><path d="M0 0H1920V12H0Z" fill="var(--gold)"/>
