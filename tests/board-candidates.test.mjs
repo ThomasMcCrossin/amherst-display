@@ -82,3 +82,18 @@ test('invalid source data suppresses only the affected candidate', () => {
   assert.equal(report.reviewed.some(r => r.item.kind === 'goalie'), false);
   assert.equal(report.kept[0].headline, 'Miller put up 12 points in Amherst’s last five games');
 });
+
+test('invalid upcoming dates leave unrelated candidates eligible', () => {
+  const copy = structuredClone(board);
+  const upcoming = { id: 51, home: true, opp: { id: 2, abbr: 'VAL' }, start_iso: '2026-12-04T19:00:00-04:00' };
+  copy.season_results[0].score.for = 6;
+  copy.upcoming = [upcoming];
+  copy.next_game = { ...upcoming, opponent: upcoming.opp };
+  assert.equal(generateCandidates(copy).find(c => c.item.id === 'last-visit-51').item.headline,
+    'Amherst scored 6 last time Valley visited');
+  copy.next_game.start_iso = 20261204;
+  upcoming.start_iso = '2026-11-31T19:00:00-04:00';
+  const report = reviewCandidates(copy, generateCandidates(copy), now);
+  assert.equal(report.reviewed.some(r => r.item.kind === 'matchup'), false);
+  assert.equal(report.kept[0].headline, 'Miller put up 12 points in Amherst’s last five games');
+});

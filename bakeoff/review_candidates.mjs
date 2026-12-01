@@ -14,9 +14,15 @@ function localDate(day) {
   const date = new Date(day + 'T12:00:00Z');
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day ? dateFormat.format(date) : null;
 }
+function gameStart(game) {
+  const iso = game?.start_iso;
+  const day = typeof iso === 'string' && localDate(iso.slice(0, 10));
+  const time = day ? Date.parse(iso) : NaN;
+  return Number.isFinite(time) ? { day, time } : null;
+}
 function expiresAfter(game, duration) {
-  const start = Date.parse(game?.start_iso);
-  return Number.isFinite(start) ? new Date(start + duration).toISOString() : null;
+  const start = gameStart(game);
+  return start ? new Date(start.time + duration).toISOString() : null;
 }
 function validSaveLine(goalie) {
   return Number.isInteger(goalie?.id) && goalie.id > 0 && typeof goalie.name === 'string' &&
@@ -147,8 +153,8 @@ export function generateCandidates(board) {
     });
   }
 
-  const nextDate = localDate(near?.start_iso?.slice(0, 10));
-  if (nextDate && gameEnd(near) && opponents.length >= 2) {
+  const nextDate = gameStart(near)?.day;
+  if (nextDate && opponents.length >= 2) {
     const close = opponents.filter(g => Math.abs(g.score.for - g.score.against) === 1);
     add({
       id: 'series-margins', kind: 'matchup', topic: 'next-matchup', evidence: ['schedule'], valid_until: gameEnd(near),
@@ -162,8 +168,8 @@ export function generateCandidates(board) {
   for (const upcoming of (board.upcoming ?? []).slice(0, 3).filter(g => g.home)) {
     const lastVisit = season.find(g => g.home && g.opp.id === upcoming.opp.id);
     const visitDate = localDate(lastVisit?.date);
-    const returnDate = localDate(upcoming.start_iso?.slice(0, 10));
-    if (!visitDate || !returnDate || !gameEnd(upcoming) || lastVisit.score.for < 5) continue;
+    const returnDate = gameStart(upcoming)?.day;
+    if (!visitDate || !returnDate || lastVisit.score.for < 5) continue;
     const opponent = upcoming.opp.abbr === 'VAL' ? 'Valley' : upcoming.opp.abbr;
     add({
       id: `last-visit-${upcoming.id}`, kind: 'matchup', topic: 'next-matchup',
