@@ -37,7 +37,11 @@ try {
     return route.fulfill({ body, contentType: types[name] });
   });
   await page.goto(origin + root + 'index.html');
+  await page.locator('.panel.active').waitFor();
   await page.evaluate(() => document.fonts.ready);
+  // Hold the carousel between advances so a screenshot cannot land in its next transition.
+  const browserTime = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(browserTime + 1_000);
   const pages = expectedPages(report.kept);
   for (let index = 0; index < pages.length; index++) {
     const expected = report.game_id ? pages[index].map(card => card.headline) : Array.from(
@@ -49,9 +53,10 @@ try {
       await page.clock.runFor(12000);
       if ((await headings.allTextContents()).join('|') !== expected.join('|')) continue;
       const cards = page.locator('.panel.active[data-key="stories"] .ic');
-      await page.waitForFunction(() => {
-        const cards = [...document.querySelectorAll('.panel.active[data-key="stories"] .ic')];
-        return cards.length > 0 && cards.every(card => getComputedStyle(card).opacity === '1');
+      await cards.evaluateAll(elements => {
+        for (const card of elements) {
+          for (const animation of card.getAnimations()) animation.finish();
+        }
       });
       assert.deepEqual(await headings.allTextContents(), expected);
       assert.equal(await cards.count(), expected.length);
