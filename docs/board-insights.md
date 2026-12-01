@@ -179,15 +179,21 @@ are never written to the served feed. When the reviewed factual gate keeps no sa
 for an older final, `archive-unavailable.json` records the exact reason instead of a fake
 acceptance, and that refusal is terminal. A transient agent, render, kiosk, publish or
 archive failure is recorded as a retryable failed attempt (never a publication) and the
-next tick retries the same final, reusing any completed inference receipt.
+next tick retries the same final, reusing any completed inference receipt. A spent
+snapshot or a card that expired while the agents ran is retryable too, with no terminal
+refusal: only the factual gate refusing the reviewed content settles a game's archive.
 
 A new run refetches HockeyTech schedules, standings, skater and goalie stats and every
 completed Ramblers game sheet in an isolated directory. The generation agent composes
 angles from verified facts about the same player. A separate high-effort Sol 6.2 review at
 the standard/default tier ranks the full pool, with a 10-minute budget per call so a long
 post-game review is not killed early. Each agent's native inference trace must
-confirm its model, effort and tier. The validator rebuilds the candidate pool from the
-same snapshot and accepts only referenced facts with current source timestamps.
+confirm its model, effort and tier. The validator approves the review against the exact
+candidate pool the reviewer received and accepts only referenced facts, re-checking their
+freshness at the publication clock. A fact that expires or goes stale between generation
+and publication is a freshness failure, not a malformed answer: the attempt is recorded as
+retryable with a non-reusable stage, so the next tick starts from a fresh snapshot and a
+new generation instead of blaming the agent or writing a terminal record.
 Approved cards expire by the next scheduled game or seven days after the final,
 whichever comes first. Standalone crowd counts are assigned to the attendance visual.
 

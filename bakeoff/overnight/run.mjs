@@ -6,7 +6,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { approve, candidatePool, checkSnapshot, factBank, InvalidAgentPayload, revision } from './cards.mjs';
+import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure, InvalidAgentPayload, revision } from './cards.mjs';
 import { invalidateAgent, runAgent } from './agent.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
@@ -427,11 +427,15 @@ export async function runOvernight({
       progress('facts');
       let report;
       try {
-        report = checkedPayload('review', () => approve(view, id, generation.result, review.result, clock(), {
+        report = checkedPayload('review', () => approve(view, id, review.result, clock(), {
+          candidates: pool,
           snapshot: (scoped, scopedId) => checkArchiveView(board, scoped, scopedId),
         }));
       } catch (error) {
-        if (error instanceof InvalidAgentPayload) throw error;
+        // A malformed agent answer is retried with a fresh inference, and so is a snapshot or card
+        // that went stale while the agents ran: neither is this game's disposition. Only a factual
+        // gate that refuses the reviewed content writes a terminal archive refusal.
+        if (error instanceof InvalidAgentPayload || error instanceof FreshnessFailure) throw error;
         return refuse(error, 'facts', { generation, review });
       }
       const feed = { archived: true, live: false, game_id: id, revision: revision(view),
@@ -469,7 +473,7 @@ export async function runOvernight({
     progress('review');
     const review = agent(run, 'review', { snapshot: board, game_id: id, candidates: pool });
     progress('facts');
-    const report = checkedPayload('review', () => approve(board, id, generation.result, review.result, clock()));
+    const report = checkedPayload('review', () => approve(board, id, review.result, clock(), { candidates: pool }));
     const feed = { game_id: id, revision: observedRevision, generated_at: report.reviewed_at,
       source_generated_at: board.generated_at, items: report.kept };
     save(path.join(run, 'review.json'), { ...report, agents: { generation: generation.receipt, review: review.receipt } });

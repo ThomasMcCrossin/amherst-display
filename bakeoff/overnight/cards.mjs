@@ -1,10 +1,24 @@
 import assert from 'node:assert/strict';
-import { generateCandidates, reviewCandidates } from '../review_candidates.mjs';
+import { freshnessProblem, generateCandidates, reviewCandidates } from '../review_candidates.mjs';
 import { validate } from '../build_insights.mjs';
 
 const DAY = 86_400_000;
 const MAX_AGE = 30 * 60_000;
 const lastName = name => name.split(' ').slice(1).join(' ') || name;
+
+// A snapshot, its evidence or a reviewed card that goes stale between generation and publication is
+// a freshness failure: the caller retries from a new snapshot instead of blaming the agent's answer
+// or writing a terminal refusal for the game.
+export class FreshnessFailure extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'FreshnessFailure';
+  }
+}
+
+const fresh = (condition, message) => {
+  if (!condition) throw new FreshnessFailure(message);
+};
 
 export function revision(board) {
   const final = board.season_results?.[0];
@@ -17,7 +31,8 @@ export function revision(board) {
 
 export function checkSnapshot(board, gameId, now) {
   const built = Date.parse(board.generated_at);
-  assert.ok(built <= now && now - built < MAX_AGE, 'Stale or future HockeyTech snapshot');
+  assert.ok(built <= now, 'Stale or future HockeyTech snapshot');
+  fresh(now - built < MAX_AGE, 'Stale or future HockeyTech snapshot');
   assert.equal(revision(board)?.[0], gameId, 'Snapshot does not cover the latest official final');
   assert.equal(board.recent[0].id, gameId, 'Recent and season results disagree');
   const finalIds = new Set();
@@ -33,7 +48,8 @@ export function checkSnapshot(board, gameId, now) {
     'statviewtype_goalies', 'league_skaters', 'league_goalies', ...[...finalIds].map(id => `gameSummary_${id}`)];
   for (const key of required) {
     const time = Date.parse(board.source_fetched_at[key]);
-    assert.ok(time <= built && now - time < MAX_AGE, `Fresh HockeyTech source required: ${key}`);
+    assert.ok(time <= built, `Fresh HockeyTech source required: ${key}`);
+    fresh(now - time < MAX_AGE, `Fresh HockeyTech source required: ${key}`);
   }
 }
 
@@ -150,9 +166,10 @@ export function candidatePool(facts, generation) {
   return [...facts, ...ideas];
 }
 
-export function approve(board, gameId, generation, selection, now, { snapshot = checkSnapshot } = {}) {
+export function approve(board, gameId, selection, now, { snapshot = checkSnapshot, candidates } = {}) {
+  assert.ok(Array.isArray(candidates), 'A review is approved only against the pool it received');
   snapshot(board, gameId, now);
-  const pool = candidatePool(factBank(board, now), generation);
+  const pool = candidates;
   exactKeys(selection, ['decisions']);
   valid(Array.isArray(selection.decisions) && selection.decisions.length === pool.length, 'Review must cover the whole pool');
   const decisions = new Map();
@@ -171,6 +188,11 @@ export function approve(board, gameId, generation, selection, now, { snapshot = 
     const row = decisions.get(candidate.item.id);
     if (row.decision === 'kept') {
       assert.equal(candidate.decision, 'kept', `Rejected by factual gate: ${candidate.item.id} (${candidate.reason})`);
+      // The gate accepted this fact when the review started. If it has gone stale since, the
+      // reviewer answered truthfully about the pool it received: retry from a new snapshot instead
+      // of blaming the answer or writing a terminal refusal for the game.
+      const problem = freshnessProblem(board, candidate, now);
+      if (problem) throw new FreshnessFailure(`Candidate ${candidate.item.id} went stale during review: ${problem}`);
       assert.ok(row.score >= 70 && !topics.has(candidate.topic) &&
         (!candidate.subject || !subjects.has(candidate.subject)), 'Kept cards must have distinct topics and players');
       topics.add(candidate.topic);
@@ -179,7 +201,7 @@ export function approve(board, gameId, generation, selection, now, { snapshot = 
       const expires = Math.min(Date.parse(board.recent[0].start_iso) + 7 * DAY,
         candidate.item.valid_until ? Date.parse(candidate.item.valid_until) : Infinity,
         Number.isFinite(next) ? next : Infinity);
-      assert.ok(expires > now, 'Approved card has already expired');
+      if (!(expires > now)) throw new FreshnessFailure('Approved card has already expired');
       kept.push({ ...candidate.item, valid_until: new Date(expires).toISOString(), score: row.score,
         source_fetched_at: Object.fromEntries(candidate.sources.map(source => [source.key, source.fetched_at])) });
     }
