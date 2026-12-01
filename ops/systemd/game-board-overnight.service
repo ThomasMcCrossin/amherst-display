@@ -1,0 +1,16 @@
+[Unit]
+Description=Review and publish Ramblers Game TV storylines after an official final
+After=game-board-http.service game-board-refresh.service canteen-screen-watch-tunnel.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/amherst-display
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=BOARD_BROWSER=/usr/bin/google-chrome
+EnvironmentFile=-%h/.config/watch-rams/game-board-overnight.env
+ExecStart=%h/amherst-display/bakeoff/overnight-storylines.sh
+TimeoutStartSec=26min
+Nice=10
+SuccessExitStatus=75
+Restart=on-abnormal
+RestartSec=5s

@@ -17,8 +17,9 @@ import { fileURLToPath } from 'node:url';
 import { config, request, moduleRows, statView, statSections } from '../scripts/hockeytech.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const RAW = path.join(HERE, 'data', 'raw');
-const OUT = path.join(HERE, 'data', 'board.json');
+const DATA = process.env.BOARD_DATA_DIR || path.join(HERE, 'data');
+const RAW = path.join(DATA, 'raw');
+const OUT = path.join(DATA, 'board.json');
 const REFRESH = process.argv.includes('--refresh');
 const TTL_MS = 20 * 60 * 1000;
 const DELAY_MS = 350;

@@ -212,7 +212,7 @@ export function generateCandidates(board) {
   return candidates;
 }
 
-export function reviewCandidates(board, candidates, now = Date.now()) {
+export function reviewCandidates(board, candidates, now = Date.now(), { shortlist = true } = {}) {
   const asOf = Date.parse(board.generated_at);
   const current = Number.isFinite(asOf) && asOf <= now && now - asOf < BOARD_MAX_AGE;
   const usedTopics = new Map();
@@ -243,9 +243,9 @@ export function reviewCandidates(board, candidates, now = Date.now()) {
       !sources.length ? 'No HockeyTech evidence attached.' :
       sourceProblem ? `Missing or stale HockeyTech timestamp for ${sourceProblem.key}.` :
       validate([item], board).join(' ') || candidate.verdict;
-    if (!reason && usedTopics.has(topic)) reason = `Same angle as higher-ranked ${usedTopics.get(topic)}.`;
-    if (!reason && subject && usedSubjects.has(subject)) reason = `Same player as higher-ranked ${usedSubjects.get(subject)}.`;
-    if (!reason && kept.length >= SHORTLIST_SIZE) reason = 'Below the six-story cutoff.';
+    if (shortlist && !reason && usedTopics.has(topic)) reason = `Same angle as higher-ranked ${usedTopics.get(topic)}.`;
+    if (shortlist && !reason && subject && usedSubjects.has(subject)) reason = `Same player as higher-ranked ${usedSubjects.get(subject)}.`;
+    if (shortlist && !reason && kept.length >= SHORTLIST_SIZE) reason = 'Below the six-story cutoff.';
     if (!reason) {
       kept.push(item);
       usedTopics.set(topic, item.id);
