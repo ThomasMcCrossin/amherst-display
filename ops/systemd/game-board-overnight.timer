@@ -1,0 +1,11 @@
+[Unit]
+Description=Check for a new official Ramblers final during the Halifax overnight window
+
+[Timer]
+OnCalendar=*-*-* 01..05:30:00 America/Halifax
+OnBootSec=2min
+Persistent=true
+Unit=game-board-overnight.service
+
+[Install]
+WantedBy=timers.target

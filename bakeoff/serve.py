@@ -7,8 +7,23 @@ ROOT = sys.argv[3] if len(sys.argv) > 3 else os.path.dirname(os.path.abspath(__f
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
-        if self.path.split('?')[0].startswith(('/data/raw', '/serve.py')):
+        route = self.path.split('?')[0]
+        if route.startswith(('/data/raw', '/serve.py')):
             self.send_error(404); return
+        if route == '/data/overnight-storylines.json':
+            # A missing curated feed is a normal state before the first accepted game.
+            # Open before writing the headers so an atomic rollback cannot race an exists check.
+            try:
+                with open(os.path.join(ROOT, 'data', 'overnight-storylines.json'), 'rb') as source:
+                    payload = source.read()
+            except FileNotFoundError:
+                payload = b'null'
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+            return
         super().do_GET()
     def end_headers(self):
         self.send_header('Cache-Control', 'no-store')

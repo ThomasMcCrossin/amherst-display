@@ -2,6 +2,8 @@
 // Usage: node bakeoff/preview_candidates.mjs board.json report.json preview.html
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import path from 'node:path';
+import { captureStories, expectedPages } from './overnight/browser.mjs';
 import { chromium } from 'playwright';
 
 const [snapshotPath, reportPath, output] = process.argv.slice(2);
@@ -18,10 +20,15 @@ try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
+  page.on('console', entry => { if (entry.type() === 'error' && entry.location().url.startsWith(origin)) errors.push(entry.text()); });
   await page.clock.install({ time: new Date(report.reviewed_at) });
   await page.route(origin + '/**', async route => {
     const name = new URL(route.request().url()).pathname.split('/').at(-1);
     if (name === 'board.json') return route.fulfill({ json: snapshot });
+    if (name === 'overnight-storylines.json') return route.fulfill({ json: report.game_id ? {
+      game_id: report.game_id, revision: report.revision, generated_at: report.reviewed_at,
+      source_generated_at: report.source_generated_at, items: report.kept,
+    } : null });
     if (name === 'insights.json') return route.fulfill({
       json: { generated_at: report.reviewed_at, source_generated_at: report.source_generated_at, items: report.kept },
     });
@@ -31,8 +38,9 @@ try {
   });
   await page.goto(origin + root + 'index.html');
   await page.evaluate(() => document.fonts.ready);
-  for (let index = 0; index < Math.ceil(report.kept.length / 3); index++) {
-    const expected = Array.from(
+  const pages = expectedPages(report.kept);
+  for (let index = 0; index < pages.length; index++) {
+    const expected = report.game_id ? pages[index].map(card => card.headline) : Array.from(
       { length: Math.min(3, report.kept.length) },
       (_, slot) => report.kept[(3 * index + slot) % report.kept.length].headline,
     );
@@ -47,7 +55,15 @@ try {
       });
       assert.deepEqual(await headings.allTextContents(), expected);
       assert.equal(await cards.count(), expected.length);
-      frames.push(await page.screenshot({ type: 'jpeg', quality: 92 }));
+      const sample = await page.evaluate(captureStories);
+      assert.deepEqual(sample?.problems, [], 'Clipping, overflow or blank copy on the actual Hybrid layout');
+      if (report.game_id) {
+        assert.equal(sample.revision, report.reviewed_at, 'Rendered feed revision does not match');
+        assert.deepEqual(sample.cards, pages[index], 'Rendered copy differs from approved copy');
+      }
+      frames.push(await page.screenshot({
+        path: path.join(path.dirname(output), `stories-${index + 1}.png`), type: 'png',
+      }));
       break;
     }
     assert.equal(frames.length, index + 1, `Story page ${index + 1} never rendered the expected headlines`);
@@ -67,8 +83,8 @@ await fs.writeFile(output, `<!doctype html><html lang="en"><meta charset="utf-8"
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>Game TV storyline review</title>
 <main><h1>Game TV storyline review</h1>
 <p>${report.kept.length} kept from ${report.reviewed.length} candidates. MHL snapshot <time>${esc(report.source_generated_at)}</time>. Reviewed <time>${esc(report.reviewed_at)}</time>.</p>
-<p>These cards are awaiting approval for Game TV. The frames were captured at 1920 × 1080.</p>
-${frames.map((frame, i) => `<figure><img width="960" style="max-inline-size:100%;block-size:auto" alt="Game TV storylines page ${i + 1}" src="data:image/jpeg;base64,${frame.toString('base64')}"><figcaption>Storylines page ${i + 1}</figcaption></figure>`).join('\n')}
+<p>The Game TV board frames were captured at 1920 × 1080.</p>
+${frames.map((frame, i) => `<figure><img width="960" style="max-inline-size:100%;block-size:auto" alt="Game TV storylines page ${i + 1}" src="data:image/png;base64,${frame.toString('base64')}"><figcaption>Storylines page ${i + 1}</figcaption></figure>`).join('\n')}
 <h2>Ranked candidates</h2>
 <table><thead><tr><th scope="col">Score</th><th scope="col">Decision</th><th scope="col">Story</th><th scope="col">Reason and sources</th></tr></thead>
 <tbody>${rows}</tbody></table></main></html>`);

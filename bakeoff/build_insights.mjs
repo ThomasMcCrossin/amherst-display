@@ -256,19 +256,6 @@ export function buildItems(board, opts = {}) {
       }
     }
 
-    // crowd watch
-    const homeGames = seasonOld.filter(g => g.home && g.attendance);
-    if (completeSeason && ng.home && homeGames.length >= 3) {
-      const best = homeGames.reduce((a, g) => (g.attendance > a.attendance ? g : a));
-      const prev = raw.schedule_prev ?? [];
-      const prevHome = prev.filter(g => g.final === '1' && g.home_team === String(me.id) && +g.attendance > 0);
-      const prevMax = prevHome.reduce((a, g) => (+g.attendance > (a ? +a.attendance : 0) ? g : a), null);
-      const prevOppIsMax = prevMax && (prevMax.visiting_team === String(opp.id));
-      add({ id: 'crowd-watch', kind: 'gameday', priority: 4, team_id: me.id, valid_until: gameEndIso, confidence: 'derived',
-        headline: `Season-high home crowd: ${best.attendance.toLocaleString('en-CA')}. Can ${gameDay} top it?`.slice(0, 60),
-        detail: `Home average is ${ts.attendance.avg_home} over ${ts.attendance.home_games} games.${prevOppIsMax ? ` Last year's biggest home crowd, ${(+prevMax.attendance).toLocaleString('en-CA')}, came against ${oTown}.` : ''}`,
-        stat: { value: best.attendance.toLocaleString('en-CA'), label: 'season-high home crowd' }, sources: [`${resultSource}[].attendance`, 'board.json:team_stats.attendance'] });
-    }
   }
 
   // ================================================================== MATCHUP: schedule run + other upcoming opponents
