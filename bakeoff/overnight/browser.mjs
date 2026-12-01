@@ -53,17 +53,19 @@ const isBoard = url => {
 };
 const isRotation = url => /^file:\/\/\/home\/canteenpi\/canteen-promo\/rotation\.html(?:[?#]|$)/.test(url);
 
-async function frameIsOnScreen(frame) {
-  for (let child = frame; child.parentFrame(); child = child.parentFrame()) {
-    const element = await child.frameElement();
-    const visible = await element.evaluate(iframe => {
-      if (!iframe.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
-      const bounds = iframe.getBoundingClientRect();
-      return document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === iframe;
-    });
-    if (!visible) return false;
-  }
-  return true;
+async function frameIsOnScreen(page, frame) {
+  if (frame === page.mainFrame()) return true;
+  // The installed rotation displays its MHL board in one full-screen iframe.
+  if (!isRotation(page.url()) || frame.parentFrame() !== page.mainFrame()) return false;
+  const element = await frame.frameElement();
+  return element.evaluate(iframe => {
+    if (!iframe.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
+    const bounds = iframe.getBoundingClientRect();
+    if (Math.abs(bounds.left) > 1 || Math.abs(bounds.top) > 1 ||
+        Math.abs(bounds.right - innerWidth) > 1 || Math.abs(bounds.bottom - innerHeight) > 1) return false;
+    const checkpoints = [[.1, .1], [.9, .1], [.5, .5], [.1, .9], [.9, .9]];
+    return checkpoints.every(([x, y]) => document.elementFromPoint(x * innerWidth, y * innerHeight) === iframe);
+  });
 }
 
 export async function openKiosk(endpoint) {
@@ -98,7 +100,7 @@ export async function openKiosk(endpoint) {
             let sample;
             try {
               if (await page.evaluate(() => document.visibilityState) !== 'visible') continue;
-              if (!await frameIsOnScreen(frame)) continue;
+              if (!await frameIsOnScreen(page, frame)) continue;
               sample = await frame.evaluate(captureStories);
             } catch (error) {
               if (frame.isDetached() || /Execution context was destroyed/.test(error.message)) continue;
