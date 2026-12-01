@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 7,
-  "updated_at": "2026-11-30T19:36:41.447Z",
+  "updated_at": "2026-12-01T07:53:12.559Z",
   "player_count": 26,
   "players": [
     {
@@ -625,11 +625,11 @@
         "losses": 8,
         "ot_losses": 3,
         "minutes_played": 1043,
-        "saves": 530,
-        "shots": 595,
+        "saves": 523,
+        "shots": 588,
         "goals_against": 65,
         "shutouts": 0,
-        "save_percentage": 0.891,
+        "save_percentage": 0.889,
         "goals_against_average": 3.74
       },
       "hockeytech_id": "4013",
@@ -662,8 +662,8 @@
         "losses": 5,
         "ot_losses": 0,
         "minutes_played": 546,
-        "saves": 294,
-        "shots": 326,
+        "saves": 295,
+        "shots": 327,
         "goals_against": 32,
         "shutouts": 0,
         "save_percentage": 0.902,
@@ -885,8 +885,8 @@
       "stats": {
         "games_played": 19,
         "goals": 0,
-        "assists": 5,
-        "points": 5,
+        "assists": 6,
+        "points": 6,
         "plus_minus": 0,
         "penalty_minutes": 19,
         "power_play_goals": 0,
@@ -897,7 +897,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.26
+        "points_per_game": 0.32
       },
       "hockeytech_id": "3369",
       "person_id": "3931",

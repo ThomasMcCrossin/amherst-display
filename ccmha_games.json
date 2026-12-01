@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-30T19:38:13.097Z",
+  "generated_at": "2026-12-01T07:55:19.451Z",
   "timezone": "America/Halifax",
   "games": [
     {
@@ -75,20 +75,20 @@
       "source": "ccmha"
     },
     {
-      "league": "U15-C",
-      "home_team": "Truro U15C Bearcats 2 - Croft",
-      "away_team": "Cumberland U15C Ramblers 1",
+      "league": "U11-C",
+      "home_team": "SCMHA U11 ELKS WHITE",
+      "away_team": "Cumberland U11C Ramblers",
       "start": "2026-12-06T12:00:00-04:00",
       "end": "2026-12-06T13:00:00-04:00",
       "location": "Amherst Stadium",
       "source": "ccmha"
     },
     {
-      "league": "U11-C",
-      "home_team": "SCMHA U11 ELKS WHITE",
-      "away_team": "Cumberland U11C Ramblers",
-      "start": "2026-12-06T12:00:00-04:00",
-      "end": "2026-12-06T13:00:00-04:00",
+      "league": "U15-C",
+      "home_team": "Truro U15C Bearcats 2 - Croft",
+      "away_team": "Cumberland U15C Ramblers 1",
+      "start": "2026-12-06T13:15:00-04:00",
+      "end": "2026-12-06T14:15:00-04:00",
       "location": "Amherst Stadium",
       "source": "ccmha"
     },
