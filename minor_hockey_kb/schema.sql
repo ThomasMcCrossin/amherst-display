@@ -86,3 +86,24 @@ CREATE TABLE IF NOT EXISTS game_observations (
 );
 
 CREATE INDEX IF NOT EXISTS observations_game ON game_observations (game);
+
+CREATE TABLE IF NOT EXISTS game_links (
+    season TEXT NOT NULL,
+    id TEXT NOT NULL,
+    team_one TEXT NOT NULL REFERENCES teams(id),
+    team_two TEXT NOT NULL REFERENCES teams(id),
+    PRIMARY KEY (season, id),
+    CHECK (team_one < team_two)
+);
+
+CREATE TABLE IF NOT EXISTS source_game_links (
+    season TEXT NOT NULL,
+    source TEXT NOT NULL,
+    external_id TEXT NOT NULL,
+    link TEXT NOT NULL,
+    PRIMARY KEY (season, source, external_id),
+    UNIQUE (season, link, source),
+    FOREIGN KEY (season, link) REFERENCES game_links(season, id)
+);
+
+CREATE INDEX IF NOT EXISTS observations_source_ref ON game_observations (external_id, capture);

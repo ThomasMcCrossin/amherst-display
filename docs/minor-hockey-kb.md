@@ -4,7 +4,7 @@
 SQLite projection. Existing CCMHA schedule publishing stays in
 `amherst-display/scripts/ccmha.mjs`. The Bluenose fetcher and live Game TV
 director stay in `watch-rams/ops/pi-tv/bluenose/`. The KB consumes saved
-snapshots. The #34 foundation stops before production storage, collection
+snapshots. The offline scope stops before production storage, collection
 scheduling, director integration, ScoreSight observations, player stats and
 logo acquisition.
 
@@ -36,6 +36,25 @@ wins/losses are subsets of the win/loss totals. A tied final counts as a tie.
 The record tallies confirmed finals and reports disputed games separately.
 
 ## Catalog and source identity
+
+Load the curated 2026–27 seed with:
+
+```sh
+python -m minor_hockey_kb --db season.sqlite catalog minor_hockey_kb/catalog/2026-27.json
+python -m minor_hockey_kb --db season.sqlite ingest ccmha_games.json \
+  --format ccmha --source ccmha --season 2026-27
+```
+
+The seed covers the 21 squads and nine divisions in the Dec 1 CCMHA
+schedule ([3897145](https://github.com/ThomasMcCrossin/amherst-display/blob/3897145d00d5e151945918ba97b3520ec79eaebc/ccmha_games.json)).
+Cumberland's association name and overlapping division names are corroborated
+by the [Bluenose producer](https://github.com/ThomasMcCrossin/watch-rams/blob/f565e653da36b935d39e553c9a63a03462e4fbee/ops/pi-tv/bluenose/grayjay_bluenose.mjs).
+Opponent organizations use the club labels supported by the schedule, with
+squad numbers, levels and colours retained in team names or divisions. The
+Cumberland crest is the checked-in CCMHA asset referenced by the CCMHA
+display. The root `teams.json` is the MHL catalog, including similarly named
+junior clubs. The seed contains one verified minor-hockey logo and leaves
+other assets and unverified external IDs unset.
 
 Use a stable organization slug with a name, aliases, region and optional
 `logo_url` / `logo_path`. Give each squad a stable, globally unique team ID for
@@ -86,22 +105,60 @@ stored. A malformed row is recorded in the report while other valid rows
 commit in the same transaction. The CLI exits 2 when an import reports row
 errors, including partial success.
 
-Two sources describe the same game when season, UTC puck-drop time, and
-unordered canonical team IDs agree. Different source IDs and home/away
-ordering can still describe one game. With a stable source game ID, a newer
-schedule can replace an older schedule, and a newer final can correct an
-older final. At equal capture timestamps, prefer the raw GrayJay claim and
-then the most recently imported claim. A scheduled or live claim cannot erase
-a final. If independent
-sources report different final scores or decisions, the projection marks the
-game as `conflict` and omits it from the record totals. Each capture and
-observation remains available for audit even after the game projection changes.
+Within a workspace, the same source game ID and matchup identify one game
+across captures and formats, including date and start-time changes. A source
+game ID cannot change its season-scoped matchup. For distinct workspaces,
+catalog a verified ID link after checking the source records:
 
-Exact start matching keeps same-day rematches distinct. Cross-source start
-changes, cancelled games, and changing schedules without stable source IDs
-need a future reconciliation policy. A match with precision differences or a
-reschedule published at two different times can appear as two games. This
-foundation does not infer a merge from similar names or start times.
+```json
+{
+  "game_links": [{
+    "id": "confirmed-opener",
+    "season": "2026-27",
+    "teams": ["cumberland-u13-aa-2026", "truro-u13-aa-2026"],
+    "sources": {"league.example": 911, "ccmhatournaments.grayjayleagues.com": 4001}
+  }]
+}
+```
+
+These illustrative IDs come from the offline fixtures. Each link binds one
+game ID per workspace and two existing teams in the same season and division.
+Conflicting links or known matchups reject the whole catalog load. Linking
+works on already-ingested claims and keeps the original captures. The linked
+game keeps its projected ID across later time changes. Its displayed
+start and venue come from the newest selected source claim.
+
+For reports without verified linkage, the fallback uses identical UTC
+puck-drop time and unordered canonical teams. Evidence of multiple games
+for the matchup on the same Atlantic calendar day disables the fallback.
+Separate verified groups and distinct IDs from the same workspace also block
+automatic merging. Unverified time or date changes remain separate, including
+CCMHA schedule rows without source IDs.
+
+A final takes precedence within a source. A newer final can correct an older
+final. At equal capture timestamps within a source, the raw GrayJay claim
+has priority, followed by the most recently imported claim. Disagreeing
+final scores or explicit decisions across sources mark the game as
+`conflict` and exclude it from played-game totals.
+
+## Board snapshot
+
+```sh
+python -m minor_hockey_kb --db season.sqlite export --season 2026-27 > board.json
+```
+
+The CLI opens an existing database read-only and prints deterministic JSON
+for one season. `schema_version` identifies the format. `organizations` is
+keyed by organization slug and `teams` by season team ID. Each team carries
+its division, organization and season record. The sparse `head_to_head`
+matrix is keyed by team ID then opponent ID and has a row for every team.
+Entries cover confirmed or disputed finals. The record uses the same
+W/L/T, OT/SO, goal and conflict counters as `h2h`. OT and SO outcomes are
+included in W/L. `logos` groups available entries by organization and team.
+A consumer can use the team's organization for fallback and resolve a
+relative `asset_path` against its asset root or use the recorded
+`source_url`. Validate assets and the snapshot in the consumer before
+publication. The snapshot excludes raw payloads and player data.
 
 ## Verification
 

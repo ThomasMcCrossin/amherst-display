@@ -1,0 +1,133 @@
+"""Link verified source game IDs and project independent reports conservatively."""
+
+import hashlib
+import json
+from collections import defaultdict
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from .model import InputError, external_id, object_row, object_rows, required_text, slug
+
+
+def identity(*parts):
+    value = json.dumps(parts, separators=(",", ":"))
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def claims_for_ref(db, season, source, ref):
+    return {
+        (row["team_one"], row["team_two"])
+        for row in db.execute("""
+            SELECT DISTINCT g.team_one, g.team_two
+            FROM game_observations AS o JOIN captures AS c ON c.id = o.capture
+            JOIN games AS g ON g.id = o.game
+            WHERE c.season = ? AND c.source = ? AND o.external_id = ?
+        """, (season, source, ref))
+    }
+
+
+def load_links(db, rows):
+    for value in object_rows(rows, "game_links"):
+        row = object_row(value)
+        season, link = required_text(row.get("season"), "season"), slug(row.get("id"))
+        teams = tuple(sorted(slug(team) for team in object_rows(row.get("teams"), "linked teams")))
+        if len(teams) != 2 or teams[0] == teams[1]:
+            raise InputError("game link requires two distinct teams")
+        same_division = db.execute("""
+            SELECT 1 FROM teams WHERE season = ? AND id IN (?, ?)
+            GROUP BY division HAVING COUNT(*) = 2
+        """, (season, *teams)).fetchone()
+        if same_division is None:
+            raise InputError("linked teams must exist in the same season and division")
+
+        existing = db.execute(
+            "SELECT team_one, team_two FROM game_links WHERE season = ? AND id = ?", (season, link),
+        ).fetchone()
+        if existing is not None and tuple(existing) != teams:
+            raise InputError(f"game link {link!r} cannot change teams")
+        db.execute("INSERT OR IGNORE INTO game_links VALUES (?, ?, ?, ?)", (season, link, *teams))
+
+        sources = object_row(row.get("sources"))
+        if len(sources) < 2:
+            raise InputError("game link requires IDs from at least two sources")
+        seen = set()
+        for value, id_ in sources.items():
+            source = required_text(value, "source")
+            if source in seen:
+                raise InputError(f"duplicate game link source {source!r}")
+            seen.add(source)
+            ref = f"id:{external_id(id_)}"
+            if claims_for_ref(db, season, source, ref) - {teams}:
+                raise InputError(f"source game {source}/{ref} conflicts with linked teams")
+            db.execute("INSERT OR IGNORE INTO source_game_links VALUES (?, ?, ?, ?)", (season, source, ref, link))
+            bound = db.execute("""
+                SELECT link FROM source_game_links WHERE season = ? AND source = ? AND external_id = ?
+            """, (season, source, ref)).fetchone()
+            if bound is None or bound["link"] != link:
+                raise InputError(f"source game {source}/{ref} conflicts with an existing link")
+
+
+def validate_claim(db, season, source, ref, teams):
+    existing = claims_for_ref(db, season, source, ref)
+    linked = db.execute("""
+        SELECT g.team_one, g.team_two FROM source_game_links AS s
+        JOIN game_links AS g ON g.season = s.season AND g.id = s.link
+        WHERE s.season = ? AND s.source = ? AND s.external_id = ?
+    """, (season, source, ref)).fetchone()
+    if existing - {teams} or (linked is not None and tuple(linked) != teams):
+        raise InputError(f"source game {source}/{ref} conflicts with its established matchup")
+
+
+def game_groups(rows, season):
+    linked = defaultdict(list)
+    units = []
+    for row in rows:
+        if row["link"] is None:
+            units.append([row])
+        else:
+            linked[row["link"]].append(row)
+    units.extend(linked.values())
+
+    zone = ZoneInfo("America/Halifax")
+    by_slot = defaultdict(list)
+    daily_slots, daily_ids = defaultdict(set), defaultdict(set)
+    for unit in units:
+        latest = max(unit, key=schedule_order)
+        for row in unit:
+            day = datetime.fromisoformat(row["start"]).astimezone(zone).date()
+            matchup = (row["team_one"], row["team_two"])
+            daily_slots[(day, matchup, row["source"])].add(row["start"])
+            if row["external_id"].startswith("id:"):
+                daily_ids[(day, matchup, row["source"])].add(row["external_id"])
+            if row is latest:
+                by_slot[(row["id"], day, matchup)].append(unit)
+
+    # A source can report both games of a doubleheader or reuse one slot for two IDs.
+    ambiguous = {
+        (day, matchup)
+        for claims in (daily_slots, daily_ids)
+        for (day, matchup, _source), values in claims.items()
+        if len(values) > 1
+    }
+    for (slot, day, matchup), candidates in by_slot.items():
+        anchors = sum(unit[0]["link"] is not None for unit in candidates)
+        claims = [row for unit in candidates for row in unit]
+        sources = [row["source"] for row in claims if row["external_id"].startswith("id:")]
+        if anchors <= 1 and (day, matchup) not in ambiguous and len(sources) == len(set(sources)):
+            groups = [claims]
+        else:
+            groups = candidates
+        for group in groups:
+            link = next((row["link"] for row in group if row["link"] is not None), None)
+            if link is not None:
+                key = identity("linked", season, link)
+            elif len(groups) == 1:
+                key = slot
+            else:
+                row = group[0]
+                key = identity("source", season, slot, row["source"], row["external_id"])
+            yield key, group
+
+
+def schedule_order(row):
+    return row["captured_at"], row["format"] == "grayjay", row["source"], row["external_id"]

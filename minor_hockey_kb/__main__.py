@@ -33,7 +33,8 @@ def main(argv=None):
     h2h.add_argument("first")
     h2h.add_argument("second")
     h2h.add_argument("--organizations", action="store_true")
-    for command in (ingest, lookup, roster, games, h2h):
+    export = commands.add_parser("export", help="write a read-only season board snapshot to stdout")
+    for command in (ingest, lookup, roster, games, h2h, export):
         command.add_argument("--season", required=True)
 
     logo = commands.add_parser("logo")
@@ -44,7 +45,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        with KnowledgeBase(args.db) as kb:
+        with KnowledgeBase(args.db, read_only=args.command == "export") as kb:
             if args.command == "catalog":
                 kb.import_catalog(json.loads(args.file.read_bytes()))
                 result = {"loaded": str(args.file)}
@@ -63,11 +64,13 @@ def main(argv=None):
                 result = kb.head_to_head(
                     args.first, args.second, season=args.season, organizations=args.organizations,
                 )
+            elif args.command == "export":
+                result = kb.export(season=args.season)
             else:
                 result = kb.logo(team=args.team, organization=args.organization, asset_root=args.asset_root)
     except (OSError, ValueError, sqlite3.Error) as err:
         parser.exit(2, f"minor_hockey_kb: {err}\n")
-    print(json.dumps(result, indent=2))
+    print(json.dumps(result, indent=2, sort_keys=args.command == "export"))
     return 2 if args.command == "ingest" and result["errors"] else 0
 
 
