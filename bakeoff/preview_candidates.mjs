@@ -53,15 +53,16 @@ try {
       await page.clock.runFor(12000);
       if ((await headings.allTextContents()).join('|') !== expected.join('|')) continue;
       const cards = page.locator('.panel.active[data-key="stories"] .ic');
-      await cards.evaluateAll(elements => {
-        for (const card of elements) {
-          for (const animation of card.getAnimations()) animation.finish();
-        }
-      });
       assert.ok(await page.locator('.panel.active[data-key="stories"]').evaluate(panel => {
-        const style = getComputedStyle(panel);
-        return style.visibility === 'visible' && style.opacity === '1';
-      }), 'Expected a fully visible storylines panel');
+        const wipe = document.querySelector('#wipe');
+        for (const element of [panel, wipe]) {
+          for (const animation of element.getAnimations({ subtree: true })) animation.finish();
+        }
+        return [panel, panel.querySelector('.hd')].every(element => {
+          const style = getComputedStyle(element);
+          return style.visibility === 'visible' && style.opacity === '1';
+        });
+      }), 'Expected a fully visible storylines panel and heading');
       assert.deepEqual(await headings.allTextContents(), expected);
       assert.equal(await cards.count(), expected.length);
       const sample = await page.evaluate(captureStories);
