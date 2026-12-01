@@ -1,0 +1,32 @@
+{
+  "tournament": {
+    "id": 69,
+    "name": "59th Bluenose Invitational",
+    "url": "https://ccmhatournaments.grayjayleagues.com/t/69/bluenose/"
+  },
+  "divisions": [
+    {
+      "name": "U13-AA",
+      "league_id": 773,
+      "standings": [
+        {"team": "CCMHA Ramblers", "team_id": 301, "gp": 1, "w": 1},
+        {"team": "Truro Bearcats", "team_id": 302, "gp": 1, "l": 1}
+      ]
+    }
+  ],
+  "games": [
+    {
+      "id": 4001,
+      "division": "U13-AA",
+      "start": "2026-12-05T12:00:00-04:00",
+      "venue": "Amherst Stadium",
+      "home": "Cumberland U13AA Ramblers",
+      "away": "Truro Bearcats",
+      "home_score": 4,
+      "away_score": 3,
+      "status": "final",
+      "tba": false
+    }
+  ],
+  "fetched_at": "2026-12-05T18:00:00Z"
+}

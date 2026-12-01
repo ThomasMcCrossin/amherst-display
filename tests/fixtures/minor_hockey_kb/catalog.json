@@ -1,0 +1,51 @@
+{
+  "organizations": [
+    {
+      "slug": "cumberland",
+      "name": "Cumberland County Minor Hockey Association",
+      "region": "Nova Scotia",
+      "aliases": ["CCMHA"],
+      "logo_path": "cumberland.png",
+      "logo_url": "https://example.test/cumberland.png"
+    },
+    {
+      "slug": "truro",
+      "name": "Truro Minor Hockey Association",
+      "region": "Nova Scotia",
+      "logo_url": "https://example.test/truro.png"
+    }
+  ],
+  "teams": [
+    {
+      "id": "cumberland-u13-aa-2026",
+      "season": "2026-27",
+      "division": "U13-AA",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers",
+      "aliases": ["CCMHA Ramblers"],
+      "external_ids": {"league.example": [101]}
+    },
+    {
+      "id": "truro-u13-aa-2026",
+      "season": "2026-27",
+      "division": "U13 AA",
+      "organization": "truro",
+      "name": "Truro Bearcats",
+      "logo_url": "https://example.test/truro-u13.png"
+    },
+    {
+      "id": "cumberland-u18-a-2026",
+      "season": "2026-27",
+      "division": "U18-A",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers"
+    },
+    {
+      "id": "truro-u18-a-2026",
+      "season": "2026-27",
+      "division": "U18-A",
+      "organization": "truro",
+      "name": "Truro Bearcats"
+    }
+  ]
+}
