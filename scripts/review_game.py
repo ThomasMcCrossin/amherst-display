@@ -78,6 +78,8 @@ def main() -> int:
     ap.add_argument("--adversary-all", action="store_true", help="also challenge minor-penalty verdicts")
     ap.add_argument("--kinds", default="goal,penalty", help="goal, penalty, minor, major, fight, wanted (= major+fight)")
     ap.add_argument("--only", default="", help="comma list of incident id prefixes")
+    ap.add_argument("--tv-empty-net-windows", action="store_true",
+                    help="offer a quick empty-net window before Game TV review")
     ap.add_argument("--workers", type=int, default=int(env("CLIP_REVIEW_WORKERS") or 4))
     ap.add_argument("--attempts", type=int, default=3, help="tries per role on malformed/invalid output")
     ap.add_argument("--timeout", type=float, default=float(env("CLIP_REVIEW_TIMEOUT") or 900), help="seconds per agent run")
@@ -122,7 +124,8 @@ def main() -> int:
         kinds = {k.strip() for k in args.kinds.split(",") if k.strip()}
         only = [s.strip() for s in args.only.split(",") if s.strip()]
         progress.stage("review_packets", detail="contact sheets per incident")
-        built = build_packets(game_dir, video, out_dir / "packets", kinds=kinds, only=only or None)
+        built = build_packets(game_dir, video, out_dir / "packets", kinds=kinds, only=only or None,
+                              tv_empty_net_windows=args.tv_empty_net_windows)
         results = {}
         progress.stage("review", total=len(built["packets"]),
                        detail=f"{reviewer.name}" + (f" vs {adv.name}" if adv else "") + (f", escalation {escalator.name}" if escalator else ""))

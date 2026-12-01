@@ -1,8 +1,10 @@
 import copy
+import json
 
 import pytest
 
 from clip_review.apply import game_tv_proof
+from clip_review.incidents import build_incidents
 
 
 @pytest.fixture
@@ -62,3 +64,23 @@ def test_game_tv_proof_holds_failed_adversary_or_escalation(review):
 def test_game_tv_proof_rejects_cache_bypass(review):
     review["steps"][0]["cache_override"] = True
     assert game_tv_proof(review, INCIDENT) is None
+
+
+
+def test_empty_net_candidate_is_chosen_before_review(tmp_path):
+    data = tmp_path / "data"
+    data.mkdir()
+    goals = [
+        {"type": "goal", "period": 3, "time": "18:19", "video_time": 120, "empty_net": True},
+        {"type": "goal", "period": 3, "time": "19:04", "video_time": 200},
+    ]
+    (data / "matched_events.json").write_text(json.dumps(goals))
+    (data / "clips_manifest.json").write_text(json.dumps({"clips": [
+        dict(event, before_seconds=32, after_seconds=16, path=f"clips/{index}.mp4")
+        for index, event in enumerate(goals)
+    ]}))
+    [normal, regular] = build_incidents(tmp_path)
+    [quick, other] = build_incidents(tmp_path, tv_empty_net_windows=True)
+    assert (normal["engine_in"], normal["engine_out"], normal["clip_path"]) == (88, 136, "clips/0.mp4")
+    assert (quick["engine_in"], quick["engine_out"], quick["clip_path"]) == (110, 136, None)
+    assert other == regular

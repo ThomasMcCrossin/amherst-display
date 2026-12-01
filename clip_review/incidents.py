@@ -118,7 +118,7 @@ def game_info(game_dir: Path) -> Dict[str, Any]:
             "scorebug_alert": (game_dir / "data" / "SCOREBOARD_ALERT.txt").exists(), "name": game_dir.name}
 
 
-def build_incidents(game_dir: Path) -> List[Dict[str, Any]]:
+def build_incidents(game_dir: Path, *, tv_empty_net_windows: bool = False) -> List[Dict[str, Any]]:
     data = game_dir / "data"
     events = json.loads((data / "matched_events.json").read_text())
     manifest_path = data / "clips_manifest.json"
@@ -134,11 +134,19 @@ def build_incidents(game_dir: Path) -> List[Dict[str, Any]]:
             clip = clip_by_key.get(("goal", e.get("period"), e.get("time")))
             before = float((clip or {}).get("before_seconds") or e.get("before_seconds") or config.DEFAULT_CLIP_BEFORE_TIME)
             after = float((clip or {}).get("after_seconds") or e.get("after_seconds") or config.DEFAULT_CLIP_AFTER_TIME)
+            source = "clips_manifest" if clip else "engine_default"
+            clip_path = (clip or {}).get("path")
+            if tv_empty_net_windows and e.get("empty_net"):
+                # Empty-net goals often follow a short turnover or clear. Offer
+                # that candidate before review. The agents can still hold it.
+                before = min(before, 10.0)
+                source = "empty_net_candidate"
+                clip_path = None
             incidents.append({
                 "kind": "goal", "class": "goal", "period": e.get("period"), "time_elapsed": e.get("time"),
                 "video_time": vt, "engine_in": None if vt is None else vt - before, "engine_out": None if vt is None else vt + after,
-                "engine_source": "clips_manifest" if clip else "engine_default",
-                "clip_filename": (clip or {}).get("clip_filename"), "clip_path": (clip or {}).get("path"),
+                "engine_source": source,
+                "clip_filename": (clip or {}).get("clip_filename"), "clip_path": clip_path,
                 "rows": [{"team": e.get("team"), "scorer": e.get("scorer"), "assist1": e.get("assist1"),
                           "assist2": e.get("assist2"), "special": e.get("special"), "empty_net": e.get("empty_net")}],
                 "events": [e], "match": {"confidence": e.get("match_confidence"), "refined_by": e.get("refined_by"),
