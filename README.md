@@ -441,8 +441,8 @@ see the next section.
 
 Browser utilities launch the installed stable Google Chrome through
 `scripts/browser.mjs` instead of Playwright's bundled Chromium, and each launch
-prints the actual executable and browser version before it navigates, for example
-`[browser] launched Chrome/158.0.8127.88 (/opt/google/chrome/chrome)`.
+prints the running browser version and the path used to start it before it
+navigates, for example `[browser] launched Chrome/158.0.8127.88 via /opt/google/chrome/chrome`.
 
 The external-page utilities are `scripts/boxscores.mjs`, `scripts/explore_mhl.mjs`
 and `scripts/test_game_summary.mjs`, which render or scrape a live site.
@@ -459,7 +459,8 @@ checked paths rather than silently falling back to the bundled browser, and a
 trusted path that resolves into Playwright's browser cache is refused.
 
 Local overlay and bakeoff renderers (`overlays/render.mjs`,
-`scripts/render_overlay_asset.mjs`, `bakeoff/`) keep using the Playwright Chromium install. `build-jsons.yml` runs
+`scripts/render_overlay_asset.mjs`, `bakeoff/`) keep their existing browser
+configuration. `build-jsons.yml` runs
 `node --test tests/browser-stable-chrome.test.mjs` right after `npm ci`, before the
 metadata build, so the runtime prerequisite is verified on the hosted runner. The
 test resolves the executable, compares its full `x.y.z.w` build to

@@ -15,8 +15,8 @@
  * cached build cannot be labeled stable. Local overlay/bakeoff renderers keep using
  * the Playwright Chromium install.
  *
- * Every launch prints the actual executable and browser version before the caller
- * navigates.
+ * Every launch prints the running browser's version and the path used to start
+ * it before the caller navigates.
  */
 
 import fs from 'node:fs';
@@ -99,6 +99,6 @@ export async function launchStableChrome(launchOptions = {}, { log = console.log
   }
   const executablePath = resolveStableChrome();
   const browser = await chromium.launch({ ...launchOptions, executablePath });
-  log(`[browser] launched Chrome/${browser.version()} (${executablePath})`);
+  log(`[browser] launched Chrome/${browser.version()} via ${executablePath}`);
   return browser;
 }

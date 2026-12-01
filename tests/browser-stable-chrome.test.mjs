@@ -98,7 +98,8 @@ test('launches installed stable Chrome at the exact version Google Chrome --vers
   const browser = await launchStableChrome({ headless: true, args: ['--no-sandbox'] }, { log: (line) => reported.push(line) });
   try {
     assert.equal(browser.version(), installedVersion, `launched Chrome/${browser.version()} is not the installed stable Chrome ${installedVersion}`);
-    assert.deepEqual(reported, [`[browser] launched Chrome/${installedVersion} (${executablePath})`]);
+    assert.deepEqual(reported, [`[browser] launched Chrome/${installedVersion} via ${executablePath}`]);
+    console.log(reported[0]);
 
     const page = await browser.newPage();
     await page.goto(pathToFileURL(FIXTURE).href, { waitUntil: 'domcontentloaded' });
