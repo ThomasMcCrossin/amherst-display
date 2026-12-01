@@ -1,5 +1,6 @@
 import fcntl
 import json
+import subprocess
 import sys
 import threading
 from pathlib import Path
@@ -76,6 +77,18 @@ def test_build_packets_bounds_decodes_and_resumes_each_incident(tmp_path, monkey
     video.write_bytes(b"source b")
     assert build() == packets
     assert len(decodes) == 6
+
+    def no_focus(video_path, start, end, step):
+        if step == 0.5:
+            raise subprocess.CalledProcessError(1, "ffmpeg")
+        return extract(video_path, start, end, step)
+
+    video.write_bytes(b"source c")
+    monkeypatch.setattr(packet.frames, "extract", no_focus)
+    assert build() == packets
+    first_doc = read_json(first / "incident.json")
+    assert first_doc["goal_focus_sheets"] == []
+    assert [(s["from"], s["to"]) for s in first_doc["coarse_sheets"]] == [(-6, 40)]
 
 
 class Reviewer:
@@ -177,6 +190,23 @@ def test_timed_out_adversary_cannot_admit_a_clip_or_poison_resume(incident):
     result = review.review_incident(path, Reviewer(), Adversary(), attempts=1)
     assert [step["cached"] for step in result["steps"]] == [True, False]
     assert game_tv_proof(result, event)["status"] == "proven"
+
+
+def test_optional_closeups_can_fail_without_losing_wide_evidence(incident, monkeypatch):
+    path, _, _, _ = incident
+    extract = review.frames.extract
+
+    def no_closeup(*args):
+        raise subprocess.CalledProcessError(1, "ffmpeg")
+
+    monkeypatch.setattr(review.frames, "extract", lambda *args: no_closeup() if args[-1] == 0.5 else extract(*args))
+    monkeypatch.setattr(review.frames, "grab", no_closeup)
+    adversary = Adversary()
+    result = review.review_incident(path, Reviewer(), adversary)
+    [evidence] = adversary.inputs
+    assert [(s["from"], s["to"]) for s in evidence["final_sheets"]] == [(-34, 18)]
+    assert (evidence["focus_sheets"], evidence["claim_frame"]) == ([], None)
+    assert (result["final"]["status"], result["dispute"]) == ("keep", "none")
 
 
 def test_second_review_cache_uses_objection_content(incident):

@@ -19,6 +19,8 @@ import hashlib
 import json
 import math
 import os
+import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
@@ -104,6 +106,7 @@ def _final_evidence(incident: dict, final: dict, reviewed: dict, proof_dir: Path
     except (FileNotFoundError, ValueError):
         sheets = []
     if not sheets or not all(Path(s["path"]).is_file() for s in sheets):
+        manifest.unlink(missing_ok=True)
         sheets = final_sheets(incident, final, proof_dir)
         manifest.write_text(json.dumps(sheets))
     claim = reviewed.get("visible_evidence") or {}
@@ -117,14 +120,20 @@ def _final_evidence(incident: dict, final: dict, reviewed: dict, proof_dir: Path
         # Leave a margin at the boundaries because evidence outside the clip
         # cannot prove what is visible inside it.
         start, end = max(lo + 0.25, center - 2), min(hi - 0.25, center + 2)
-        nearby = frames.extract(video, anchor + start, anchor + end, 0.5)
-        focus = frames.make_sheets(nearby, anchor, proof_dir, f"{tag}_focus", precise=True)
+        try:
+            nearby = frames.extract(video, anchor + start, anchor + end, 0.5)
+            focus = frames.make_sheets(nearby, anchor, proof_dir, f"{tag}_focus", precise=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            print(f"{incident['incident_id']} {tag}: goal focus unavailable: {exc}", file=sys.stderr, flush=True)
         if claim and lo + 0.1 < center < hi - 0.1:
-            image = frames.grab(video, anchor + center)
-            if image is not None:
-                path = proof_dir / f"{tag}_claim.jpg"
-                image.save(path, quality=90)
-                claim_frame = {"path": str(path), "t": center}
+            try:
+                image = frames.grab(video, anchor + center)
+                if image is not None:
+                    path = proof_dir / f"{tag}_claim.jpg"
+                    image.save(path, quality=90)
+                    claim_frame = {"path": str(path), "t": center}
+            except (OSError, subprocess.CalledProcessError) as exc:
+                print(f"{incident['incident_id']} {tag}: cited frame unavailable: {exc}", file=sys.stderr, flush=True)
     return {"final_sheets": sheets, "focus_sheets": focus, "claim_frame": claim_frame}
 
 
