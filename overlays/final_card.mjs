@@ -252,6 +252,9 @@ async function main() {
     process.exit(1);
   }
   const box = a.fixture ? JSON.parse(fs.readFileSync(a.fixture, "utf8")) : await summary(a.game);
+  if (a.game && String(box?.details?.id) !== String(a.game)) {
+    throw new Error(`Game summary does not identify game ${a.game}`);
+  }
   const c = cardData(box, { assists: Boolean(a.assists) });
   if (!c) {
     console.error(`game ${a.game || a.fixture}: not final`);

@@ -303,6 +303,13 @@ pays for what changed. `data/review/summary.json` has per-incident status, dispu
 and tokens (and cost where the harness reports it). Exit code is 0 once the summary is written.
 Model comparison: `scripts/clip_review_bakeoff.py` and `docs/2026-10-07-clip-review-bakeoff.md`.
 
+For the Game TV export (watch-rams#114), applied review records a proof entry
+only when an agent explicitly cites a visible, identifiable incident inside
+the kept window at confidence 0.90 or higher and a valid adversary corroborates
+it. Legacy verdicts, overrides and escalations cannot supply proof. The main
+manifest includes portable paths and hashes for those clips. The applied
+review summary records the manifest hash for the watch-rams exporter.
+
 **Live progress** (amherst-display#48). With `PIPELINE_PROGRESS_JSON=<file>` the engine (each step;
 OCR capture and reads, clips n/total), `validate_goal_clips.py` (goals n/total) and `review_game.py`
 (packets, incidents n/total, each reviewer/adversary/escalation role as it starts) write a `progress`

@@ -151,7 +151,7 @@ from 0. A score change confirms that a goal happened **before** it, not when.
   "fight": null,
   "scorebug": "ok | frozen | lagging | jumping | missing | unknown",
   "evidence": [{"t": -4.5, "what": "puck crosses the line, goalie down"}, {"t": -2.0, "what": "white #17 arms up"}],
-  "confidence": 0.85,
+  "confidence": 0.96,
   "reason": "one or two sentences"
 }
 ```
@@ -161,6 +161,8 @@ fight = gloves drop / first punch. Penalties need `foul_visible` true/false (and
 `whistle_t` when seen). Fights need `fight: {"gloves_drop_t": n, "separated_t": n}`.
 For `keep`, `in_t`/`out_t` may be null (the engine window is used). For `unsure`/`drop`,
 times may be null.
+
+For Game TV proof, add `visible_evidence: {"kind": "visible_goal", "t": <frame label>, "identity": "<visible evidence identifying this official goal>"}` only if you see the live goal itself inside the preserved engine window and can independently identify it as the official goal. For other incidents use `visible_incident` and the frame of the actual incident. The cited frame must also appear in `evidence`. Describe the on-screen cue that identifies the official incident. A stopped clock, celebration, score change, or the given event placement alone is insufficient. Omit the field when any part of this proof is missing. Set confidence to your own certainty about the incident and window.
 
 ## Adversary role
 
@@ -190,7 +192,7 @@ when the reviewer dropped the clip or was unsure: then check the coarse sheets).
   - `too_long` only past `bounds.len_max` or with long dead time (more than ~15 s) after the
     celebration/whistle.
   - A boundary within about 3 s of where you would put it is fine.
-  Agree when none apply. Disputes cost a second review, so a weak objection is a wrong one.
+  If the verdict claims Game TV visual proof, check both the cited frame and its identity cue yourself. Object if either is unsupported. Agree when none apply. Disputes cost a second review, so a weak objection is a wrong one.
 
 Write `hockey-clip-review/adversary@1` JSON to the path you were given and run
 `check_verdict.py` on it:
