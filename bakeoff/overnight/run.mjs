@@ -122,20 +122,27 @@ function checkOfficialSheets(run, board) {
   }
 }
 
-function runAttendance(state, id, now) {
+function callAttendance(id) {
+  // Bound the whole process group, including shell setup, Chrome and the review agent.
+  return spawnSync('timeout', ['--kill-after=5s', '7m', 'bash', path.join(here, 'attendance/postgame.sh'), String(id)], {
+    cwd: path.dirname(here), encoding: 'utf8',
+  });
+}
+
+export function runAttendance(state, id, now, replay = false, invoke = callAttendance) {
   if (process.env.BOARD_ATTENDANCE_HOOK !== '1') return;
   const eventDir = path.join(state, 'home-finals');
   if (!existsSync(path.join(eventDir, `${id}.json`))) return;
   const statusFile = path.join(eventDir, `${id}-attendance.json`);
   const previous = readOptional(statusFile);
-  if (previous && JSON.parse(previous).status === 'ok') return;
-  // The hook bounds its whole process group (Chrome and vision included), not just the parent shell.
-  const result = spawnSync('bash', [path.join(here, 'attendance/postgame.sh'), String(id)], {
-    cwd: path.dirname(here), encoding: 'utf8',
-  });
-  save(statusFile, { status: result.status === 0 ? 'ok' : 'failed', attempted_at: iso(now), exit_code: result.status,
+  if (!replay && previous && JSON.parse(previous).status === 'ok') return;
+  const result = invoke(id);
+  const output = result.stdout?.trim() ?? '';
+  const status = result.status !== 0 ? 'failed' : output === 'ineligible' ? 'ineligible' :
+    (output === 'unchanged' || output.startsWith('accepted ')) ? 'ok' : 'failed';
+  save(statusFile, { status, attempted_at: iso(now), exit_code: result.status,
     error: result.error?.message ?? null, output: (result.stdout ?? '') + (result.stderr ?? '') });
-  if (result.status !== 0) console.error(`Attendance hook failed for ${id}; see ${statusFile}`);
+  if (status !== 'ok') console.error(`Attendance hook ${status} for ${id}; see ${statusFile}`);
 }
 
 function renderPreview(run) {
@@ -168,7 +175,7 @@ export async function runOvernight({
   const liveBoard = () => readJson(path.join(deploy, 'data', 'board.json'));
   const picked = selectGame(liveBoard(), id => existsSync(path.join(state, String(id), 'published.json')), clock(), forceGame);
   if (picked.status !== 'new-final') {
-    if (picked.status === 'already-published') runAttendance(state, picked.game_id, clock());
+    if (picked.status === 'already-published') runAttendance(state, picked.game_id, clock(), forceGame !== undefined);
     log(JSON.stringify({ ...picked, agent_calls: 0 }));
     return picked;
   }

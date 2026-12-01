@@ -9,4 +9,4 @@ if [[ -z ${HOCKEYTECH_API_KEY:-} ]]; then
   export HOCKEYTECH_API_KEY
 fi
 mkdir -p "$state"
-exec timeout --kill-after=5s 7m flock -n -E 75 -o "$state/update.lock" "${BOARD_NODE:-node}" "$(dirname "$0")/update.mjs" "$state" "$1"
+exec flock -n -E 75 -o "$state/update.lock" "${BOARD_NODE:-node}" "$(dirname "$0")/update.mjs" "$state" "$1"

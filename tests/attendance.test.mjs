@@ -8,6 +8,7 @@ import { frameHtml, renderFrame } from '../bakeoff/attendance/frame.mjs';
 import { fixture } from '../bakeoff/attendance/preview.mjs';
 import { update } from '../bakeoff/attendance/update.mjs';
 import { verifyReview } from '../bakeoff/attendance/review.mjs';
+import { runAttendance } from '../bakeoff/overnight/run.mjs';
 
 const row = (id, attendance, extra = {}) => ({ game_id: id, season_id: '46', home_team: '1', visiting_team: '8', final: '1',
   date_played: '2026-11-' + id, visiting_team_code: 'TRU', visiting_team_city: 'Truro', attendance, ...extra });
@@ -52,6 +53,21 @@ test('retry of identical frame costs no review; failed correction leaves both ac
   assert.deepEqual(logs.filter(r => r.verdict === 'FAIL').map(r => r.review.defects), [['Dec 5 label overlaps Dec 7']]);
   assert.match(await update(state,'21',actions), /^accepted /); assert.equal(count,3);
   assert.equal(JSON.parse(await fs.readFile(path.join(link,'data.json'))).games.length, 14);
+});
+
+test('overnight retries an unexpectedly ineligible home final, skips idle successes, and honors an explicit correction replay', async t => {
+  const state = await sandbox(t), events = path.join(state, 'home-finals');
+  await fs.mkdir(events); await fs.writeFile(path.join(events, '21.json'), '{}');
+  const previous = process.env.BOARD_ATTENDANCE_HOOK;
+  t.after(() => { if (previous === undefined) delete process.env.BOARD_ATTENDANCE_HOOK; else process.env.BOARD_ATTENDANCE_HOOK = previous; });
+  process.env.BOARD_ATTENDANCE_HOOK = '1';
+  const results = ['ineligible', 'accepted first', 'accepted corrected'];
+  const call = replay => runAttendance(state, 21, Date.now(), replay, () => ({ status: 0, stdout: results.shift() }));
+  const receipt = async () => JSON.parse(await fs.readFile(path.join(events, '21-attendance.json')));
+  call(false); assert.equal((await receipt()).status, 'ineligible');
+  call(false); assert.equal((await receipt()).output, 'accepted first');
+  call(false); assert.deepEqual(results, ['accepted corrected']);
+  call(true); assert.equal((await receipt()).output, 'accepted corrected');
 });
 
 test('actual Chrome output keeps labels in bounds from 8 through playoff density; thins dates but retains every crowd', async t => {
