@@ -56,8 +56,11 @@ def game_tv_proof(result: dict, incident: dict) -> dict | None:
     final = result.get("final") or {}
     verdict = result.get("verdict") or {}
     evidence = verdict.get("visible_evidence") or {}
+    engine = result.get("engine_window") or {}
     expected = "visible_goal" if incident["kind"] == "goal" else "visible_incident"
-    if (final.get("status") != "keep" or result.get("escalated_to") or final.get("escalated")
+    if (final.get("status") != "keep" or verdict.get("decision") != "keep"
+            or result.get("escalated_to") or final.get("escalated")
+            or any(final.get(k) is None or final[k] != engine.get(k) for k in ("in_t", "out_t"))
             or verdict.get("event_visible") is not True or evidence.get("kind") != expected
             or not str(evidence.get("identity") or "").strip()):
         return None
@@ -145,11 +148,17 @@ def apply_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[
         ev.update(path=str(path), clip_filename=path.name, review_status=row["status"],
                   clip_video_start=w["in"], clip_video_end=w["out"],
                   video_time=row.get("event_video_time") or ev.get("video_time"))
-        if row.get("tv_proof") and path.resolve().is_relative_to(game_dir.resolve()):
-            ev["tv_proof"] = row["tv_proof"]
-            ev["tv_clip_path"] = path.resolve().relative_to(game_dir.resolve()).as_posix()
-            with path.open("rb") as source:
+        if row.get("tv_proof") and clips_dir.resolve().is_relative_to(game_dir.resolve()):
+            # Export the kept window directly from the reviewed source. The normal
+            # reel may reuse a clip built by a previous extraction or restore.
+            tv_clip = clips_dir / f"{inc['id']}.tv.mp4"
+            partial = tv_clip.with_suffix(".partial.mp4")
+            cut_clip(video, w["in"], w["out"], partial)
+            with partial.open("rb") as source:
                 ev["tv_clip_sha256"] = hashlib.file_digest(source, "sha256").hexdigest()
+            partial.replace(tv_clip)
+            ev["tv_proof"] = row["tv_proof"]
+            ev["tv_clip_path"] = tv_clip.resolve().relative_to(game_dir.resolve()).as_posix()
         entries[inc["id"]] = ev
     reels: Dict[str, List[Dict[str, Any]]] = {}
     order = lambda ids: sorted(ids, key=lambda i: entries[i]["clip_video_start"])  # noqa: E731

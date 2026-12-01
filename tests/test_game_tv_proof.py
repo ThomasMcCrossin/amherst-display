@@ -9,7 +9,9 @@ from clip_review.apply import game_tv_proof
 def review():
     return {
         "final": {"status": "keep", "in_t": -20, "out_t": 10},
+        "engine_window": {"in_t": -20, "out_t": 10},
         "verdict": {
+            "decision": "keep",
             "event_visible": True,
             "confidence": 0.94,
             "visible_evidence": {"kind": "visible_goal", "t": -1, "identity": "White #17 scores on the 2–1 goal"},
@@ -34,7 +36,8 @@ def test_game_tv_proof_requires_a_cited_live_incident_and_valid_corroboration(re
     ("final", "status", "override"),
     ("final", "status", "held_for_human"),
     ("final", "escalated", True),
-    ("final", "in_t", 0),
+    ("final", "in_t", -18),
+    ("verdict", "decision", "adjust"),
     ("verdict", "confidence", 0.89),
     ("verdict", "event_visible", False),
     ("verdict", "visible_evidence", None),
