@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T07:58:17.408Z",
+  "generated_at": "2026-11-30T19:36:44.435Z",
   "season": "2026-27",
   "season_id": 46,
   "api_source": "HockeyTech",
@@ -75,7 +75,7 @@
       "team_name": "Miramichi-Timberwolves",
       "league": "MHL",
       "team_id": 9,
-      "player_count": 25,
+      "player_count": 24,
       "file": "rosters/miramichi-timberwolves.json"
     },
     {
