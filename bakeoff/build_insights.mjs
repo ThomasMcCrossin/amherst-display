@@ -314,7 +314,7 @@ export function buildItems(board, opts = {}) {
     for (const u of up.slice(1)) {
       if (seen.has(u.opp.abbr)) continue; seen.add(u.opp.abbr);
       const met = seasonOld.filter(g => g.opp.abbr === u.opp.abbr);
-      if (met.length >= 2 && ng && u.opp.id !== ng.opponent.id) {
+      if (completeSeason && met.length >= 2 && ng && u.opp.id !== ng.opponent.id) {
         const w = met.filter(g => g.result === 'W').length, l = met.length - w;
         add({ id: `rematch-${u.opp.abbr.toLowerCase()}`, kind: 'matchup', priority: 4, team_id: u.opp.id, valid_until: endOfDay(u.start_iso.slice(0, 10)),
           headline: `${town(u.opp.abbr)} rematch is ${dayOf(u.start_iso.slice(0, 10))}, ${mdOf(u.start_iso.slice(0, 10))}`,
@@ -651,7 +651,7 @@ export function buildItems(board, opts = {}) {
   {
     const g = board.goalies.slice().sort((a, b) => b.gp - a.gp)[0];
     const svBoard = board.league_leaders.goalies?.sv_pct ?? [];
-    const idx = svBoard.findIndex(x => x.id === g.id);
+    const idx = svBoard.findIndex(x => x.id === g?.id);
     if (g && idx >= 0 && notable('player', idx + 1)) {
       add({ id: 'goalie-svpct-rank', kind: 'goalie', priority: 3, team_id: me.id, player_id: g.id, headshot_url: g.headshot_url,
         headline: `${surname(g.name)} ranks ${ord(idx + 1)} in the MHL in save percentage`.slice(0, 60),
@@ -659,9 +659,9 @@ export function buildItems(board, opts = {}) {
         stat: { value: g.sv_pct.toFixed(3).slice(1), label: 'save percentage' }, sources: [`board.json:goalies[id=${g.id}]`, 'board.json:league_leaders.goalies.sv_pct'] });
     }
     const lg = raw.league_goalies;
-    const gp0 = seasonOld.map(r => ({ r, sg: r.starting_goalie?.for })).filter(x => x.sg && x.sg.id === g.id);
+    const gp0 = seasonOld.map(r => ({ r, sg: r.starting_goalie?.for })).filter(x => x.sg && x.sg.id === g?.id && isRecentEvent(x.r));
     const heavy = gp0.reduce((a, x) => (!a || x.sg.sa > a.sg.sa ? x : a), null);
-    if (lg && heavy && isRecentEvent(heavy.r) && heavy.sg.sa >= 55) {
+    if (lg && heavy && heavy.sg.sa >= 55) {
       const mostSaves = Math.max(...lg.map(r => +r.saves));
       const leads = g.saves === mostSaves;
       add({ id: 'goalie-workload', kind: 'goalie', priority: 4, valid_until: recentEvent(heavy.r), team_id: me.id, player_id: g.id, headshot_url: g.headshot_url,

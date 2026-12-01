@@ -75,12 +75,15 @@ test('Game TV drops mismatched and expired stories and resumes its panel through
     snapshot.generated_at = '2026-12-01T04:01:00Z';
     insights = {
       generated_at: snapshot.generated_at, source_generated_at: snapshot.generated_at,
-      items: [story('fresh', 'Current Ramblers storyline'), story('expired', 'Expired matchup', '2026-12-01T03:00:00Z')],
+      items: [story('fresh', 'Current Ramblers storyline', '2026-12-01T04:01:20Z'), story('expired', 'Expired matchup', '2026-12-01T03:00:00Z')],
     };
     await page.clock.runFor(1100);
     await ticker.getByText('Current Ramblers storyline').first().waitFor({ state: 'attached' });
     assert.doesNotMatch(await ticker.textContent(), /Expired matchup/);
     assert.equal(await page.locator('.panel.active').getAttribute('data-key'), before);
+    await page.clock.runFor(30000);
+    assert.doesNotMatch(await ticker.textContent(), /Current Ramblers storyline/);
+    assert.notEqual(await page.locator('.panel.active').getAttribute('data-key'), before);
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
