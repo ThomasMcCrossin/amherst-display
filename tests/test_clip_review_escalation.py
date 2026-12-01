@@ -45,7 +45,7 @@ def _packet(tmp_path):
 
 
 def _run(tmp_path, monkeypatch, escalator):
-    monkeypatch.setattr(review, "final_sheets", lambda *a, **k: [])
+    monkeypatch.setattr(review.frames, "extract", lambda *a, **k: [])
     r1 = json.loads((FIX / "r1.json").read_text())
     a1 = json.loads((FIX / "a1.json").read_text())
     reviewer = Fake("glm", reviews=[r1, dict(r1, out_t=8.0)])

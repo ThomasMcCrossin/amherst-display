@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures as cf
+import fcntl
 import json
 import os
 import sys
@@ -101,6 +102,16 @@ def main() -> int:
         return 2
     out_dir = (args.out_dir or game_dir / "data" / "review").resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
+    with (out_dir / ".review.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            print(f"review already running in {out_dir}", file=sys.stderr)
+            return 75
+        return run_game(args, game_dir, video, out_dir)
+
+
+def run_game(args: argparse.Namespace, game_dir: Path, video: Path, out_dir: Path) -> int:
     t_start = time.time()
     summary = {"ok": False, "game_dir": str(game_dir), "video": str(video),
                "started_at": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -125,7 +136,7 @@ def main() -> int:
         only = [s.strip() for s in args.only.split(",") if s.strip()]
         progress.stage("review_packets", detail="contact sheets per incident")
         built = build_packets(game_dir, video, out_dir / "packets", kinds=kinds, only=only or None,
-                              tv_empty_net_windows=args.tv_empty_net_windows)
+                              tv_empty_net_windows=args.tv_empty_net_windows, packet_workers=args.workers)
         results = {}
         progress.stage("review", total=len(built["packets"]),
                        detail=f"{reviewer.name}" + (f" vs {adv.name}" if adv else "") + (f", escalation {escalator.name}" if escalator else ""))
@@ -139,7 +150,11 @@ def main() -> int:
                 return iid, {"incident_id": iid, "final": {"status": "error"}, "error": f"{exc}\n{traceback.format_exc()[-800:]}"}
 
         with cf.ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
-            futures = [pool.submit(work, item) for item in sorted(built["packets"].items())]
+            # Disputed goals can need four sequential model calls. Start
+            # them ahead of single-pass minors while keeping the same cap.
+            priority = {i["id"]: (i["class"] != "goal", i["id"]) for i in built["selected"]}
+            items = sorted(built["packets"].items(), key=lambda item: priority[item[0]])
+            futures = [pool.submit(work, item) for item in items]
             for fut in cf.as_completed(futures):
                 iid, r = fut.result()
                 results[iid] = r

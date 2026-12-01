@@ -35,7 +35,8 @@ You are given a packet directory. Everything is relative to it.
 
 ## Budget
 
-Read every coarse sheet, then pull dense frames at the event, in-point, and out-point.
+Start with the goal focus sheets when available. Read every coarse sheet, then inspect
+dense frames at the event, in-point, and out-point.
 Inspect individual frames for the scoring and identification cues when the contact sheet
 is unclear. A wider scan is useful when the event is outside the coarse range. Spend the
 tool budget on these visual checks. When it is spent, give the best verdict you can support
@@ -43,7 +44,10 @@ and use `unsure` when the frames are inconclusive.
 
 ## Procedure (reviewer)
 
-1. Read `incident.json`, then Read every coarse sheet it lists.
+1. Read `incident.json`. For goals, start with `goal_focus_sheets` if present. They sample
+   the likely shot and immediate aftermath near the anchor. A clock stop is a search cue.
+   Read every coarse sheet to follow the actual possession and celebration and verify
+   the identity. For other incidents start with the coarse sheets.
 2. Find the event. A goal: puck crosses the line, then the goal light / celebration. A
    penalty: the foul, then the whistle with the referee's arm up. A fight: gloves drop and
    punches. If it is not in the coarse range, scan wider before giving up:
@@ -192,8 +196,11 @@ when the reviewer dropped the clip or was unsure: then check the coarse sheets).
   - `too_long` only past `bounds.len_max` or with long dead time (more than ~15 s) after the
     celebration/whistle.
   - A boundary within about 3 s of where you would put it is fine.
-  If the verdict claims Game TV visual proof, pull dense frames around its cited moment
-  and independently check the live event and the official identity. Set
+  If the verdict claims Game TV visual proof, inspect the dense frames around its cited
+  moment and independently check the live event and the official identity. The input
+  may include `focus_sheets` and a full-width `claim_frame` at the cited time. Inspect
+  both the motion sequence and the exact frame. Pull additional frames whenever these
+  leave the event, identity or boundaries unclear. Set
   `visible_evidence_confirmed: true` only after verifying both. Object if either is unsupported.
   Agree when none apply. Disputes cost a second review, so a weak objection is a wrong one.
 

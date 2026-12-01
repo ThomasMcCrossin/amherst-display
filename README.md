@@ -220,21 +220,24 @@ pre/post-roll. `scripts/review_game.py` reviews those clips against the recordin
    with `incident.json` (game-sheet rows, anchor = the engine's placed time, engine window,
    neighbouring events, scorebug-alert flag, authority bounds) and coarse contact sheets
    (goals -75/+40 s at 1 s, -120/+60 s at 1.5 s in scorebug-alert games; minors -60/+25 s;
-   majors, scrums and fights -120/+120 s).
+   majors, scrums and fights -120/+120 s). Goals also get half-second samples around the
+   likely shot (-10/+2 s around the anchor). Reviewers use the wider sheets to trace the
+   start of the play and the end of the celebration.
 2. **review**: a reviewer returns a `hockey-clip-review/verdict@1` JSON: `keep`, `adjust`
    (new in/out from the play: for a goal the build-up, from the zone entry / possession change /
    faceoff win that led to it, to the end of the celebration), `relocate` (event more than 30 s from the anchor, with frame evidence),
    `drop` (event not in the recording, with evidence) or `unsure`.
 3. **adversary** (`--adversary`, goals, majors, scrums and fights): a second model gets the proposed
-   final clip as contact sheets and tries to refute it (goal not in clip, cut before the
+   final clip as contact sheets, plus dense samples around the proposed goal and, when
+   available, a full-width frame at the exact cited time. It tries to refute the verdict (goal not in clip, cut before the
    puck crosses, starts mid-play, replay included, fight cut off, wrong incident). A dispute
    gets a fresh second review with the objection. Still disputed goes to the **escalation
    reviewer** (`CLIP_REVIEW_ESCALATE_CMD`, a stronger model, e.g. Opus 5.5 through `claude-unified`;
    amherst-display#47): same packet plus the whole dispute record (`dispute_record.json`: both
    verdicts, both enforced windows, both objections); its verdict passes the same code bounds
    and is final (`dispute: resolved_by_escalation`). `held_for_human` (engine window kept, listed in
-   the summary, `escalation_error` recorded) is only the result when that escalation fails or none is
-   configured. Only goals, majors, scrums and fights disputed twice escalate.
+   the summary) is the result when the first adversary cannot produce a valid verdict or when
+   the dispute cannot be resolved. Only goals, majors, scrums and fights disputed twice escalate.
 4. **apply** (`--apply`): `data/review/overrides.json`, reviewed clips in `data/review/clips/`,
    reel manifests `data/review/reel_main.json` (+ `reel_rough_stuff.json`).
    `--build-reel` renders them with `build_production_highlight_reel.py` into
@@ -298,9 +301,13 @@ export CLIP_REVIEW_ESCALATE_NAME=claude-opus-5.5   # --escalate-timeout / CLIP_R
 
 Other flags: `--kinds goal,penalty|wanted`, `--only <id prefix>`, `--workers` (default 4),
 `--attempts` (retries on malformed/invalid output, default 3), `--timeout` per agent run,
-`--out-dir`. Results are cached per (backend, incident, prompt hash), so a rerun only
-pays for what changed. `data/review/summary.json` has per-incident status, disputes, wall time
-and tokens (and cost where the harness reports it). Exit code is 0 once the summary is written.
+`--out-dir`. Packet generation uses up to two local workers within `--workers`; model
+calls still use at most one worker per incident, with goals queued first. A second process
+using the same review output directory exits 75. Role results are cached by backend, prompt,
+incident and dispute context. Matching adversary cache hits skip frame extraction, and rounds
+covering the same final window share its wide contact sheets. `data/review/summary.json` has
+per-incident status, disputes, wall time and tokens (and cost where the harness reports it).
+`usage.wall_s` sums overlapping model calls. Exit code is 0 once the summary is written.
 Model comparison: `scripts/clip_review_bakeoff.py` and `docs/2026-10-07-clip-review-bakeoff.md`.
 
 For the Game TV export (watch-rams#114), applied review records a proof entry

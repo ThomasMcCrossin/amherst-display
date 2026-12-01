@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import NamedTemporaryFile, mkdtemp
 from typing import Any, Dict, List, Optional
@@ -16,6 +17,7 @@ from . import SKILL_DIR, frames
 from .incidents import BOUNDS, COARSE, COARSE_ALERT_GOAL, build_incidents, clock_to_seconds, game_info
 
 PACKET_SCHEMA = "hockey-clip-review/incident@1"
+GOAL_FOCUS = {"from": -10.0, "to": 2.0, "step": 0.5}
 
 
 def slug(text: str) -> str:
@@ -76,6 +78,13 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
         "coarse": {"from": round(lo, 2), "to": round(hi, 2), "step": step},
         "tools": {"python": sys.executable, "skill_dir": str(SKILL_DIR)},
     }
+    # A goal clock stop is a search cue. Preserve the wide fallback for a late
+    # or misplaced anchor and for the lead-in, celebration and identity cues.
+    if cls == "goal":
+        doc["goal_focus"] = dict(GOAL_FOCUS, **{
+            "from": max(round(lo, 2), GOAL_FOCUS["from"]),
+            "to": min(round(hi, 2), GOAL_FOCUS["to"]),
+        })
     old = None
     if (pk / "incident.json").exists():
         try:
@@ -85,20 +94,30 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
     sheets_ok = (bool(old) and old.get("anchor") == doc["anchor"] and old.get("coarse") == doc["coarse"]
                  and old.get("source_sha256") == source_sha256 and old.get("coarse_sheets")
                  and all((pk / s["path"]).is_file() for s in old["coarse_sheets"]))
+    focus = doc.get("goal_focus")
+    focus_ok = (focus and old and old.get("source_sha256") == source_sha256 and old.get("anchor") == doc["anchor"]
+                and old.get("goal_focus") == focus and old.get("goal_focus_sheets")
+                and all((pk / s["path"]).is_file() for s in old["goal_focus_sheets"]))
     pk.mkdir(parents=True, exist_ok=True)
     generation = None
     temp_path = None
     try:
         if sheets_ok:
             doc["coarse_sheets"] = old["coarse_sheets"]
-        else:
+        if focus_ok:
+            doc["goal_focus_sheets"] = old["goal_focus_sheets"]
+        if not sheets_ok or (focus and not focus_ok):
             sheets_dir = pk / "sheets"
             sheets_dir.mkdir(exist_ok=True)
-            generation = Path(mkdtemp(prefix="coarse-", dir=sheets_dir))
-            fr = frames.extract(video, t0 + lo, t0 + hi, step)
-            sheets = frames.make_sheets(fr, t0, generation, "coarse")
-            doc["coarse_sheets"] = [{"path": str(Path(s["path"]).relative_to(pk)), "from": s["from"], "to": s["to"],
-                                     "frames": s["frames"], "step": step} for s in sheets]
+            generation = Path(mkdtemp(prefix="packet-", dir=sheets_dir))
+            for name, plan, reuse in (("coarse", doc["coarse"], sheets_ok), ("goal_focus", focus, focus_ok)):
+                if plan and not reuse:
+                    spacing = plan["step"]
+                    fr = frames.extract(video, doc["anchor"] + plan["from"], doc["anchor"] + plan["to"], spacing)
+                    sheets = frames.make_sheets(fr, doc["anchor"], generation, name, precise=spacing < 1)
+                    doc[f"{name}_sheets"] = [
+                        dict(s, path=str(Path(s["path"]).relative_to(pk)), step=spacing) for s in sheets
+                    ]
         with NamedTemporaryFile(mode="w", dir=pk, delete=False) as temp:
             temp_path = Path(temp.name)
             json.dump(doc, temp, indent=2)
@@ -114,7 +133,7 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
 
 def build_packets(game_dir: Path, video: Path, root: Path, kinds: Optional[set] = None,
                   only: Optional[List[str]] = None, scorebug_alert: Optional[bool] = None, *,
-                  tv_empty_net_windows: bool = False) -> Dict[str, Any]:
+                  tv_empty_net_windows: bool = False, packet_workers: int = 1) -> Dict[str, Any]:
     """All packets for one game. Returns {"game", "incidents", "packets": {id: path}, "unplaced": [...]}.
 
     scorebug_alert overrides the game dir's SCOREBOARD_ALERT.txt (e.g. a known-bad broadcast)."""
@@ -130,11 +149,16 @@ def build_packets(game_dir: Path, video: Path, root: Path, kinds: Optional[set] 
     packets, unplaced = {}, []
     with video.open("rb") as source:
         source_sha256 = hashlib.file_digest(source, "sha256").hexdigest()
-    for g in sel:
-        pk = build_packet(g, game, video, duration, root, incidents, source_sha256)
-        if pk is None:
-            unplaced.append(g["id"])
-        elif g["engine_in"] is not None and g["video_time"] is not None:
-            packets[g["id"]] = pk
+    def build(g):
+        return build_packet(g, game, video, duration, root, incidents, source_sha256)
+
+    # Each worker writes one incident directory. Keep this separate from
+    # the model-call pool and cap concurrent decodes on the review host.
+    with ThreadPoolExecutor(max_workers=max(1, min(2, packet_workers))) as pool:
+        for g, pk in zip(sel, pool.map(build, sel)):
+            if pk is None:
+                unplaced.append(g["id"])
+            elif g["engine_in"] is not None and g["video_time"] is not None:
+                packets[g["id"]] = pk
     return {"game": game, "incidents": incidents, "selected": sel, "packets": packets, "unplaced": unplaced,
             "video_duration": duration}

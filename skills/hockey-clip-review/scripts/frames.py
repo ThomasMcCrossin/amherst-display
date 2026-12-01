@@ -60,7 +60,8 @@ def extract(video: Path, start: float, end: float, step: float, width: int = CEL
         return []
     with tempfile.TemporaryDirectory(prefix="hcr_frames_") as tmp:
         cmd = (["nice", "-n", "10"] if nice else []) + [
-            "ffmpeg", "-v", "error", "-nostdin", "-ss", f"{start:.3f}", "-t", f"{end - start + step / 2:.3f}",
+            "ffmpeg", "-v", "error", "-nostdin", "-filter_threads", "1", "-threads", "2",
+            "-ss", f"{start:.3f}", "-t", f"{end - start + step / 2:.3f}",
             "-i", str(video), "-an", "-sn", "-vf", f"fps=1/{step},scale={width}:-2", "-threads", "2", "-q:v", "4",
             f"{tmp}/f_%05d.jpg"]
         subprocess.run(cmd, check=True)
@@ -77,7 +78,8 @@ def extract(video: Path, start: float, end: float, step: float, width: int = CEL
 def grab(video: Path, t: float, width: int = 960) -> Optional[Image.Image]:
     with tempfile.TemporaryDirectory(prefix="hcr_frame_") as tmp:
         out = Path(tmp) / "f.jpg"
-        subprocess.run(["nice", "-n", "10", "ffmpeg", "-v", "error", "-nostdin", "-ss", f"{max(0.0, t):.3f}", "-i", str(video),
+        subprocess.run(["nice", "-n", "10", "ffmpeg", "-v", "error", "-nostdin", "-filter_threads", "1", "-threads", "2",
+                        "-ss", f"{max(0.0, t):.3f}", "-i", str(video),
                         "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "3", str(out)], check=True)
         if not out.exists():
             return None
