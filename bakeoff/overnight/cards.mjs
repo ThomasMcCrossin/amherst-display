@@ -95,9 +95,23 @@ export function factBank(board, now) {
   return reviewCandidates(board, candidates, now, { shortlist: false }).reviewed;
 }
 
+// A malformed agent response is an inference fault, not a factual refusal: the caller retries it
+// instead of writing a terminal receipt that would remove the game from the queue.
+export class InvalidAgentPayload extends Error {
+  constructor(message) {
+    super(message);
+    this.name = 'InvalidAgentPayload';
+  }
+}
+
+const valid = (condition, message) => {
+  if (!condition) throw new InvalidAgentPayload(message);
+};
+
 function exactKeys(value, keys) {
-  assert.ok(value && typeof value === 'object' && !Array.isArray(value), 'Expected a JSON object');
-  assert.deepEqual(Object.keys(value).sort(), [...keys].sort(), 'Unexpected JSON fields');
+  valid(value && typeof value === 'object' && !Array.isArray(value), 'Expected a JSON object');
+  valid(JSON.stringify(Object.keys(value).sort()) === JSON.stringify([...keys].sort()),
+    'Unexpected JSON fields');
 }
 
 const playerScopes = {
@@ -107,7 +121,7 @@ const playerScopes = {
 
 export function candidatePool(facts, generation) {
   exactKeys(generation, ['ideas']);
-  assert.ok(Array.isArray(generation.ideas) && generation.ideas.length <= 12, 'Invalid generated idea list');
+  valid(Array.isArray(generation.ideas) && generation.ideas.length <= 12, 'Invalid generated idea list');
   const byId = new Map(facts.map(fact => [fact.item.id, fact]));
   const used = new Set();
   const ideas = generation.ideas.map(idea => {
@@ -116,15 +130,15 @@ export function candidatePool(facts, generation) {
       idea.lead === `${item.headline} — ${item.stat?.value} ${item.stat?.label}`);
     const context = byId.get(idea.context) ?? facts.find(({ item, subject }) =>
       subject === lead?.subject && idea.context === item.detail && item.id !== lead?.item.id);
-    assert.ok(lead?.decision === 'kept' && context?.decision === 'kept' && lead !== context &&
+    valid(lead?.decision === 'kept' && context?.decision === 'kept' && lead !== context &&
       lead.item.kind === 'player' && context.item.kind === 'player' &&
       lead.subject && lead.subject === context.subject, 'Generated idea has unverified or unrelated facts');
-    assert.notEqual(lead.item.detail, context.item.detail, 'Generated idea repeats the same detail');
+    valid(lead.item.detail !== context.item.detail, 'Generated idea repeats the same detail');
     const leadScope = playerScopes[lead.topic], contextScope = playerScopes[context.topic];
-    assert.ok(leadScope && contextScope, 'Generated idea has an unknown statistical scope');
+    valid(leadScope && contextScope, 'Generated idea has an unknown statistical scope');
     const detail = leadScope === contextScope ? context.item.detail : `${contextScope} · ${context.item.detail}`;
     const id = `agent-${lead.item.id}-with-${context.item.id}`;
-    assert.ok(!used.has(id), 'Duplicate generated idea');
+    valid(!used.has(id), 'Duplicate generated idea');
     used.add(id);
     const sources = [...new Map([...lead.sources, ...context.sources].map(s => [s.key, s])).values()];
     const windows = [lead.item.valid_until, context.item.valid_until].filter(Boolean).map(Date.parse);
@@ -140,13 +154,13 @@ export function approve(board, gameId, generation, selection, now, { snapshot = 
   snapshot(board, gameId, now);
   const pool = candidatePool(factBank(board, now), generation);
   exactKeys(selection, ['decisions']);
-  assert.ok(Array.isArray(selection.decisions) && selection.decisions.length === pool.length, 'Review must cover the whole pool');
+  valid(Array.isArray(selection.decisions) && selection.decisions.length === pool.length, 'Review must cover the whole pool');
   const decisions = new Map();
   const byId = new Map(pool.map(fact => [fact.item.id, fact]));
   for (const row of selection.decisions) {
     exactKeys(row, ['id', 'score', 'decision', 'reason']);
-    assert.ok(byId.has(row.id) && !decisions.has(row.id), 'Unknown or duplicate reviewed candidate');
-    assert.ok(Number.isInteger(row.score) && row.score >= 0 && row.score <= 100 &&
+    valid(byId.has(row.id) && !decisions.has(row.id), 'Unknown or duplicate reviewed candidate');
+    valid(Number.isInteger(row.score) && row.score >= 0 && row.score <= 100 &&
       ['kept', 'rejected'].includes(row.decision) && typeof row.reason === 'string' &&
       row.reason.trim().length >= 8 && row.reason.length <= 350, 'Invalid reviewer decision');
     decisions.set(row.id, row);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
 const MODEL = 'gpt-6.2-sol';
@@ -132,6 +133,16 @@ export function codexArgs(schema) {
     '--ephemeral', '-m', MODEL, '-s', 'read-only', '--output-schema', schema, '-c', 'approval_policy="never"',
     '-c', `model_reasoning_effort="${EFFORT}"`, '-c', 'service_tier="default"', '-c', 'web_search="disabled"',
     '-c', 'tools.update_plan.enabled=false', ...disabled.flatMap(feature => ['--disable', feature]), '-'];
+}
+
+// A completed inference whose JSON breaks its contract is not a receipt worth replaying. Move the
+// bad attempt aside (kept for inspection) so the next tick buys a fresh response for this stage
+// only, leaving a good peer stage's receipt payable once.
+export function invalidateAgent(run, stage) {
+  const pattern = new RegExp(`^${stage}-\\d+$`);
+  for (const name of readdirSync(run).filter(candidate => pattern.test(candidate))) {
+    renameSync(path.join(run, name), path.join(run, `${name}-rejected-${randomUUID().slice(0, 8)}`));
+  }
 }
 
 export function runAgent(run, stage, input) {

@@ -223,3 +223,19 @@ test('actual Chrome output keeps labels in bounds from 8 through playoff density
     assert.deepEqual([png.toString('ascii',1,4), png.readUInt32BE(16), png.readUInt32BE(20)], ['PNG',1920,1080]);
   }
 });
+
+test('an explicit replay re-runs only the named final and leaves accepted peers settled', async t => {
+  const { state, accept } = await attendanceSandbox(t);
+  const board = attendanceBoard([homeFinal(22, 900, '2026-11-30'), homeFinal(21, 742, '2026-11-29')]);
+  // Both crowds are already accepted into the graph's live dataset.
+  await accept([{ id: '22', attendance: 900 }, { id: '21', attendance: 742 }]);
+  const seen = [];
+  const invoke = id => { seen.push(id); return { status: 0, stdout: 'accepted runs/' + id }; };
+  assert.deepEqual(reconcileAttendance(state, board, attendanceNow, 22, invoke),
+    { status: 'ran', results: [{ game_id: 22, status: 'ok' }] });
+  assert.deepEqual(seen, [22]);
+  // Without a named replay, both accepted rows settle and buy nothing.
+  assert.deepEqual(reconcileAttendance(state, board, attendanceNow + 60000, null, invoke),
+    { status: 'settled', results: [] });
+  assert.deepEqual(seen, [22]);
+});
