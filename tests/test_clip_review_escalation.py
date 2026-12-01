@@ -44,12 +44,12 @@ def _packet(tmp_path):
     return pk
 
 
-def _run(tmp_path, monkeypatch, escalator):
+def _run(tmp_path, monkeypatch, escalator, second_adversary=None):
     monkeypatch.setattr(review.frames, "extract", lambda *a, **k: [])
     r1 = json.loads((FIX / "r1.json").read_text())
     a1 = json.loads((FIX / "a1.json").read_text())
     reviewer = Fake("glm", reviews=[r1, dict(r1, out_t=8.0)])
-    adversary = Fake("ds", adversaries=[a1, a1])
+    adversary = Fake("ds", adversaries=[a1, second_adversary if second_adversary is not None else a1])
     return review.review_incident(_packet(tmp_path), reviewer, adversary, attempts=1, escalator=escalator)
 
 
@@ -70,6 +70,17 @@ def test_failed_escalation_holds_for_human_with_the_error(tmp_path, monkeypatch)
     assert res["dispute"] == "held_for_human"
     assert res["final"]["status"] == "held_for_human"
     assert "no verdict" in res["final"]["escalation_error"]
+
+
+def test_escalator_only_receives_validated_objections(tmp_path, monkeypatch):
+    invalid = dict(json.loads((FIX / "a1.json").read_text()), incident_id="wrong-incident")
+    escalator = Fake("escalation", reviews=[None])
+    res = _run(tmp_path, monkeypatch, escalator, second_adversary=invalid)
+    inputs = escalator.calls[0]
+    record = json.loads(Path(inputs["escalation_path"]).read_text())
+    assert record["a2"] is None and "wrong-incident" in record["a2_error"]
+    assert inputs["objection"] == record["a1"]
+    assert res["final"]["status"] == "held_for_human"
 
 
 def test_no_escalator_keeps_the_old_hold(tmp_path, monkeypatch):

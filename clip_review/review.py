@@ -278,7 +278,7 @@ def review_incident(packet: Path, reviewer: Any, adversary: Optional[Any] = None
                 if escalator is not None:
                     _escalate(res, step, escalator, packet, adv_dir, incident, attempts, held,
                               {"r1": res.get("r1"), "r1_final": res.get("r1_final"), "a1": a1["verdict"],
-                               "r2": v2, "r2_final": final2, "a2": (a2 or {}).get("verdict"),
+                               "r2": v2, "r2_final": final2, "a2": res.get("a2"),
                                "r2_error": r2.get("error"), "a2_error": (a2 or {}).get("error")})
         else:
             res["dispute"] = "none"
