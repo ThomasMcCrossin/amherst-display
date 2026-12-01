@@ -404,6 +404,8 @@ function next(){
   if(!seq.length)return;
   var n=(cur+1)%seq.length;
   if(cur===0&&resume){var j=seq.indexOf(resume);resume=null;if(j>0)n=(j+1)%seq.length||1;if(n>=seq.length)n=0;}
+  // Finish this curated set within the same MHL visit before moving on.
+  if(seq[cur]==='stories'&&overnightFeed()&&storyPage%Math.ceil(realInsights().length/3))n=cur;
   if(cur>=0&&n===0)cycle++;
   if(panels[n].dataset.q&&cycle%2===1&&seq.length>1)n=(n+1)%seq.length; /* quiet league page: every other cycle */
   if(cur<0||seq.length===1){show(n);}
