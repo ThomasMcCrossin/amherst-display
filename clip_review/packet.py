@@ -5,9 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile, mkdtemp
 from typing import Any, Dict, List, Optional
 
 from . import SKILL_DIR, frames
@@ -80,18 +82,33 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
             old = json.loads((pk / "incident.json").read_text())
         except Exception:  # noqa: BLE001
             old = None
-    sheets_ok = bool(old) and old.get("anchor") == doc["anchor"] and old.get("coarse") == doc["coarse"] \
-        and old.get("source_sha256") == source_sha256 \
-        and all((pk / s["path"]).is_file() for s in old["coarse_sheets"])
-    if sheets_ok:
-        doc["coarse_sheets"] = old["coarse_sheets"]
-    else:
-        fr = frames.extract(video, t0 + lo, t0 + hi, step)
-        sheets = frames.make_sheets(fr, t0, pk / "sheets", "coarse")
-        doc["coarse_sheets"] = [{"path": str(Path(s["path"]).relative_to(pk)), "from": s["from"], "to": s["to"],
-                                 "frames": s["frames"], "step": step} for s in sheets]
+    sheets_ok = (bool(old) and old.get("anchor") == doc["anchor"] and old.get("coarse") == doc["coarse"]
+                 and old.get("source_sha256") == source_sha256 and old.get("coarse_sheets")
+                 and all((pk / s["path"]).is_file() for s in old["coarse_sheets"]))
     pk.mkdir(parents=True, exist_ok=True)
-    (pk / "incident.json").write_text(json.dumps(doc, indent=2))
+    generation = None
+    temp_path = None
+    try:
+        if sheets_ok:
+            doc["coarse_sheets"] = old["coarse_sheets"]
+        else:
+            sheets_dir = pk / "sheets"
+            sheets_dir.mkdir(exist_ok=True)
+            generation = Path(mkdtemp(prefix="coarse-", dir=sheets_dir))
+            fr = frames.extract(video, t0 + lo, t0 + hi, step)
+            sheets = frames.make_sheets(fr, t0, generation, "coarse")
+            doc["coarse_sheets"] = [{"path": str(Path(s["path"]).relative_to(pk)), "from": s["from"], "to": s["to"],
+                                     "frames": s["frames"], "step": step} for s in sheets]
+        with NamedTemporaryFile(mode="w", dir=pk, delete=False) as temp:
+            temp_path = Path(temp.name)
+            json.dump(doc, temp, indent=2)
+        temp_path.replace(pk / "incident.json")
+    except Exception:
+        if generation:
+            shutil.rmtree(generation)
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
+        raise
     return pk
 
 

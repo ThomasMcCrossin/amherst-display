@@ -118,7 +118,8 @@ from 0. A score change confirms that a goal happened **before** it, not when.
 - You decide `keep` (the engine window is right), `adjust` (new in/out around an event near
   the anchor), `relocate` (the event is more than `bounds.near` seconds from the anchor),
   `drop` (the event is not in the recording at all: a gap, an intermission, the broadcast was
-  elsewhere) or `unsure` (the engine window stays and a human looks).
+  elsewhere) or `unsure` (the engine window stays and a human looks). Use `keep` when the
+  existing window meets the clip rules and another window would also work.
 - You **never add an event**: only this incident from the game sheet. If what you see is a
   neighbour's event, that is not this incident.
 - Relocation needs **evidence**: at least two `evidence` entries within 15 s of `event_t`
