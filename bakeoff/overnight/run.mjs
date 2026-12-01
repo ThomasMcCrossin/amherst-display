@@ -135,8 +135,10 @@ export function runAttendance(state, id, now, replay = false, invoke = callAtten
   if (!existsSync(path.join(eventDir, `${id}.json`))) return;
   const statusFile = path.join(eventDir, `${id}-attendance.json`);
   const previous = readOptional(statusFile);
-  const acknowledged = previous && JSON.parse(previous);
-  if (!replay && acknowledged?.status === 'ok' && acknowledged.output?.trim() !== 'ineligible') return;
+  if (!replay && previous) {
+    const acknowledged = JSON.parse(previous);
+    if (acknowledged?.status === 'ok' && acknowledged.output?.trim() !== 'ineligible') return;
+  }
   const result = invoke(id);
   const output = result.stdout?.trim() ?? '';
   const status = result.status !== 0 ? 'failed' : output === 'ineligible' ? 'ineligible' :

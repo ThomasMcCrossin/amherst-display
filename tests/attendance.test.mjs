@@ -68,6 +68,7 @@ test('overnight retries an unexpectedly ineligible home final, skips idle succes
   call(false); assert.equal((await receipt()).status, 'ineligible');
   call(false); assert.equal((await receipt()).output, 'accepted first');
   call(false); assert.deepEqual(results, ['accepted corrected']);
+  await fs.writeFile(path.join(events, '21-attendance.json'), 'truncated');
   call(true); assert.equal((await receipt()).output, 'accepted corrected');
 });
 
