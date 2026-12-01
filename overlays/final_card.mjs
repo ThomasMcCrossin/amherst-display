@@ -3,7 +3,7 @@
 // each team's goal scorers, no goal times (Tom, 2026-10-26: "like they used to do on TSN or
 // Sportsnet"). The closing frame of a Ramblers post-game highlight reel (watch-rams#10, #31).
 //
-//   node overlays/final_card.mjs --game 5072 --out final.png [--assists] [--fixture f.json] [--html f.html]
+//   node overlays/final_card.mjs --game 5072 --out final.png [--assists] [--fixture f.json] [--html f.html] [--summary-out box.json]
 //
 // Writes an opaque 1920x1080 PNG. Exit 0: written. Exit 2: the game is not final yet.
 // Any other exit: no card (the reel ships without it).
@@ -248,10 +248,13 @@ export async function launch() {
 async function main() {
   const a = args(process.argv);
   if ((!a.game && !a.fixture) || !a.out) {
-    console.error("usage: node overlays/final_card.mjs --game <id> --out card.png [--assists] [--fixture summary.json] [--html card.html]");
+    console.error("usage: node overlays/final_card.mjs --game <id> --out card.png [--assists] [--fixture summary.json] [--html card.html] [--summary-out box.json]");
     process.exit(1);
   }
   const box = a.fixture ? JSON.parse(fs.readFileSync(a.fixture, "utf8")) : await summary(a.game);
+  if (a.game && String(box?.details?.id) !== String(a.game)) {
+    throw new Error(`Game summary does not identify game ${a.game}`);
+  }
   const c = cardData(box, { assists: Boolean(a.assists) });
   if (!c) {
     console.error(`game ${a.game || a.fixture}: not final`);
@@ -269,6 +272,7 @@ async function main() {
   } finally {
     await browser.close();
   }
+  if (a["summary-out"]) fs.writeFileSync(a["summary-out"], JSON.stringify(box));
   console.log(a.out);
 }
 

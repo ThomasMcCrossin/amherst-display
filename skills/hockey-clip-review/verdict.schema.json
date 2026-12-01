@@ -38,6 +38,15 @@
         },
         "scorebug": {"enum": ["ok", "frozen", "lagging", "jumping", "missing", "unknown", null]},
         "evidence": {"$ref": "#/$defs/evidence"},
+        "visible_evidence": {
+          "type": "object",
+          "required": ["kind", "t", "identity"],
+          "properties": {
+            "kind": {"enum": ["visible_goal", "visible_incident"]},
+            "t": {"type": "number"},
+            "identity": {"type": "string"}
+          }
+        },
         "confidence": {"type": "number", "minimum": 0, "maximum": 1},
         "reason": {"type": "string"},
         "objection_answer": {"type": ["string", "null"]}
@@ -51,6 +60,7 @@
         "role": {"enum": ["adversary"]},
         "incident_id": {"type": "string"},
         "agree": {"type": "boolean"},
+        "visible_evidence_confirmed": {"type": "boolean"},
         "objections": {
           "type": "array",
           "items": {

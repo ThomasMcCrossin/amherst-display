@@ -303,6 +303,13 @@ pays for what changed. `data/review/summary.json` has per-incident status, dispu
 and tokens (and cost where the harness reports it). Exit code is 0 once the summary is written.
 Model comparison: `scripts/clip_review_bakeoff.py` and `docs/2026-10-07-clip-review-bakeoff.md`.
 
+For the Game TV export (watch-rams#114), applied review records a proof entry
+only when an agent explicitly cites a visible, identifiable incident inside
+the kept window at confidence 0.90 or higher and a valid adversary corroborates
+it. Legacy verdicts, overrides and escalations cannot supply proof. The main
+manifest includes portable paths and hashes for those clips. The applied
+review summary records the manifest hash for the watch-rams exporter.
+
 **Live progress** (amherst-display#48). With `PIPELINE_PROGRESS_JSON=<file>` the engine (each step;
 OCR capture and reads, clips n/total), `validate_goal_clips.py` (goals n/total) and `review_game.py`
 (packets, incidents n/total, each reviewer/adversary/escalation role as it starts) write a `progress`
@@ -317,7 +324,8 @@ instead of one ffmpeg seek a frame), `GOAL_LOCATOR_WORKERS` (default 6 vision fr
 flight), `CLIP_WORKERS` (default 3 clips encoded at once), `CLIP_OVERLAY_FFMPEG=0`
 (back to the MoviePy overlay path), `VALIDATE_WORKERS` (default 4 vision calls at once).
 Step 5's split and these numbers: `docs/postgame-match-performance.md`, reproduced with
-`scripts/bench_match_events.py`. Production/reviewed reels batch lower-thirds in one browser and report
+`scripts/bench_match_events.py`. Production/reviewed reels lay out the complete lower third at its design dimensions and scale it
+to the video while compositing, so both score rows fit at 720p. They batch lower-thirds in one browser and report
 `reel_overlays` and `reel_encode` progress (media seconds). The final encode defaults to x264 `medium`
 at unchanged CRF 18; `--encoder-preset slow` restores the previous setting. Measurements and full-reel
 quality checks: `docs/postgame-reel-performance.md`.

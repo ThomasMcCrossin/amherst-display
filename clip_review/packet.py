@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import NamedTemporaryFile, mkdtemp
 from typing import Any, Dict, List, Optional
 
 from . import SKILL_DIR, frames
@@ -41,7 +44,7 @@ def _neighbours(inc: Dict[str, Any], incidents: List[Dict[str, Any]], span: floa
 
 
 def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duration: float, root: Path,
-                 incidents: List[Dict[str, Any]]) -> Optional[Path]:
+                 incidents: List[Dict[str, Any]], source_sha256: str) -> Optional[Path]:
     """Write (or reuse) the packet for one incident. None when the engine never placed it."""
     t0 = inc["video_time"]
     if t0 is None:
@@ -65,7 +68,7 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
         "period": inc["period"], "time_elapsed": inc["time_elapsed"],
         "time_remaining": None if remaining is None else f"{remaining // 60}:{remaining % 60:02d}",
         "sheet_rows": inc["rows"],
-        "video": str(video), "video_duration": round(duration, 2), "anchor": round(float(t0), 2),
+        "video": str(video), "source_sha256": source_sha256, "video_duration": round(duration, 2), "anchor": round(float(t0), 2),
         "engine_window": {"in_t": bounds["engine_in"], "out_t": bounds["engine_out"], "source": inc["engine_source"]},
         "engine_match": inc["match"], "scorebug_alert": game["scorebug_alert"],
         "neighbours": _neighbours(inc, incidents, before + after + 60),
@@ -79,37 +82,56 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
             old = json.loads((pk / "incident.json").read_text())
         except Exception:  # noqa: BLE001
             old = None
-    sheets_ok = bool(old) and old.get("anchor") == doc["anchor"] and old.get("coarse") == doc["coarse"] \
-        and old.get("video") == doc["video"] and all(Path(pk / s["path"]).exists() for s in old.get("coarse_sheets", []))
-    if sheets_ok:
-        doc["coarse_sheets"] = old["coarse_sheets"]
-    else:
-        fr = frames.extract(video, t0 + lo, t0 + hi, step)
-        sheets = frames.make_sheets(fr, t0, pk / "sheets", "coarse")
-        doc["coarse_sheets"] = [{"path": str(Path(s["path"]).relative_to(pk)), "from": s["from"], "to": s["to"],
-                                 "frames": s["frames"], "step": step} for s in sheets]
+    sheets_ok = (bool(old) and old.get("anchor") == doc["anchor"] and old.get("coarse") == doc["coarse"]
+                 and old.get("source_sha256") == source_sha256 and old.get("coarse_sheets")
+                 and all((pk / s["path"]).is_file() for s in old["coarse_sheets"]))
     pk.mkdir(parents=True, exist_ok=True)
-    (pk / "incident.json").write_text(json.dumps(doc, indent=2))
+    generation = None
+    temp_path = None
+    try:
+        if sheets_ok:
+            doc["coarse_sheets"] = old["coarse_sheets"]
+        else:
+            sheets_dir = pk / "sheets"
+            sheets_dir.mkdir(exist_ok=True)
+            generation = Path(mkdtemp(prefix="coarse-", dir=sheets_dir))
+            fr = frames.extract(video, t0 + lo, t0 + hi, step)
+            sheets = frames.make_sheets(fr, t0, generation, "coarse")
+            doc["coarse_sheets"] = [{"path": str(Path(s["path"]).relative_to(pk)), "from": s["from"], "to": s["to"],
+                                     "frames": s["frames"], "step": step} for s in sheets]
+        with NamedTemporaryFile(mode="w", dir=pk, delete=False) as temp:
+            temp_path = Path(temp.name)
+            json.dump(doc, temp, indent=2)
+        temp_path.replace(pk / "incident.json")
+    except Exception:
+        if generation:
+            shutil.rmtree(generation)
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
+        raise
     return pk
 
 
 def build_packets(game_dir: Path, video: Path, root: Path, kinds: Optional[set] = None,
-                  only: Optional[List[str]] = None, scorebug_alert: Optional[bool] = None) -> Dict[str, Any]:
+                  only: Optional[List[str]] = None, scorebug_alert: Optional[bool] = None, *,
+                  tv_empty_net_windows: bool = False) -> Dict[str, Any]:
     """All packets for one game. Returns {"game", "incidents", "packets": {id: path}, "unplaced": [...]}.
 
     scorebug_alert overrides the game dir's SCOREBOARD_ALERT.txt (e.g. a known-bad broadcast)."""
     game = game_info(game_dir)
     if scorebug_alert is not None:
         game["scorebug_alert"] = bool(scorebug_alert)
-    incidents = build_incidents(game_dir)
+    incidents = build_incidents(game_dir, tv_empty_net_windows=tv_empty_net_windows)
     duration = video_duration(video)
     sel = [g for g in incidents if not kinds or g["kind"] in kinds or g["class"] in kinds
            or ("wanted" in kinds and g["class"] in ("major", "scrum", "fight"))]
     if only:
         sel = [g for g in sel if any(g["id"].startswith(w) for w in only)]
     packets, unplaced = {}, []
+    with video.open("rb") as source:
+        source_sha256 = hashlib.file_digest(source, "sha256").hexdigest()
     for g in sel:
-        pk = build_packet(g, game, video, duration, root, incidents)
+        pk = build_packet(g, game, video, duration, root, incidents, source_sha256)
         if pk is None:
             unplaced.append(g["id"])
         elif g["engine_in"] is not None and g["video_time"] is not None:

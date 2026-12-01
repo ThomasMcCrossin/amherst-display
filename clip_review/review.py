@@ -96,7 +96,7 @@ def final_sheets(incident: Dict[str, Any], window: Dict[str, Any], dest: Path) -
 # ---------------------------------------------------------------------------------------
 # one role, cached, with retries
 # ---------------------------------------------------------------------------------------
-def _cached(path: Path, key: str) -> Optional[Dict[str, Any]]:
+def _cached(path: Path, key: str, allow_any: bool) -> Optional[Dict[str, Any]]:
     meta = path.with_suffix(".meta.json")
     if path.exists() and meta.exists():
         try:
@@ -104,20 +104,22 @@ def _cached(path: Path, key: str) -> Optional[Dict[str, Any]]:
             # CLIP_REVIEW_CACHE_ANY=1 reuses a verdict made under an older prompt/command (the
             # bake-off adds incidents without re-paying for the old ones; enforce() still applies
             # today's floors to it).
-            if m.get("ok") and (m.get("key") == key or os.environ.get("CLIP_REVIEW_CACHE_ANY") == "1"):
+            if m.get("ok") and (m.get("key") == key or (allow_any and os.environ.get("CLIP_REVIEW_CACHE_ANY") == "1")):
                 return {"verdict": json.loads(path.read_text()), "stats": m.get("stats") or {}, "error": None,
-                        "attempts": m.get("attempts"), "cached": True, "log": m.get("log")}
+                        "attempts": m.get("attempts"), "cached": True, "cache_override": m.get("key") != key,
+                        "log": m.get("log")}
         except ValueError:
             pass
     return None
 
 
 def run_role(backend: Any, role: str, packet: Path, out_dir: Path, tag: str, incident: Dict[str, Any],
-             attempts: int = 3, **kw: Any) -> Dict[str, Any]:
+             attempts: int = 3, *, allow_any_cache: bool = True, **kw: Any) -> Dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{tag}.json"
-    key = f"{prompt_hash(backend, role)}|{incident['incident_id']}|{tag}|{kw.get('objection_path') or ''}|{kw.get('cache_salt') or ''}"
-    hit = _cached(path, key)
+    packet_hash = hashlib.sha256((packet / "incident.json").read_bytes()).hexdigest()
+    key = f"{prompt_hash(backend, role)}|{packet_hash}|{tag}|{kw.get('objection_path') or ''}|{kw.get('cache_salt') or ''}"
+    hit = _cached(path, key, allow_any_cache)
     if hit:
         return hit
     total: Dict[str, Any] = {}
@@ -169,11 +171,13 @@ def review_incident(packet: Path, reviewer: Any, adversary: Optional[Any] = None
     t0 = time.time()
     res: Dict[str, Any] = {"incident_id": incident["incident_id"], "class": incident["class"], "kind": incident["kind"],
                            "reviewer": reviewer.name, "adversary": getattr(adversary, "name", None), "run": run_tag,
-                           "engine_window": incident["engine_window"], "anchor": incident["anchor"], "steps": []}
+                           "engine_window": incident["engine_window"], "anchor": incident["anchor"],
+                           "source_sha256": incident.get("source_sha256"), "steps": []}
 
     def step(name: str, r: Dict[str, Any]) -> None:
         res["steps"].append({"step": name, "valid": r.get("valid", r.get("error") is None), "error": r.get("error"),
-                             "attempts": r.get("attempts"), "cached": r.get("cached"), "stats": r.get("stats")})
+                             "attempts": r.get("attempts"), "cached": r.get("cached"), "cache_override": r.get("cache_override"),
+                             "stats": r.get("stats")})
 
     r1 = run_role(reviewer, "reviewer", packet, out_dir, "r1", incident, attempts=attempts)
     step("r1", r1)
@@ -276,5 +280,9 @@ def _adversary(adversary: Any, packet: Path, adv_dir: Path, tag: str, incident: 
         "note": ("The reviewer dropped this clip or was unsure; check the coarse sheets for the event (drop_unjustified)."
                  if not sheets else "Sheets cover the final clip with ~2 s margin on each side."),
     }, indent=2))
-    salt = f"{final.get('in_t')}|{final.get('out_t')}|{final['status']}"
-    return run_role(adversary, "adversary", packet, adv_dir, tag, incident, attempts=attempts, adv_input=adv_input, cache_salt=salt)
+    reviewed = verdict_path.read_bytes()
+    salt = f"{final.get('in_t')}|{final.get('out_t')}|{final['status']}|{hashlib.sha256(reviewed).hexdigest()}"
+    # A cached agreement on a different visual claim cannot corroborate this one.
+    allow_any_cache = not bool(json.loads(reviewed).get("visible_evidence"))
+    return run_role(adversary, "adversary", packet, adv_dir, tag, incident, attempts=attempts,
+                    adv_input=adv_input, cache_salt=salt, allow_any_cache=allow_any_cache)

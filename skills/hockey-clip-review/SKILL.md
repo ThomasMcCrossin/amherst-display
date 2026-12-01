@@ -35,12 +35,11 @@ You are given a packet directory. Everything is relative to it.
 
 ## Budget
 
-Every review bills against a shared plan. Per incident: **at most ~20 turns and ~12 frame
-pulls** (`frames.py` calls plus image reads beyond the coarse sheets). Coarse sheets first;
-pull dense frames only around the boundaries you are pinning (in-point, event, out-point),
-never a whole range at 0.5 s. One wider scan is allowed when the event is not in the coarse
-range. When the budget is spent, write the best verdict you have (`unsure` if you must). The
-harness may stop you at a hard limit, and a run with no verdict counts as a failure.
+Read every coarse sheet, then pull dense frames at the event, in-point, and out-point.
+Inspect individual frames for the scoring and identification cues when the contact sheet
+is unclear. A wider scan is useful when the event is outside the coarse range. Spend the
+tool budget on these visual checks. When it is spent, give the best verdict you can support
+and use `unsure` when the frames are inconclusive.
 
 ## Procedure (reviewer)
 
@@ -118,7 +117,8 @@ from 0. A score change confirms that a goal happened **before** it, not when.
 - You decide `keep` (the engine window is right), `adjust` (new in/out around an event near
   the anchor), `relocate` (the event is more than `bounds.near` seconds from the anchor),
   `drop` (the event is not in the recording at all: a gap, an intermission, the broadcast was
-  elsewhere) or `unsure` (the engine window stays and a human looks).
+  elsewhere) or `unsure` (the engine window stays and a human looks). Use `keep` when the
+  existing window meets the clip rules and another window would also work.
 - You **never add an event**: only this incident from the game sheet. If what you see is a
   neighbour's event, that is not this incident.
 - Relocation needs **evidence**: at least two `evidence` entries within 15 s of `event_t`
@@ -151,7 +151,7 @@ from 0. A score change confirms that a goal happened **before** it, not when.
   "fight": null,
   "scorebug": "ok | frozen | lagging | jumping | missing | unknown",
   "evidence": [{"t": -4.5, "what": "puck crosses the line, goalie down"}, {"t": -2.0, "what": "white #17 arms up"}],
-  "confidence": 0.85,
+  "confidence": 0.96,
   "reason": "one or two sentences"
 }
 ```
@@ -161,6 +161,8 @@ fight = gloves drop / first punch. Penalties need `foul_visible` true/false (and
 `whistle_t` when seen). Fights need `fight: {"gloves_drop_t": n, "separated_t": n}`.
 For `keep`, `in_t`/`out_t` may be null (the engine window is used). For `unsure`/`drop`,
 times may be null.
+
+For Game TV proof, add `visible_evidence: {"kind": "visible_goal", "t": <frame label>, "identity": "<visible evidence identifying this official goal>"}` only if you see the live goal itself inside the preserved engine window and can independently identify it as the official goal. For other incidents use `visible_incident` and the frame of the actual incident. The cited frame must also appear in `evidence`. Describe the on-screen cue that identifies the official incident. A stopped clock, celebration, score change, or the given event placement alone is insufficient. Omit the field when any part of this proof is missing. Set confidence to your own certainty about the incident and window.
 
 ## Adversary role
 
@@ -190,6 +192,9 @@ when the reviewer dropped the clip or was unsure: then check the coarse sheets).
   - `too_long` only past `bounds.len_max` or with long dead time (more than ~15 s) after the
     celebration/whistle.
   - A boundary within about 3 s of where you would put it is fine.
+  If the verdict claims Game TV visual proof, pull dense frames around its cited moment
+  and independently check the live event and the official identity. Set
+  `visible_evidence_confirmed: true` only after verifying both. Object if either is unsupported.
   Agree when none apply. Disputes cost a second review, so a weak objection is a wrong one.
 
 Write `hockey-clip-review/adversary@1` JSON to the path you were given and run
@@ -201,6 +206,7 @@ Write `hockey-clip-review/adversary@1` JSON to the path you were given and run
   "role": "adversary",
   "incident_id": "<from incident.json>",
   "agree": false,
+  "visible_evidence_confirmed": false,
   "objections": [{"kind": "cut_before_event", "t": 6.0, "detail": "puck crosses at +6, clip ends +4"}],
   "suggested_in_t": null,
   "suggested_out_t": 16.0,

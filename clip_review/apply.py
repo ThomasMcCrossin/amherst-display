@@ -14,6 +14,7 @@ Reel modes (default unchanged: goals only):
 
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -50,6 +51,38 @@ def _primary_event(inc: Dict[str, Any]) -> Dict[str, Any]:
     return dict(max(inc["events"], key=lambda e: (rank[penalty_class(e)], int(e.get("minutes") or 0))))
 
 
+def game_tv_proof(result: dict, incident: dict) -> dict | None:
+    """Only a validated, corroborated visual verdict on the kept engine window qualifies."""
+    final = result.get("final") or {}
+    verdict = result.get("verdict") or {}
+    evidence = verdict.get("visible_evidence") or {}
+    engine = result.get("engine_window") or {}
+    expected = "visible_goal" if incident["kind"] == "goal" else "visible_incident"
+    if (not result.get("source_sha256") or final.get("status") != "keep" or verdict.get("decision") != "keep"
+            or result.get("escalated_to") or final.get("escalated")
+            or any(final.get(k) is None or final[k] != engine.get(k) for k in ("in_t", "out_t"))
+            or verdict.get("event_visible") is not True or evidence.get("kind") != expected
+            or not str(evidence.get("identity") or "").strip()):
+        return None
+    round_ = "2" if result.get("dispute") == "resolved_by_second_review" else "1"
+    adversary = "a" + round_
+    valid = {s["step"] for s in result.get("steps", []) if s.get("valid") and not s.get("cache_override")}
+    checked = result.get(adversary) or {}
+    if (checked.get("agree") is not True or checked.get("visible_evidence_confirmed") is not True
+            or not {"r" + round_, adversary} <= valid):
+        return None
+    confidence = verdict["confidence"]
+    if not 0.9 <= confidence <= 1:
+        return None
+    t = evidence["t"]
+    if not final["in_t"] < t < final["out_t"]:
+        return None
+    if not any(e["t"] == t and e["what"].strip() for e in verdict.get("evidence", [])):
+        return None
+    return {"id": incident["id"].split("_", 1)[1], "kind": "goal" if expected == "visible_goal" else "other",
+            "status": "proven", "confidence": confidence, "escalated": False, "evidence": expected}
+
+
 def write_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[Dict[str, Any]],
                     results: Dict[str, Dict[str, Any]], meta: Dict[str, Any]) -> Dict[str, Any]:
     rows = []
@@ -70,7 +103,7 @@ def write_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[
                      "final": window, "event_video_time": final.get("event"), "decision": v.get("decision"),
                      "confidence": v.get("confidence"), "reason": v.get("reason"), "dispute": (r or {}).get("dispute"),
                      "objections": final.get("objections"), "clamps": final.get("clamps"), "errors": final.get("errors"),
-                     "engine_clip": inc.get("clip_path")})
+                     "engine_clip": inc.get("clip_path"), "tv_proof": game_tv_proof(r or {}, inc)})
     doc = {"schema": "clip-review/overrides@1", "game_dir": str(game_dir), "video": str(video),
            "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S"), **meta, "incidents": rows,
            "held_for_human": [x["incident_id"] for x in rows if x["status"] == "held_for_human"],
@@ -118,6 +151,17 @@ def apply_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[
         ev.update(path=str(path), clip_filename=path.name, review_status=row["status"],
                   clip_video_start=w["in"], clip_video_end=w["out"],
                   video_time=row.get("event_video_time") or ev.get("video_time"))
+        if row.get("tv_proof") and clips_dir.resolve().is_relative_to(game_dir.resolve()):
+            # Export the kept window directly from the reviewed source. The normal
+            # reel may reuse a clip built by a previous extraction or restore.
+            tv_clip = clips_dir / f"{inc['id']}.tv.mp4"
+            partial = tv_clip.with_suffix(".partial.mp4")
+            cut_clip(video, w["in"], w["out"], partial)
+            with partial.open("rb") as source:
+                ev["tv_clip_sha256"] = hashlib.file_digest(source, "sha256").hexdigest()
+            partial.replace(tv_clip)
+            ev["tv_proof"] = row["tv_proof"]
+            ev["tv_clip_path"] = tv_clip.resolve().relative_to(game_dir.resolve()).as_posix()
         entries[inc["id"]] = ev
     reels: Dict[str, List[Dict[str, Any]]] = {}
     order = lambda ids: sorted(ids, key=lambda i: entries[i]["clip_video_start"])  # noqa: E731
@@ -133,6 +177,7 @@ def apply_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[
         path = out_dir / f"reel_{name}.json"
         path.write_text(json.dumps({"reel_mode": reel_mode, "clips": items}, indent=2, default=str))
         manifests[name] = str(path)
+    tv_manifest_sha = hashlib.sha256(Path(manifests["main"]).read_bytes()).hexdigest() if "main" in manifests else None
     built: Dict[str, Any] = {}
     if build:
         dest = reel_output_dir or game_dir / "output"
@@ -145,4 +190,4 @@ def apply_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[
             proc = subprocess.run(["nice", "-n", "10"] + cmd, cwd=REPO, capture_output=True, text=True)
             built[name] = {"output": str(outp), "ok": proc.returncode == 0,
                            "error": None if proc.returncode == 0 else (proc.stderr or proc.stdout)[-1500:]}
-    return {"reel_mode": reel_mode, "manifests": manifests, "clips": {k: v["path"] for k, v in entries.items()}, "built": built}
+    return {"reel_mode": reel_mode, "manifests": manifests, "clips": {k: v["path"] for k, v in entries.items()}, "built": built, "tv_manifest_sha256": tv_manifest_sha}
