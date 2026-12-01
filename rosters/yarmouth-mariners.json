@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 5,
-  "updated_at": "2026-11-30T19:36:40.090Z",
+  "updated_at": "2026-12-01T07:58:13.472Z",
   "player_count": 23,
   "players": [
     {
@@ -738,8 +738,8 @@
         "losses": 15,
         "ot_losses": 0,
         "minutes_played": 1389,
-        "saves": 764,
-        "shots": 848,
+        "saves": 768,
+        "shots": 852,
         "goals_against": 84,
         "shutouts": 2,
         "save_percentage": 0.901,
