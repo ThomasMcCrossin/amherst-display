@@ -11,6 +11,8 @@ on:
   push:
     paths:
       - 'scripts/**'
+      - 'tests/browser-stable-chrome.test.mjs'
+      - 'tests/fixtures/browser/**'
       - 'teams.json'
       - 'config/hockeytech.json'
       - '.github/workflows/build-jsons.yml'
@@ -42,6 +44,11 @@ jobs:
 
       - name: Install deps
         run: npm ci
+
+      # Browser utilities and the standings snapshot launch installed stable Chrome.
+      # Verify that runtime prerequisite before the metadata build runs.
+      - name: Verify stable Chrome for browser utilities
+        run: node --test tests/browser-stable-chrome.test.mjs
 
       # Cache the Chromium that Playwright installs
       - name: Cache Playwright browsers

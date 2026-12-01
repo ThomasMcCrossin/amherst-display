@@ -434,6 +434,36 @@ Node 22.12 or newer is required by the pinned Playwright dependency (Actions use
 Run the scoped acquisition regressions with `node --test tests/central_metadata.test.mjs`.
 For local builds, export `HOCKEYTECH_API_KEY`, run `npm ci` and
 `npx playwright install --with-deps chromium`, then `npm run build` (including the PNG gate).
+The metadata build's browser utilities need installed Google Chrome stable as well;
+see the next section.
+
+### Browser utilities use stable system Chrome
+
+Browser utilities launch the installed stable Google Chrome through
+`scripts/browser.mjs` instead of Playwright's bundled Chromium, and each launch
+prints the actual executable and browser version before it navigates, for example
+`[browser] launched Chrome/158.0.8127.88 (/opt/google/chrome/chrome)`.
+
+The external-page utilities are `scripts/boxscores.mjs`, `scripts/explore_mhl.mjs`
+and `scripts/test_game_summary.mjs`, which render or scrape a live site.
+`scripts/snap_standings.mjs` is not an external scrape: it renders the requested
+standings metadata snapshot from the already acquired `standings_mhl.json` and
+uses the same browser launch so the PNG matches the installed stable build.
+
+**Requirement:** Google Chrome stable must be installed. Resolution tries only
+`/opt/google/chrome/chrome`, `/usr/bin/google-chrome-stable` and
+`/usr/bin/google-chrome`. There is no environment variable or caller option to
+supply another executable or channel, so a custom cached build or arbitrary
+executable cannot be labeled stable. A missing install fails the run with the
+checked paths rather than silently falling back to the bundled browser, and a
+trusted path that resolves into Playwright's browser cache is refused.
+
+Local overlay and bakeoff renderers (`overlays/render.mjs`,
+`scripts/render_overlay_asset.mjs`, `bakeoff/`) keep using the Playwright Chromium install. `build-jsons.yml` runs
+`node --test tests/browser-stable-chrome.test.mjs` right after `npm ci`, before the
+metadata build, so the runtime prerequisite is verified on the hosted runner. The
+test resolves the executable, compares its full `x.y.z.w` build to
+`google-chrome --version`, and loads a trusted local fixture page.
 
 ## Key Design Decisions
 
@@ -545,7 +575,7 @@ All CSS is inline in `index.html` for easy customization. Look for the `<style>`
 |------------|---------|
 | **Vanilla HTML/CSS/JS** | Frontend display (no frameworks) |
 | **Node.js 20** | Backend data processing |
-| **Playwright** | Headless browser for JS-rendered sites |
+| **Playwright** | Drives stable system Chrome for JS-rendered external sites; bundled Chromium for local renders |
 | **Cheerio** | HTML parsing for scraping |
 | **date-fns** | Date/time manipulation |
 | **GitHub Actions** | CI/CD automation |

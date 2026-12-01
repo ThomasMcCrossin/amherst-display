@@ -14,7 +14,7 @@
  *   games/amherst-ramblers-boxscores.json - Enhanced box score data
  */
 
-import { chromium } from 'playwright';
+import { launchStableChrome } from './browser.mjs';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -664,7 +664,7 @@ export async function scrapeRamblersBoxScores(options = {}) {
 
   console.log(`[boxscores] Scraping ${gamesToScrape.length} games...`);
 
-  const browser = await chromium.launch({
+  const browser = await launchStableChrome({
     headless: true,
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
