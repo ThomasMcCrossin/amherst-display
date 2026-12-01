@@ -576,7 +576,7 @@ Edit `teams.json`:
 
 ### Modify Styling
 
-All CSS is inline in `index.html` for easy customization. Look for the `<style>` section.
+For the live pages, look in the `<style>` sections of `index.html` and `ccmha.html`. Follow the [repository guidance](AGENTS.md) for CSS changes and review.
 
 ## Tech Stack
 
