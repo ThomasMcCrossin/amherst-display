@@ -188,17 +188,23 @@ class KnowledgeBase:
         ).fetchone()
         rows = self.db.execute("""
             WITH ranked AS (
-                SELECT g.*, o.home, o.away, o.status, o.home_score, o.away_score, o.decision,
-                    o.venue, o.tournament, c.source, c.source_url, c.captured_at,
-                    c.format, c.id AS capture, o.external_id,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY c.source, o.external_id, g.team_one, g.team_two
-                        ORDER BY (o.status = 'final') DESC, c.captured_at DESC,
-                            (c.format = 'grayjay') DESC, c.id DESC
-                    ) AS rank
+                SELECT g.season, g.team_one, g.team_two, o.home, o.away, o.status,
+                    o.home_score, o.away_score, o.decision, o.tournament, c.source, c.source_url,
+                    c.captured_at, c.format, c.id AS capture, o.external_id,
+                    FIRST_VALUE(g.start) OVER schedule AS scheduled_start,
+                    FIRST_VALUE(o.venue) OVER schedule AS scheduled_venue,
+                    FIRST_VALUE(c.captured_at) OVER schedule AS schedule_captured_at,
+                    FIRST_VALUE(c.format) OVER schedule AS schedule_format,
+                    FIRST_VALUE(c.id) OVER schedule AS schedule_capture,
+                    ROW_NUMBER() OVER result AS rank
                 FROM games AS g JOIN game_observations AS o ON o.game = g.id
                 JOIN captures AS c ON c.id = o.capture
                 WHERE g.season = ?
+                WINDOW
+                    claim AS (PARTITION BY c.source, o.external_id, g.team_one, g.team_two),
+                    schedule AS (claim ORDER BY c.captured_at DESC, (c.format = 'grayjay') DESC, c.id DESC),
+                    result AS (claim ORDER BY (o.status = 'final') DESC, c.captured_at DESC,
+                        (c.format = 'grayjay') DESC, c.id DESC)
             )
             SELECT ranked.*, {link_column}
             FROM ranked {link_join}
@@ -209,13 +215,15 @@ class KnowledgeBase:
                 AND l.source = ranked.source AND l.external_id = ranked.external_id""" if links else "",
         ), (season,))
         projected = [
-            self._project_game(key, group) for key, group in reconcile.game_groups(rows, season)
+            self._project_game(key, group, disputed) for key, group, disputed in reconcile.game_groups(rows, season)
         ]
         return sorted(projected, key=lambda game: (game["start"], game["id"]))
 
     @staticmethod
-    def _project_game(key, rows):
-        rows = sorted(rows, key=lambda row: (row["status"] == "final", *reconcile.schedule_order(row)), reverse=True)
+    def _project_game(key, rows, disputed):
+        rows = sorted(rows, key=lambda row: (
+            row["status"] == "final", row["captured_at"], row["format"] == "grayjay", row["source"], row["external_id"],
+        ), reverse=True)
         first = rows[0]
         latest = max(rows, key=reconcile.schedule_order)
         scores, decisions = set(), set()
@@ -225,17 +233,17 @@ class KnowledgeBase:
                 scores.add(pair if row["home"] == first["home"] else pair[::-1])
                 if row["decision"] is not None:
                     decisions.add(row["decision"])
-        conflict = len(scores) > 1 or len(decisions) > 1
+        conflict = disputed or len(scores) > 1 or len(decisions) > 1
         home_score, away_score = next(iter(scores)) if scores and not conflict else (None, None)
         game = {field: first[field] for field in ("home", "away", "status")}
         game.update(
-            id=key, start=latest["start"], venue=latest["venue"],
+            id=key, start=latest["scheduled_start"], venue=latest["scheduled_venue"],
             status="conflict" if conflict else first["status"],
             home_score=home_score, away_score=away_score,
             decision=next(iter(decisions)) if decisions and not conflict else None,
             sources=[
                 {field: row[field] for field in
-                 ("source", "source_url", "format", "capture", "external_id", "tournament")}
+                 ("source", "source_url", "format", "capture", "schedule_capture", "external_id", "tournament")}
                 for row in rows
             ],
         )

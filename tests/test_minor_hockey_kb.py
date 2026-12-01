@@ -423,3 +423,38 @@ def test_colliding_slot_cannot_join_an_already_linked_source_with_a_different_id
     assert {frozenset(row["external_id"] for row in game["sources"]) for game in kb.games(season=SEASON)} == {
         frozenset(("id:911", "id:4001")), frozenset(("id:4002",)),
     }
+
+
+def test_two_feeds_reporting_each_game_of_unlinked_doubleheader_do_not_double_count(kb):
+    assert grayjay(
+        kb, sample_game(), sample_game(game_id=912, game_start_time="14:00:00", goals_a=0, goals_b=2),
+    )["errors"] == []
+    assert bluenose(kb)["errors"] == []
+    assert bluenose(kb, id=4002, start="2026-12-05T14:00:00-04:00", home_score=0, away_score=2)["errors"] == []
+    games = kb.games(season=SEASON)
+    assert len(games) == 4
+    assert {game["status"] for game in games} == {"conflict"}
+    record = kb.export(season=SEASON)["teams"][RAMBLERS]["record"]
+    assert (record["played"], record["wins"], record["losses"]) == (0, 0, 0)
+
+    links = link_fixture()
+    second = link_fixture(912, 4002)["game_links"][0]
+    links["game_links"].append(dict(second, id="confirmed-rematch"))
+    kb.import_catalog(links)
+    result = kb.head_to_head(RAMBLERS, BEARCATS, season=SEASON)
+    assert (result["played"], result["wins"], result["losses"], result["conflicting_games"]) == (2, 1, 1, 0)
+
+
+def test_newer_schedule_update_preserves_an_older_final(kb):
+    first = grayjay(kb, sample_game(decision="OT"))
+    correction = grayjay(
+        kb, sample_game(game_date="2026-12-07", venue_name="Springhill", game_locked=0),
+        time="2026-12-07T16:00:00Z",
+    )
+    assert correction["errors"] == []
+    game, = kb.games(season=SEASON)
+    assert (game["start"], game["venue"], game["status"], game["home_score"], game["away_score"], game["decision"]) == (
+        "2026-12-07T16:00:00.000000+00:00", "Springhill", "final", 3, 4, "OT",
+    )
+    claim, = game["sources"]
+    assert (claim["capture"], claim["schedule_capture"]) == (first["capture"], correction["capture"])

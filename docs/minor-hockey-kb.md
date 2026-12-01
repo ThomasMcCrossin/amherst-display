@@ -125,15 +125,19 @@ These illustrative IDs come from the offline fixtures. Each link binds one
 game ID per workspace and two existing teams in the same season and division.
 Conflicting links or known matchups reject the whole catalog load. Linking
 works on already-ingested claims and keeps the original captures. The linked
-game keeps its projected ID across later time changes. Its displayed
-start and venue come from the newest selected source claim.
+game keeps its projected ID across later time changes. The newest schedule
+claim governs start and venue even when an older final supplies the result.
+The game sources identify both the result capture and the schedule capture.
 
 For reports without verified linkage, the fallback uses identical UTC
 puck-drop time and unordered canonical teams. Evidence of multiple games
 for the matchup on the same Atlantic calendar day disables the fallback.
 Separate verified groups and distinct IDs from the same workspace also block
 automatic merging. Unverified time or date changes remain separate, including
-CCMHA schedule rows without source IDs.
+CCMHA schedule rows without source IDs. When an unlinked doubleheader
+report might duplicate another report for that day, it is marked disputed
+and excluded from scoring until the IDs are verified. Linked finals and
+distinct IDs reported by the same workspace can still count independently.
 
 A final takes precedence within a source. A newer final can correct an older
 final. At equal capture timestamps within a source, the raw GrayJay claim
@@ -152,7 +156,7 @@ for one season. `schema_version` identifies the format. `organizations` is
 keyed by organization slug and `teams` by season team ID. Each team carries
 its division, organization and season record. The sparse `head_to_head`
 matrix is keyed by team ID then opponent ID and has a row for every team.
-Entries cover confirmed or disputed finals. The record uses the same
+Entries cover confirmed finals and disputed games. The record uses the same
 W/L/T, OT/SO, goal and conflict counters as `h2h`. OT and SO outcomes are
 included in W/L. `logos` groups available entries by organization and team.
 A consumer can use the team's organization for fallback and resolve a

@@ -89,18 +89,20 @@ def game_groups(rows, season):
     units.extend(linked.values())
 
     zone = ZoneInfo("America/Halifax")
-    by_slot = defaultdict(list)
+    by_slot, by_matchup_day = defaultdict(list), defaultdict(list)
     daily_slots, daily_ids = defaultdict(set), defaultdict(set)
     for unit in units:
         latest = max(unit, key=schedule_order)
         for row in unit:
-            day = datetime.fromisoformat(row["start"]).astimezone(zone).date()
+            day = datetime.fromisoformat(row["scheduled_start"]).astimezone(zone).date()
             matchup = (row["team_one"], row["team_two"])
-            daily_slots[(day, matchup, row["source"])].add(row["start"])
+            daily_slots[(day, matchup, row["source"])].add(row["scheduled_start"])
             if row["external_id"].startswith("id:"):
                 daily_ids[(day, matchup, row["source"])].add(row["external_id"])
             if row is latest:
-                by_slot[(row["id"], day, matchup)].append(unit)
+                slot = identity(season, row["scheduled_start"], *matchup)
+                by_slot[(slot, day, matchup)].append(unit)
+                by_matchup_day[(day, matchup)].append(unit)
 
     # A source can report both games of a doubleheader or reuse one slot for two IDs.
     ambiguous = {
@@ -113,10 +115,10 @@ def game_groups(rows, season):
         anchors = sum(unit[0]["link"] is not None for unit in candidates)
         claims = [row for unit in candidates for row in unit]
         sources = [row["source"] for row in claims if row["external_id"].startswith("id:")]
-        if anchors <= 1 and (day, matchup) not in ambiguous and len(sources) == len(set(sources)):
-            groups = [claims]
-        else:
-            groups = candidates
+        doubleheader = (day, matchup) in ambiguous
+        can_merge = anchors <= 1 and not doubleheader and len(sources) == len(set(sources))
+        groups = [claims] if can_merge else candidates
+        possible_duplicates = by_matchup_day[(day, matchup)] if doubleheader else candidates
         for group in groups:
             link = next((row["link"] for row in group if row["link"] is not None), None)
             if link is not None:
@@ -126,8 +128,17 @@ def game_groups(rows, season):
             else:
                 row = group[0]
                 key = identity("source", season, slot, row["source"], row["external_id"])
-            yield key, group
+            sources = native_sources(group)
+            disputed = link is None and not can_merge and any(
+                other is not group and sources.isdisjoint(native_sources(other))
+                for other in possible_duplicates
+            )
+            yield key, group, disputed
+
+
+def native_sources(rows):
+    return {row["source"] for row in rows if row["external_id"].startswith("id:")}
 
 
 def schedule_order(row):
-    return row["captured_at"], row["format"] == "grayjay", row["source"], row["external_id"]
+    return row["schedule_captured_at"], row["schedule_format"] == "grayjay", row["source"], row["external_id"]
