@@ -156,3 +156,8 @@ goalie copy and negative individual copy. Goalie candidates in this pass are com
 The shortlist allows one card per angle and player, with six cards at most. The existing board
 rotation still reads `insights.json`. The preview supplies selected candidates only to an isolated
 browser and renders the existing 1920×1080 Storylines panel. Publish the HTML with `share-page` for approval.
+
+The minute refresh runs `bakeoff/publish_candidates.mjs` after the ordinary insights build. It
+matches the exact headlines and details approved on Dec 1 in ThomasMcCrossin/watch-rams#110,
+then rechecks evidence and expiry on the current board revision. Eligible cards carry their
+HockeyTech fetch timestamps and rotate alongside the regular insights.

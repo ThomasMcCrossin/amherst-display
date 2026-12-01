@@ -11,7 +11,14 @@ node bakeoff/build_board_data.mjs >/dev/null
 # A failed insights build must not freeze the board: publish board.json anyway and keep the last good insights.json
 # (the page drops insights past valid_until). The unit still fails so the error is visible.
 files=(board.json insights.json); rc=0
-node bakeoff/build_insights.mjs >/dev/null || { rc=$?; files=(board.json); }
+if node bakeoff/build_insights.mjs >/dev/null; then
+  curated="$HERE/data/.insights-curated.tmp"
+  node bakeoff/publish_candidates.mjs >"$curated" && mv "$curated" "$HERE/data/insights.json" ||
+    { rc=$?; rm -f "$curated"; }
+else
+  rc=$?
+  files=(board.json)
+fi
 mkdir -p "$DEPLOY/data" "$DEPLOY/designs/hybrid"
 rsync -a --delete "$HERE/designs/hybrid/" "$DEPLOY/designs/hybrid/"
 for f in "${files[@]}"; do cp "$HERE/data/$f" "$DEPLOY/data/.$f.tmp" && mv "$DEPLOY/data/.$f.tmp" "$DEPLOY/data/$f"; done
