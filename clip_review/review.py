@@ -19,9 +19,11 @@ import hashlib
 import json
 import math
 import os
+import subprocess
+import sys
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from . import SKILL_DIR, checker, frames
 from .incidents import current_bounds
@@ -93,6 +95,48 @@ def final_sheets(incident: Dict[str, Any], window: Dict[str, Any], dest: Path) -
     return frames.make_sheets(fr, anchor, dest, "final", precise=step < 1)
 
 
+def _final_evidence(incident: dict, final: dict, reviewed: dict, proof_dir: Path, tag: str) -> dict:
+    """Keep full-window coverage and add an in-window close look at the goal."""
+    if final.get("in_t") is None:
+        return {"final_sheets": [], "focus_sheets": [], "claim_frame": None}
+    proof_dir.mkdir(parents=True, exist_ok=True)
+    manifest = proof_dir / "final.json"
+    try:
+        sheets = json.loads(manifest.read_text())
+    except (FileNotFoundError, ValueError):
+        sheets = []
+    if not sheets or not all(Path(s["path"]).is_file() for s in sheets):
+        manifest.unlink(missing_ok=True)
+        sheets = final_sheets(incident, final, proof_dir)
+        manifest.write_text(json.dumps(sheets))
+    claim = reviewed.get("visible_evidence") or {}
+    focus, claim_frame = [], None
+    center = claim.get("t", reviewed.get("event_t"))
+    b = incident["bounds"]
+    lo = max(final["in_t"], b["video_from"])
+    hi = min(final["out_t"], b["video_to"])
+    if incident["class"] == "goal" and center is not None and lo < center < hi:
+        video, anchor = Path(incident["video"]), float(incident["anchor"])
+        # Leave a margin at the boundaries because evidence outside the clip
+        # cannot prove what is visible inside it.
+        start, end = max(lo + 0.25, center - 2), min(hi - 0.25, center + 2)
+        try:
+            nearby = frames.extract(video, anchor + start, anchor + end, 0.5)
+            focus = frames.make_sheets(nearby, anchor, proof_dir, f"{tag}_focus", precise=True)
+        except (OSError, subprocess.CalledProcessError) as exc:
+            print(f"{incident['incident_id']} {tag}: goal focus unavailable: {exc}", file=sys.stderr, flush=True)
+        if claim and lo + 0.1 < center < hi - 0.1:
+            try:
+                image = frames.grab(video, anchor + center)
+                if image is not None:
+                    path = proof_dir / f"{tag}_claim.jpg"
+                    image.save(path, quality=90)
+                    claim_frame = {"path": str(path), "t": center}
+            except (OSError, subprocess.CalledProcessError) as exc:
+                print(f"{incident['incident_id']} {tag}: cited frame unavailable: {exc}", file=sys.stderr, flush=True)
+    return {"final_sheets": sheets, "focus_sheets": focus, "claim_frame": claim_frame}
+
+
 # ---------------------------------------------------------------------------------------
 # one role, cached, with retries
 # ---------------------------------------------------------------------------------------
@@ -107,21 +151,32 @@ def _cached(path: Path, key: str, allow_any: bool) -> Optional[Dict[str, Any]]:
             if m.get("ok") and (m.get("key") == key or (allow_any and os.environ.get("CLIP_REVIEW_CACHE_ANY") == "1")):
                 return {"verdict": json.loads(path.read_text()), "stats": m.get("stats") or {}, "error": None,
                         "attempts": m.get("attempts"), "cached": True, "cache_override": m.get("key") != key,
-                        "log": m.get("log")}
+                        "log": m.get("log"), "cache_key": key}
         except ValueError:
             pass
     return None
 
 
 def run_role(backend: Any, role: str, packet: Path, out_dir: Path, tag: str, incident: Dict[str, Any],
-             attempts: int = 3, *, allow_any_cache: bool = True, **kw: Any) -> Dict[str, Any]:
+             attempts: int = 3, *, cache_salt: str = "",
+             prepare: Optional[Callable[[], dict]] = None, **kw: Any) -> Dict[str, Any]:
     out_dir.mkdir(parents=True, exist_ok=True)
     path = out_dir / f"{tag}.json"
     packet_hash = hashlib.sha256((packet / "incident.json").read_bytes()).hexdigest()
-    key = f"{prompt_hash(backend, role)}|{packet_hash}|{tag}|{kw.get('objection_path') or ''}|{kw.get('cache_salt') or ''}"
-    hit = _cached(path, key, allow_any_cache)
+    context = [hashlib.sha256(kw[k].read_bytes()).hexdigest()
+               for k in ("objection_path", "escalation_path") if kw.get(k) is not None]
+    key = "|".join([prompt_hash(backend, role), packet_hash, tag, cache_salt, *context])
+    # The legacy bake-off override can reuse a standalone first verdict.
+    # A judgment about another verdict must match its exact inputs.
+    hit = _cached(path, key, not (cache_salt or context))
     if hit:
         return hit
+    # A failed or interrupted refresh must never pair a new verdict with
+    # the previous run's successful metadata.
+    meta_path = path.with_suffix(".meta.json")
+    meta_path.unlink(missing_ok=True)
+    if prepare:
+        kw.update(prepare())
     total: Dict[str, Any] = {}
     note, res, errors = "", None, []
     n = 0
@@ -131,15 +186,17 @@ def run_role(backend: Any, role: str, packet: Path, out_dir: Path, tag: str, inc
     t_role = time.time()
     for n in range(1, attempts + 1):
         call = getattr(backend, "review" if role == "reviewer" else "adversary")
-        res = call(packet, path, retry_note=note, **{k: v for k, v in kw.items() if k != "cache_salt"})
+        res = call(packet, path, retry_note=note, **kw)
         for k, v in (res.get("stats") or {}).items():
             if isinstance(v, (int, float)) and not isinstance(v, bool) and k not in ("returncode",):
                 total[k] = round((total.get(k) or 0) + v, 6)
             elif total.get(k) is None:
                 total[k] = v
         v = res.get("verdict")
-        if v is None:
+        if res.get("error") or v is None:
             errors = [res.get("error") or "no verdict"]
+        elif not isinstance(v, dict) or v.get("role") != role:
+            errors = [f"expected a {role} verdict"]
         else:
             if role == "reviewer":
                 v2, _ = checker.clamp(v, incident) if not checker.schema_errors(v) else (v, [])
@@ -155,10 +212,10 @@ def run_role(backend: Any, role: str, packet: Path, out_dir: Path, tag: str, inc
           + (f", attempt {n}" if n > 1 else "") + ("" if ok else f": {'; '.join(errors)[:200]}"), flush=True)
     meta = {"key": key, "ok": ok, "attempts": n, "errors": errors, "stats": total, "log": (res or {}).get("log"),
             "backend": backend.name, "role": role, "tag": tag, "at": time.strftime("%Y-%m-%dT%H:%M:%S")}
-    path.with_suffix(".meta.json").write_text(json.dumps(meta, indent=2))
+    meta_path.write_text(json.dumps(meta, indent=2))
     verdict = (res or {}).get("verdict")
     return {"verdict": verdict, "valid": ok, "stats": total, "error": None if ok else "; ".join(errors),
-            "attempts": n, "cached": False, "log": meta["log"]}
+            "attempts": n, "cached": False, "log": meta["log"], "cache_key": key}
 
 
 # ---------------------------------------------------------------------------------------
@@ -182,8 +239,8 @@ def review_incident(packet: Path, reviewer: Any, adversary: Optional[Any] = None
     r1 = run_role(reviewer, "reviewer", packet, out_dir, "r1", incident, attempts=attempts)
     step("r1", r1)
     valid1 = r1.get("error") is None
-    final = enforce(r1["verdict"], incident)
     v1 = r1["verdict"] if valid1 else None
+    final = enforce(v1, incident)
     res.update(r1=r1["verdict"], r1_final=final)
     res["final"], res["verdict"] = final, v1
     res["malformed"] = not valid1
@@ -192,21 +249,26 @@ def review_incident(packet: Path, reviewer: Any, adversary: Optional[Any] = None
         adv_dir = packet / "out" / reviewer.name / run_tag / f"adv-{adversary.name}"
         a1 = _adversary(adversary, packet, adv_dir, "a1", incident, out_dir / "r1.json", final, attempts)
         step("a1", a1)
-        res["a1"] = a1["verdict"]
-        if a1["verdict"] is not None and not a1["verdict"].get("agree"):
+        res["a1"] = a1["verdict"] if a1.get("error") is None else None
+        if res["a1"] is None:
+            res["final"] = dict(enforce(None, incident), status="held_for_human", disputed=final,
+                                adversary_error=a1.get("error"))
+            res["dispute"] = "held_for_human"
+        elif not a1["verdict"].get("agree"):
             objection = adv_dir / "objection_a1.json"
             objection.write_text(json.dumps(a1["verdict"], indent=2))
             r2 = run_role(reviewer, "reviewer", packet, adv_dir, "r2", incident, attempts=attempts, objection_path=objection,
-                          objection=a1["verdict"])
+                          objection=a1["verdict"], cache_salt=a1["cache_key"])
             step("r2", r2)
             v2 = r2["verdict"] if r2.get("error") is None else None
-            final2 = enforce(r2["verdict"], incident)
+            final2 = enforce(v2, incident)
             res.update(r2=v2, r2_final=final2)
-            a2 = _adversary(adversary, packet, adv_dir, "a2", incident, adv_dir / "r2.json", final2, attempts) if v2 else None
+            a2 = _adversary(adversary, packet, adv_dir, "a2", incident, adv_dir / "r2.json", final2, attempts,
+                            review_context=r2["cache_key"]) if v2 else None
             if a2:
                 step("a2", a2)
-                res["a2"] = a2["verdict"]
-            if v2 is not None and a2 and a2["verdict"] is not None and a2["verdict"].get("agree"):
+                res["a2"] = a2["verdict"] if a2.get("error") is None else None
+            if v2 is not None and (res.get("a2") or {}).get("agree"):
                 res["final"], res["verdict"] = final2, v2
                 res["dispute"] = "resolved_by_second_review"
             else:
@@ -216,9 +278,9 @@ def review_incident(packet: Path, reviewer: Any, adversary: Optional[Any] = None
                 if escalator is not None:
                     _escalate(res, step, escalator, packet, adv_dir, incident, attempts, held,
                               {"r1": res.get("r1"), "r1_final": res.get("r1_final"), "a1": a1["verdict"],
-                               "r2": v2, "r2_final": final2, "a2": (a2 or {}).get("verdict"),
+                               "r2": v2, "r2_final": final2, "a2": res.get("a2"),
                                "r2_error": r2.get("error"), "a2_error": (a2 or {}).get("error")})
-        elif a1["verdict"] is not None:
+        else:
             res["dispute"] = "none"
     res["wall_s"] = round(time.time() - t0, 1)
     tot: Dict[str, float] = {}
@@ -268,21 +330,30 @@ def _escalate(res: Dict[str, Any], step: Any, escalator: Any, packet: Path, adv_
 
 
 def _adversary(adversary: Any, packet: Path, adv_dir: Path, tag: str, incident: Dict[str, Any], verdict_path: Path,
-               final: Dict[str, Any], attempts: int) -> Dict[str, Any]:
-    adv_dir.mkdir(parents=True, exist_ok=True)
-    sheets = final_sheets(incident, final, adv_dir / f"{tag}_final") if final.get("in_t") is not None else []
-    adv_input = adv_dir / f"{tag}_input.json"
-    adv_input.write_text(json.dumps({
-        "verdict_path": str(verdict_path), "final_status": final["status"],
-        "final_in_t": final.get("in_t") if final.get("in_t") is not None else 0.0,
-        "final_out_t": final.get("out_t") if final.get("out_t") is not None else 0.0,
-        "final_sheets": sheets,
-        "note": ("The reviewer dropped this clip or was unsure; check the coarse sheets for the event (drop_unjustified)."
-                 if not sheets else "Sheets cover the final clip with ~2 s margin on each side."),
-    }, indent=2))
+               final: Dict[str, Any], attempts: int, *, review_context: str = "") -> Dict[str, Any]:
     reviewed = verdict_path.read_bytes()
-    salt = f"{final.get('in_t')}|{final.get('out_t')}|{final['status']}|{hashlib.sha256(reviewed).hexdigest()}"
-    # A cached agreement on a different visual claim cannot corroborate this one.
-    allow_any_cache = not bool(json.loads(reviewed).get("visible_evidence"))
+    verdict = json.loads(reviewed)
+    window = f"{final.get('in_t')}|{final.get('out_t')}|{final['status']}"
+    h = hashlib.sha256((packet / "incident.json").read_bytes())
+    h.update(window.encode())
+    h.update(Path(__file__).read_bytes())
+    h.update(Path(frames.__file__).read_bytes())
+    frame_key = h.hexdigest()[:24]
+    salt = f"{frame_key}|{hashlib.sha256(reviewed).hexdigest()}|{review_context}"
+
+    def prepare() -> dict:
+        # Reuse the wide final sheets across rounds with the same window.
+        # Bind them to the packet/source and extraction code, and keep each
+        # round's event focus separate so its input remains auditable.
+        proof_dir = adv_dir / f"frames-{frame_key}"
+        evidence = _final_evidence(incident, final, verdict, proof_dir, tag)
+        adv_input = adv_dir / f"{tag}_input.json"
+        adv_input.write_text(json.dumps({
+            "verdict_path": str(verdict_path), "final_status": final["status"],
+            "final_in_t": final.get("in_t") or 0.0, "final_out_t": final.get("out_t") or 0.0,
+            **evidence,
+        }, indent=2))
+        return {"adv_input": adv_input}
+
     return run_role(adversary, "adversary", packet, adv_dir, tag, incident, attempts=attempts,
-                    adv_input=adv_input, cache_salt=salt, allow_any_cache=allow_any_cache)
+                    prepare=prepare, cache_salt=salt)

@@ -49,7 +49,8 @@ jobs:
         run: |
           python -m pytest -q -rs \
             tests/test_amherst_display_path_resolution.py tests/test_amherst_remote_schedule_fallback.py \
-            tests/test_game_tv_proof.py tests/test_goal_timing_rules.py tests/test_recorded_game_guards.py
+            tests/test_game_tv_proof.py tests/test_goal_timing_rules.py tests/test_recorded_game_guards.py \
+            tests/test_clip_review_speed.py tests/test_clip_review_escalation.py
       - name: Install local OCR tool
         if: env.TIER == 'T2'
         run: |

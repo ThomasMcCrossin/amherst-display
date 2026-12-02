@@ -304,7 +304,9 @@ Run the skill scripts with: {python}
 Write the verdict JSON to: "{out}"
 Then run: "{python}" "{skill}/scripts/check_verdict.py" "{out}" --packet "{packet}"
 and fix the verdict until it prints OK.
-Read all coarse sheets, then pull dense frames around the event and both boundaries. Pull individual frames when you need a visible identity cue.
+Start with any goal focus sheets. Use the coarse sheets to trace the actual build-up and
+celebration and to search outside the focus. Inspect dense frames at the event and both
+boundaries, and pull individual frames when you need exact evidence or a visible identity cue.
 {extra}Finish with one line: VERDICT {out}"""
 
 ESCALATION_NOTE = """You are the ESCALATION reviewer: a first review and a second review of this incident were both
@@ -320,13 +322,13 @@ ADVERSARY_PROMPT = """You are the ADVERSARY for one hockey highlight incident.
 Read the skill file {skill}/SKILL.md and follow its "Adversary role" section exactly (SKILL_DIR={skill}).
 Packet directory: "{packet}". Read "{packet}/incident.json", then the adversary input "{adv_input}"
 Paths can contain spaces: always quote them in shell commands.
-(it names the reviewer's verdict and the contact sheets of the proposed final clip).
+(it names the reviewer's verdict, the final-clip sheets and any close look at the event).
 Run the skill scripts with: {python}
 Write your adversary JSON to: "{out}"
 Then run: "{python}" "{skill}/scripts/check_verdict.py" "{out}" --packet "{packet}"
 and fix it until it prints OK.
 Budget: at most ~12 turns and ~6 frame pulls.
-Finish with one line: VERDICT {out}"""
+{retry}Finish with one line: VERDICT {out}"""
 
 
 def parse_harness_stats(stdout: str) -> Dict[str, Any]:
@@ -441,9 +443,10 @@ class AgentBackend:
         out_path.unlink(missing_ok=True)
         return self._run(packet, out_path, prompt)
 
-    def adversary(self, packet: Path, out_path: Path, adv_input: Path, **_: Any) -> Dict[str, Any]:
+    def adversary(self, packet: Path, out_path: Path, adv_input: Path, retry_note: str = "", **_: Any) -> Dict[str, Any]:
         inc = json.loads((packet / "incident.json").read_text())
-        prompt = ADVERSARY_PROMPT.format(skill=SKILL_DIR, packet=packet, python=inc["tools"]["python"], out=out_path, adv_input=adv_input)
+        prompt = ADVERSARY_PROMPT.format(skill=SKILL_DIR, packet=packet, python=inc["tools"]["python"],
+                                         out=out_path, adv_input=adv_input, retry=retry_note + "\n" if retry_note else "")
         out_path.unlink(missing_ok=True)
         return self._run(packet, out_path, prompt)
 
