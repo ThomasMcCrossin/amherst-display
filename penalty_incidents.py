@@ -31,8 +31,7 @@ SCRUM_CLOCK_TOLERANCE_S = 5
 SCRUM_MIN_PENALTIES = 2
 
 CONSEQUENTIAL_RE = re.compile(r"fight|major|misconduct|match penalty|gross", re.I)
-PENALTY_SHOT_RE = re.compile(r"penalty[\s-]+shot", re.I)
-REVIEW_SPECIAL_RE = re.compile(rf"{PENALTY_SHOT_RE.pattern}|match[\s-]+penalty", re.I)
+EXPLICIT_NOTABLE_RE = re.compile(r"fight|misconduct|gross|penalty[\s-]+shot|match[\s-]+penalty", re.I)
 ROUTINE_BENCH_RE = re.compile(
     r"delay(?:ing)?(?:[\s-]+of)?(?:[\s-]+the)?[\s-]+game|too[\s-]+many[\s-]+(?:men|players)|bench[\s-]+minor",
     re.I,
@@ -50,8 +49,9 @@ def is_fight(infraction: Any) -> bool:
 
 def is_administrative_penalty(infraction: Any) -> bool:
     label = str(infraction or "")
-    # A game-sheet row may name the administrative infraction that earned a live penalty shot.
-    return bool(ROUTINE_BENCH_RE.search(label) and not PENALTY_SHOT_RE.search(label))
+    # A sheet can name both an administrative infraction and an explicit serious call,
+    # such as delay of game followed by a penalty shot. Generic "Major" is less specific.
+    return bool(ROUTINE_BENCH_RE.search(label) and not EXPLICIT_NOTABLE_RE.search(label))
 
 
 def is_consequential_penalty(infraction: Any, minutes: Any) -> bool:
@@ -96,7 +96,7 @@ def _classify(calls: Sequence[tuple], player_count: int, *, for_review: bool) ->
     if player_count >= SCRUM_MIN_PENALTIES:
         return "scrum"
     if any(is_consequential_penalty(inf, mins) or
-           (for_review and REVIEW_SPECIAL_RE.search(str(inf or ""))) for inf, mins in calls):
+           (for_review and EXPLICIT_NOTABLE_RE.search(str(inf or ""))) for inf, mins in calls):
         return "major"
     return "minor"
 
