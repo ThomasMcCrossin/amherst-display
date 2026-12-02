@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 2,
-  "updated_at": "2026-12-01T13:02:32.937Z",
+  "updated_at": "2026-12-02T03:18:15.814Z",
   "player_count": 29,
   "players": [
     {
@@ -329,6 +329,47 @@
       "flags": []
     },
     {
+      "player_id": "mhl-3150",
+      "number": "19",
+      "first_name": "Jonah",
+      "last_name": "Leard",
+      "name": "Jonah Leard",
+      "position": "RW",
+      "height": "5'11",
+      "height_inches": 71,
+      "weight": 165,
+      "shoots": "R",
+      "birthdate": "2006-01-31",
+      "birth_year": "'06",
+      "age": 20,
+      "hometown": "Riverview, NB",
+      "birthplace": "Riverview, NB, New Brunswick",
+      "rookie": false,
+      "veteran": false,
+      "headshot": "assets/headshots/Edmundston-Blizzard/19-jonah-leard.jpg",
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3150.jpg",
+      "stats": {
+        "games_played": 24,
+        "goals": 16,
+        "assists": 10,
+        "points": 26,
+        "plus_minus": 0,
+        "penalty_minutes": 14,
+        "power_play_goals": 4,
+        "power_play_assists": 3,
+        "power_play_points": 7,
+        "short_handed_goals": 0,
+        "short_handed_assists": 0,
+        "short_handed_points": 0,
+        "game_winning_goals": 2,
+        "overtime_goals": 1,
+        "points_per_game": 1.08
+      },
+      "hockeytech_id": "3150",
+      "person_id": "3669",
+      "flags": []
+    },
+    {
       "player_id": "mhl-3692",
       "number": "20",
       "first_name": "Eliott",
@@ -565,11 +606,11 @@
         "losses": 1,
         "ot_losses": 0,
         "minutes_played": 760,
-        "saves": 302,
-        "shots": 340,
+        "saves": 306,
+        "shots": 344,
         "goals_against": 38,
         "shutouts": 0,
-        "save_percentage": 0.888,
+        "save_percentage": 0.89,
         "goals_against_average": 3
       },
       "hockeytech_id": "3842",
@@ -602,11 +643,11 @@
         "losses": 3,
         "ot_losses": 0,
         "minutes_played": 614,
-        "saves": 227,
-        "shots": 260,
+        "saves": 225,
+        "shots": 258,
         "goals_against": 33,
         "shutouts": 1,
-        "save_percentage": 0.873,
+        "save_percentage": 0.872,
         "goals_against_average": 3.22
       },
       "hockeytech_id": "3114",
@@ -682,49 +723,6 @@
       ]
     },
     {
-      "player_id": "mhl-3022",
-      "number": "71",
-      "first_name": "Michael",
-      "last_name": "Arsenault",
-      "name": "Michael Arsenault",
-      "position": "LW",
-      "height": "6'2",
-      "height_inches": 74,
-      "weight": 195,
-      "shoots": "L",
-      "birthdate": "2006-06-22",
-      "birth_year": "'06",
-      "age": 20,
-      "hometown": "Cornwall, PE",
-      "birthplace": "Cornwall, PE, ",
-      "rookie": false,
-      "veteran": true,
-      "headshot": "assets/headshots/Edmundston-Blizzard/71-michael-arsenault.jpg",
-      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3022.jpg",
-      "stats": {
-        "games_played": 12,
-        "goals": 6,
-        "assists": 10,
-        "points": 16,
-        "plus_minus": 0,
-        "penalty_minutes": 4,
-        "power_play_goals": 2,
-        "power_play_assists": 0,
-        "power_play_points": 2,
-        "short_handed_goals": 1,
-        "short_handed_assists": 0,
-        "short_handed_points": 1,
-        "game_winning_goals": 2,
-        "overtime_goals": 0,
-        "points_per_game": 1.33
-      },
-      "hockeytech_id": "3022",
-      "person_id": "3528",
-      "flags": [
-        "ht-played-major-junior"
-      ]
-    },
-    {
       "player_id": "mhl-3690",
       "number": "77",
       "first_name": "Lucas",
@@ -747,8 +745,8 @@
       "stats": {
         "games_played": 23,
         "goals": 3,
-        "assists": 20,
-        "points": 23,
+        "assists": 21,
+        "points": 24,
         "plus_minus": 0,
         "penalty_minutes": 14,
         "power_play_goals": 0,
@@ -759,7 +757,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 1
+        "points_per_game": 1.04
       },
       "hockeytech_id": "3690",
       "person_id": "4305",
@@ -790,8 +788,8 @@
       "stats": {
         "games_played": 23,
         "goals": 18,
-        "assists": 21,
-        "points": 39,
+        "assists": 22,
+        "points": 40,
         "plus_minus": 0,
         "penalty_minutes": 8,
         "power_play_goals": 1,
@@ -802,7 +800,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 1.7
+        "points_per_game": 1.74
       },
       "hockeytech_id": "3569",
       "person_id": "4156",
@@ -920,6 +918,26 @@
       "flags": [
         "ht-affiliate"
       ]
+    },
+    {
+      "player_id": "mhl-3339",
+      "number": "99",
+      "first_name": "Zackary",
+      "last_name": "Godin",
+      "name": "Zackary Godin",
+      "position": "LW",
+      "shoots": "L",
+      "birthdate": "2008-10-14",
+      "birth_year": "'08",
+      "age": 18,
+      "hometown": "Caraquet, NB",
+      "birthplace": "Caraquet, NB, ",
+      "rookie": false,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "3339",
+      "person_id": "3901",
+      "flags": []
     },
     {
       "player_id": "mhl-4043",
@@ -1046,23 +1064,7 @@
       "birthplace": "Le Goulet, NB, ",
       "rookie": true,
       "veteran": false,
-      "stats": {
-        "games_played": 3,
-        "goals": 2,
-        "assists": 1,
-        "points": 3,
-        "plus_minus": 0,
-        "penalty_minutes": 0,
-        "power_play_goals": 0,
-        "power_play_assists": 0,
-        "power_play_points": 0,
-        "short_handed_goals": 0,
-        "short_handed_assists": 0,
-        "short_handed_points": 0,
-        "game_winning_goals": 0,
-        "overtime_goals": 0,
-        "points_per_game": 1
-      },
+      "stats": {},
       "hockeytech_id": "4160",
       "person_id": "4859",
       "flags": [
@@ -1096,26 +1098,6 @@
       "flags": [
         "ht-affiliate"
       ]
-    },
-    {
-      "player_id": "mhl-3339",
-      "number": "101",
-      "first_name": "Zackary",
-      "last_name": "Godin",
-      "name": "Zackary Godin",
-      "position": "LW",
-      "shoots": "L",
-      "birthdate": "2008-10-14",
-      "birth_year": "'08",
-      "age": 18,
-      "hometown": "Caraquet, NB",
-      "birthplace": "Caraquet, NB, ",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "3339",
-      "person_id": "3901",
-      "flags": []
     }
   ]
 }

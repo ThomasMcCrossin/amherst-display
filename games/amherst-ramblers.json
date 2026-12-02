@@ -7,7 +7,7 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-01T13:04:05.603Z",
+  "updated_at": "2026-12-02T03:18:34.205Z",
   "summary": {
     "games_played": 23,
     "wins": 9,
@@ -142,7 +142,12 @@
             "number": 16,
             "position": "RW"
           },
-          "assists": [],
+          "assists": [
+            {
+              "name": "Griffin MacEachern",
+              "number": 8
+            }
+          ],
           "power_play": false,
           "short_handed": false,
           "game_winning": false,
@@ -190,6 +195,10 @@
             {
               "name": "Jace Evans",
               "number": 5
+            },
+            {
+              "name": "Jordan Rittenberg",
+              "number": 31
             }
           ],
           "power_play": true,
@@ -319,7 +328,12 @@
             "number": 24,
             "position": "LW"
           },
-          "assists": [],
+          "assists": [
+            {
+              "name": "James Martin",
+              "number": 26
+            }
+          ],
           "power_play": false,
           "short_handed": false,
           "game_winning": false,
@@ -735,8 +749,8 @@
         },
         "mhl-3766": {
           "position": "G",
-          "saves": 35,
-          "shots_against": 41,
+          "saves": 43,
+          "shots_against": 49,
           "goals_against": 6,
           "save_percentage": "0.000",
           "time_on_ice": "60:00"
