@@ -107,3 +107,14 @@ CREATE TABLE IF NOT EXISTS source_game_links (
 );
 
 CREATE INDEX IF NOT EXISTS observations_source_ref ON game_observations (external_id, capture);
+
+CREATE TABLE IF NOT EXISTS feed_sync (
+    source TEXT NOT NULL,
+    season TEXT NOT NULL,
+    format TEXT NOT NULL,
+    url TEXT NOT NULL,
+    capture INTEGER NOT NULL REFERENCES captures(id),
+    etag TEXT,
+    last_modified TEXT,
+    PRIMARY KEY (source, season, format, url)
+);

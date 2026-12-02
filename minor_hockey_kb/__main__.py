@@ -1,11 +1,12 @@
-"""Command-line access to local KB files. No network access is required."""
+"""Manage a local minor hockey KB and sync configured HTTPS feeds."""
 
 import argparse
 import json
 import sqlite3
 from pathlib import Path
 
-from . import KnowledgeBase
+from . import KnowledgeBase, fetch, snapshot
+from .sync import sync_feed
 
 
 def main(argv=None):
@@ -34,7 +35,17 @@ def main(argv=None):
     h2h.add_argument("second")
     h2h.add_argument("--organizations", action="store_true")
     export = commands.add_parser("export", help="write a read-only season board snapshot to stdout")
-    for command in (ingest, lookup, roster, games, h2h, export):
+    sync = commands.add_parser("sync", help="conditionally sync one HTTPS JSON feed")
+    sync.add_argument("--format", required=True, choices=("grayjay", "bluenose", "ccmha"))
+    sync.add_argument("--source", required=True)
+    sync.add_argument("--url", required=True)
+    sync.add_argument("--timeout", type=float, default=fetch.DEFAULT_TIMEOUT)
+    sync.add_argument("--max-bytes", type=int, default=fetch.DEFAULT_MAX_BYTES)
+    sync.add_argument("--snapshot", type=Path)
+    sync.add_argument("--asset-root", type=Path, default=Path("."))
+    validate_logos = commands.add_parser("validate-logos", help="check a season's logo references")
+    validate_logos.add_argument("--asset-root", type=Path, default=Path("."))
+    for command in (ingest, lookup, roster, games, h2h, export, sync, validate_logos):
         command.add_argument("--season", required=True)
 
     logo = commands.add_parser("logo")
@@ -44,8 +55,15 @@ def main(argv=None):
     logo.add_argument("--asset-root", type=Path)
     args = parser.parse_args(argv)
 
+    if args.command == "sync":
+        result = sync_feed(args.db, url=args.url, format=args.format, source=args.source, season=args.season,
+                           timeout=args.timeout, max_bytes=args.max_bytes, output=args.snapshot,
+                           asset_root=args.asset_root)
+        print(json.dumps(result, indent=2))
+        return 2 if result["errors"] else 0
+
     try:
-        with KnowledgeBase(args.db, read_only=args.command == "export") as kb:
+        with KnowledgeBase(args.db, read_only=args.command in ("export", "validate-logos")) as kb:
             if args.command == "catalog":
                 kb.import_catalog(json.loads(args.file.read_bytes()))
                 result = {"loaded": str(args.file)}
@@ -66,12 +84,15 @@ def main(argv=None):
                 )
             elif args.command == "export":
                 result = kb.export(season=args.season)
+            elif args.command == "validate-logos":
+                manifest = kb.export(season=args.season)["logos"]
+                result = {"errors": snapshot.validate_logos(manifest, args.asset_root)}
             else:
                 result = kb.logo(team=args.team, organization=args.organization, asset_root=args.asset_root)
-    except (OSError, ValueError, sqlite3.Error) as err:
+    except (OSError, ValueError, sqlite3.Error, RuntimeError) as err:
         parser.exit(2, f"minor_hockey_kb: {err}\n")
     print(json.dumps(result, indent=2, sort_keys=args.command == "export"))
-    return 2 if args.command == "ingest" and result["errors"] else 0
+    return 2 if args.command in ("ingest", "validate-logos") and result["errors"] else 0
 
 
 if __name__ == "__main__":

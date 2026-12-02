@@ -1,5 +1,10 @@
 """Shared results accounting and the season board snapshot."""
 
+from pathlib import Path
+
+from .fetch import https_url
+from .model import InputError
+
 
 def record():
     return dict(played=0, wins=0, losses=0, ties=0, ot_wins=0, ot_losses=0, so_wins=0, so_losses=0,
@@ -66,3 +71,27 @@ def build_snapshot(db, season, games):
 def add_logo(manifest, key, row):
     if row["logo_path"] or row["logo_url"]:
         manifest[key] = {"asset_path": row["logo_path"], "source_url": row["logo_url"]}
+
+
+def validate_logos(manifest, asset_root):
+    """Return a diagnostic for each broken path or URL without fetching images."""
+    root = Path(asset_root).resolve()
+    errors = []
+    for group, entries in manifest.items():
+        for entity, entry in entries.items():
+            for field, value in entry.items():
+                if value is None:
+                    continue
+                try:
+                    if field == "source_url":
+                        https_url(value)
+                    else:
+                        relative = Path(value)
+                        resolved = (root / relative).resolve()
+                        if relative.is_absolute() or ".." in relative.parts or not resolved.is_relative_to(root):
+                            raise InputError("asset path must stay within the asset root")
+                        if not resolved.is_file():
+                            raise InputError("asset file is missing")
+                except (ValueError, OSError, RuntimeError) as err:
+                    errors.append({"row": f"logos.{group}.{entity}.{field}", "error": str(err)})
+    return errors

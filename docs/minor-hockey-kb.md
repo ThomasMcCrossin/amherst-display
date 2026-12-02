@@ -1,10 +1,10 @@
 # Minor hockey knowledge base
 
-`amherst-display` owns this offline library, its identity catalog format and its
+`amherst-display` owns this library, its identity catalog format and its
 SQLite projection. Existing CCMHA schedule publishing stays in
 `amherst-display/scripts/ccmha.mjs`. The Bluenose fetcher and live Game TV
-director stay in `watch-rams/ops/pi-tv/bluenose/`. The KB consumes saved
-snapshots. The offline scope stops before production storage, collection
+director stay in `watch-rams/ops/pi-tv/bluenose/`. The KB consumes saved or
+configured HTTPS feeds. Its scope stops before production storage, collection
 scheduling, director integration, ScoreSight observations, player stats and
 logo acquisition.
 
@@ -80,6 +80,54 @@ source URL when available, or `null`. The KB neither downloads nor validates
 image quality. Validate image content, record provenance, and maintain the cache
 before wiring assets into a consumer. Keep raw snapshots and the SQLite file
 private. Raw payloads may carry fields beyond scores and team names.
+
+## Sync a configured feed
+
+Load the catalog into a local SQLite database first. Set the endpoint to the
+HTTPS JSON URL for the configured GrayJay, CCMHA or Bluenose feed.
+
+```sh
+python -m minor_hockey_kb --db season.sqlite sync \
+  --format ccmha --source ccmha --season 2026-27 --url "$CCMHA_FEED_URL" \
+  --snapshot board.json --asset-root .
+python -m minor_hockey_kb --db season.sqlite validate-logos --season 2026-27 --asset-root .
+```
+
+`sync` keeps validators by workspace, season, format and URL. It uses
+`If-None-Match` and `If-Modified-Since` when available. An HTTP 304 or a
+200 with the same SHA-256 as the last accepted response writes neither
+SQLite nor the snapshot, even if the response supplies new validators.
+The exact accepted bytes and their digest live in the SQLite capture archive.
+The payload timestamp takes precedence when present. Otherwise the command
+uses the time the response was received. A matching, valid offline capture
+can be reused while retaining its original provenance.
+
+The default socket timeout is 15 seconds and the default response cap is
+8 MiB. Use `--timeout` (seconds) and `--max-bytes` to override them.
+The HTTPS client connects directly to validated public addresses, verifies
+the certificate against the configured host and rejects redirects.
+Use a trusted feed endpoint and keep the SQLite file and raw captures private.
+
+Any fetch, payload, row, or logo validation error preserves the prior
+database and snapshot. Snapshot syncs validate all referenced local logo
+paths against the asset root and check the syntax of external HTTPS URLs.
+`validate-logos` performs the same checks on an existing season. It makes
+no network requests. Check image quality and provenance before publication.
+
+The JSON receipt reports `fetched` for a fully received 200 response,
+`not_modified` for a 304, and `unchanged_sha` for duplicate bytes.
+`games_upserted` counts new observations and `reconciled` counts games
+in the season projection computed for a committed import. Both counts
+are zero for no-ops. Errors include available row or logo references and
+exit with status 2.
+
+With `--snapshot`, the command stages the export beside its destination
+before committing SQLite and replaces the destination atomically afterward.
+If publication fails after the commit or the process is interrupted in
+that interval, the previous snapshot remains available. Verify logos
+and regenerate the snapshot using `export` into a sibling temporary file,
+then rename it over the destination. A later HTTP 304 or matching SHA
+still performs zero writes.
 
 ## Feed formats and reconciliation
 
@@ -171,5 +219,5 @@ publication. The snapshot excludes raw payloads and player data.
 
 ```sh
 flock -n -E 75 -o ~/.local/state/curlys-agent-stack/focused-test.lock \
-  python -m pytest -q tests/test_minor_hockey_kb.py
+  python -m pytest -q tests/test_minor_hockey_kb.py tests/test_minor_hockey_kb_sync.py
 ```
