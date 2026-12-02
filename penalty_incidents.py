@@ -47,6 +47,10 @@ def is_fight(infraction: Any) -> bool:
     return bool(FIGHT_RE.search(str(infraction or "")))
 
 
+def is_administrative_penalty(infraction: Any) -> bool:
+    return bool(ROUTINE_BENCH_RE.search(str(infraction or "")))
+
+
 def is_consequential_penalty(infraction: Any, minutes: Any) -> bool:
     """A major (5+ minutes) or a named major, fight, misconduct or match penalty."""
     return penalty_minutes(minutes) >= MAJOR_MINUTES or bool(CONSEQUENTIAL_RE.search(str(infraction or "")))
@@ -102,7 +106,7 @@ def incident_kind(infractions_minutes: Sequence[tuple]) -> str:
 def review_incident_kind(infractions_minutes: Sequence[tuple], participants: Sequence[Any]) -> str:
     """Classify a review candidate using distinct players and highlight-worthy calls."""
     relevant = [(inf, mins, player) for (inf, mins), player in zip(infractions_minutes, participants, strict=True)
-                if not ROUTINE_BENCH_RE.search(str(inf or ""))]
+                if not is_administrative_penalty(inf)]
     player_count = len({player for _, _, player in relevant if player is not None})
     return _classify([(inf, mins) for inf, mins, _ in relevant], player_count, include_penalty_shots=True)
 

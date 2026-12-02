@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from . import REPO
-from penalty_incidents import penalty_minutes
+from penalty_incidents import is_administrative_penalty, penalty_minutes
 
 from .incidents import CLASS_RANK, ROUGH_CLASSES, penalty_class, tv_proof_target
 
@@ -48,7 +48,9 @@ def cut_clip(video: Path, start: float, end: float, dest: Path) -> None:
 def _primary_event(inc: Dict[str, Any]) -> Dict[str, Any]:
     if inc["kind"] == "goal" or len(inc["events"]) == 1:
         return dict(inc["events"][0])
-    return dict(max(inc["events"], key=lambda e: (CLASS_RANK[penalty_class(e)], penalty_minutes(e.get("minutes")))))
+    return dict(max(inc["events"], key=lambda e: (
+        not is_administrative_penalty(e.get("infraction")), CLASS_RANK[penalty_class(e)], penalty_minutes(e.get("minutes")),
+    )))
 
 
 def game_tv_proof(result: dict, incident: dict) -> dict | None:
