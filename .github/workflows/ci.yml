@@ -33,9 +33,12 @@ jobs:
         run: git ls-files -z -- '*.js' '*.mjs' '*.cjs' | xargs -0 -r -n 1 node --check
       - name: Install Node dependencies
         run: npm ci --ignore-scripts
-      - name: T1 metadata and overnight unit tests
+      - name: T1 metadata and Game TV contract tests
         if: env.TIER == 'T1'
-        run: node --test tests/central_metadata.test.mjs tests/board-candidates.test.mjs tests/board-overnight.test.mjs
+        run: |
+          BOARD_BROWSER="$(command -v google-chrome)" node --test \
+            tests/central_metadata.test.mjs tests/board-candidates.test.mjs tests/board-overnight.test.mjs \
+            tests/game-tv-inference-policy.test.mjs tests/attendance.test.mjs tests/board-freshness.test.mjs
       - name: T2 Node suite
         if: env.TIER == 'T2'
         run: BOARD_BROWSER="$(command -v google-chrome)" node --test tests/*.test.mjs

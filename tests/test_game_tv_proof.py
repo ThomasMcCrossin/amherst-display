@@ -1,8 +1,10 @@
 import copy
 import json
+from hashlib import sha256
 
 import pytest
 
+from clip_review import apply
 from clip_review.apply import game_tv_proof
 from clip_review.incidents import build_incidents
 
@@ -131,3 +133,48 @@ def test_empty_net_candidate_is_chosen_before_review(tmp_path):
     assert (normal["engine_in"], normal["engine_out"], normal["clip_path"]) == (88, 136, "clips/0.mp4")
     assert (quick["engine_in"], quick["engine_out"], quick["clip_path"]) == (108, 136, None)
     assert other == regular
+
+
+@pytest.mark.parametrize(("section", "key", "value", "proven"), [
+    ("verdict", "confidence", 0.90, True),
+    ("verdict", "confidence", 0.899, False),
+    ("a1", "agree", False, False),
+    ("final", "escalated", True, False),
+    ("final", "status", "override", False),
+])
+def test_reviewed_reel_manifest_only_exports_proven_engine_windows(
+    tmp_path, monkeypatch, review, section, key, value, proven
+):
+    review[section][key] = value
+    review["final"].update({"in": 101, "out": 129})
+    video = tmp_path / "recording.mp4"
+    video.write_bytes(b"reviewed source")
+    engine_clip = tmp_path / "engine.mp4"
+    engine_clip.write_bytes(b"old extraction")
+    incident = dict(INCIDENT, period=1, time_elapsed="8:06", video_time=120,
+                    engine_in=100, engine_out=130, rows=[], events=[{"type": "goal"}],
+                    clip_path=engine_clip.name, **{"class": "goal"})
+    out_dir = tmp_path / "review"
+
+    def cut_fixture(source, start, end, destination):
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(source.read_bytes() + f":{start}-{end}".encode())
+
+    monkeypatch.setattr(apply, "cut_clip", cut_fixture)
+    overrides = apply.write_overrides(tmp_path, out_dir, video, [incident], {INCIDENT["id"]: review}, {})
+    apply.apply_overrides(tmp_path, out_dir, video, [incident], overrides)
+    [clip] = json.loads((out_dir / "reel_main.json").read_text())["clips"]
+    if proven:
+        assert clip["tv_proof"] == {
+            "id": "goal_p1_8-06", "kind": "goal", "evidence": "visible_goal",
+            "status": "proven", "confidence": 0.90, "escalated": False,
+        }
+        assert clip["tv_clip_path"] == "review/clips/04_goal_p1_8-06.tv.mp4"
+        tv_clip = tmp_path / clip["tv_clip_path"]
+        assert tv_clip.read_bytes() == b"reviewed source:100-130"
+        assert clip["tv_clip_sha256"] == sha256(b"reviewed source:100-130").hexdigest()
+    else:
+        assert {"tv_proof", "tv_clip_path", "tv_clip_sha256"}.isdisjoint(clip), (
+            f"Remove TV proof fields for {section}.{key}={value!r} via the game_tv_proof gate"
+        )
+        assert list(out_dir.glob("clips/*.tv.mp4")) == []

@@ -187,6 +187,12 @@ test('rejects injected numbers, goalie projections, missing evidence and expired
   const injected = review('save-night-5137');
   injected.decisions.find(row => row.decision === 'kept').detail = 'Grant gets the nod on Friday.';
   assert.throws(() => approve(board, gameId, injected, now, { candidates: pool }), /Unexpected JSON fields/);
+  const projected = pool.map(candidate => candidate.item.id === 'save-night-5137'
+    ? { ...candidate, item: { ...candidate.item, headline: 'Grant starts for Amherst on Friday',
+      detail: 'Drew Grant will start for Amherst.' } }
+    : candidate);
+  assert.throws(() => approve(board, gameId, review('save-night-5137'), now, { candidates: projected }),
+    /forecast phrase near a goalie.*Drew Grant will start for Amherst/);
   const missing = { ...board, source_fetched_at: { ...board.source_fetched_at, player_42: null } };
   const noGeneration = { ideas: [] };
   const rejected = { decisions: factBank(missing, now).map(({ item }) => ({
@@ -284,7 +290,14 @@ test('keeps an atomically verified publication and skips repeat runs with zero a
   const result = await runOvernight(args);
   assert.equal(result.status, 'published');
   assert.deepEqual(result.kept, [combined]);
-  assert.equal(JSON.parse(readFileSync(live)).items[0].id, combined);
+  const feed = JSON.parse(readFileSync(live));
+  assert.equal(feed.source_generated_at, generatedAt,
+    'Publish source_generated_at from the reviewed board snapshot');
+  assert.deepEqual(feed.revision, [5137, 4, 1, '2026-27', 5, 5146, '2026-12-04T19:00:00-04:00'],
+    'Publish the reviewed final, season and next-game revision as one tuple');
+  assert.deepEqual(feed.items.map(({ id, valid_until }) => [id, valid_until]),
+    [[combined, '2026-12-04T23:00:00.000Z']],
+    'Serialize every approved card with its valid_until deadline, capped at the next puck drop');
   assert.equal(JSON.parse(readFileSync(path.join(state, String(gameId), 'published.json'))).game_id, gameId);
   settleEarlierFinals(state, gameId);
   assert.deepEqual(await runOvernight({ ...args, forceGame: gameId }), { status: 'already-published', game_id: gameId });
