@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +8,8 @@ import { official } from '../bakeoff/attendance/data.mjs';
 import { frameHtml, renderFrame } from '../bakeoff/attendance/frame.mjs';
 import { fixture } from '../bakeoff/attendance/preview.mjs';
 import { update } from '../bakeoff/attendance/update.mjs';
-import { assertAllowedVisionModel, ATTENDANCE_REVIEW_POLICY, reviewArgs, verifyReview } from '../bakeoff/attendance/review.mjs';
+import { assertAllowedVisionModel, ATTENDANCE_REVIEW_POLICY, parseVerdictJson, reviewArgs, verifyReview } from '../bakeoff/attendance/review.mjs';
+import { pngHashes, registerVisionWire } from '../bakeoff/attendance/vision-wire.mjs';
 import { reconcileAttendance, runAttendance } from '../bakeoff/overnight/run.mjs';
 
 const row = (id, attendance, extra = {}) => ({ game_id: id, season_id: '46', home_team: '1', visiting_team: '8', final: '1',
@@ -34,8 +36,15 @@ test('review cannot accept a substituted image, model, tier, effort, disallowed 
   const games = [{homeGoals:4, awayGoals:1, outcome:'W', attendance:600}, {homeGoals:1, awayGoals:2, outcome:'L', attendance:500}, {homeGoals:3, awayGoals:2, outcome:'W', attendance:null}];
   const raw = JSON.stringify({ verdict: 'PASS', markers:['green W','red L',null], observations: ['The gold line starts at game three.', 'Oct 17 is the highlighted highest bar.'], defects: [] });
   const req = { event: 'request', provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'default', tool_count: 0, images: ['exact'] };
-  const res = { event: 'completed', model: req.model, service_tier: 'default', id: 'response' };
+  const res = { event: 'completed', provider: 'xai', model: req.model, service_tier: 'default', id: 'response' };
   assert.equal(verifyReview(raw, [req,res], 'exact', games).verdict, 'PASS');
+  assert.deepEqual(parseVerdictJson('```json\n' + raw + '\n```'), JSON.parse(raw));
+  // Auto-retried valid requests normalize to the 2-element [req, res] wire expected by preview.mjs.
+  const retried = verifyReview(raw, [req, req, res], 'exact', games);
+  assert.equal(retried.wire.length, 2);
+  assert.equal(retried.wire_attempts, 2);
+  // A disallowed provider on an earlier retried attempt still fails closed.
+  assert.throws(() => verifyReview(raw, [{ ...req, provider: 'opencode-go' }, req, res], 'exact', games), /Unverified model\/effort\/tier/);
   const args = reviewArgs('/tmp/run', 'check frame', '/tmp/vision-wire.mjs');
   assert.equal(args[args.indexOf('--provider') + 1], ATTENDANCE_REVIEW_POLICY.provider);
   assert.equal(args[args.indexOf('--model') + 1], ATTENDANCE_REVIEW_POLICY.model);
@@ -47,8 +56,12 @@ test('review cannot accept a substituted image, model, tier, effort, disallowed 
     assert.throws(() => verifyReview(JSON.stringify({...JSON.parse(raw),markers}),[req,res],'exact',games), /Observed markers/);
   }
   assert.throws(() => verifyReview(raw,[req,res],'exact',[{...games[0],outcome:'L'},...games.slice(1)]), /Dataset outcome/);
-  for (const delta of [{ effort:'low' }, { service_tier:'ultrafast' }, { tool_count: 1 }, { provider: 'openai-codex' }, { images:[] }, {images:['other']}]) assert.throws(() => verifyReview(raw,[{...req,...delta},res],'exact', games));
-  for (const delta of [{model:'other'}, {service_tier:null}, {service_tier:'ultrafast'}]) assert.throws(() => verifyReview(raw,[req,{...res,...delta}],'exact', games));
+  for (const delta of [{ effort:'low' }, { service_tier:'ultrafast' }, { tool_count: 1 }, { tool_count: undefined }, { provider: null }, { provider: 'openai-codex' }, { provider: 'opencode-go' }, { images:[] }, {images:['other']}]) {
+    assert.throws(() => verifyReview(raw,[{...req,...delta},res],'exact', games));
+  }
+  for (const delta of [{model:'other'}, {provider: null}, {provider: 'opencode-go'}, {service_tier:null}, {service_tier:'ultrafast'}]) {
+    assert.throws(() => verifyReview(raw,[req,{...res,...delta}],'exact', games));
+  }
   for (const bad of [
     { provider: 'openai-codex', model: 'gpt-6.2-astra', effort: 'xhigh', service_tier: 'default' },
     { provider: 'ollama-cloud', model: 'kimi-k3', effort: 'high', service_tier: 'default' },
@@ -60,6 +73,30 @@ test('review cannot accept a substituted image, model, tier, effort, disallowed 
     assert.throws(() => assertAllowedVisionModel(bad), /Disallowed|standard\/default/);
   }
   assert.throws(() => verifyReview(raw.replace('"defects":[]','"defects":["clipped date"]'),[req,res],'exact', games), /Incomplete visual verdict/);
+});
+
+test('vision-wire hashes PNG bytes across input_image and image_url and records runtime provider', () => {
+  const bytes = Buffer.from('fake-png-bytes');
+  const expected = createHash('sha256').update(bytes).digest('hex');
+  const dataUrl = `data:image/png;base64,${bytes.toString('base64')}`;
+  assert.deepEqual(pngHashes({ input: [{ content: [{ type: 'input_image', image_url: dataUrl }] }] }), [expected]);
+  assert.deepEqual(pngHashes({ messages: [{ content: [{ type: 'image_url', image_url: { url: dataUrl } }] }] }), [expected]);
+  const handlers = new Map();
+  const rows = [];
+  registerVisionWire({ on: (name, fn) => handlers.set(name, fn) }, { log: row => rows.push(row) });
+  const mutated = handlers.get('before_provider_request')({
+    payload: { model: 'grok-4.7', reasoning: { effort: 'high' }, input: [{ content: [{ type: 'input_image', image_url: dataUrl }] }] },
+  }, { model: { provider: 'xai' } });
+  assert.equal(mutated.service_tier, 'default');
+  handlers.get('provider_stream_event')({ provider: 'xai', data: null }, { model: { provider: 'xai' } });
+  handlers.get('provider_stream_event')({
+    provider: 'xai',
+    data: { type: 'response.completed', response: { id: 'resp-9', model: 'grok-4.7', service_tier: 'default', usage: { input_tokens: 100, output_tokens: 50, output_tokens_details: { reasoning_tokens: 40 } } } },
+  }, { model: { provider: 'xai' } });
+  assert.deepEqual(rows, [
+    { event: 'request', provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'default', tool_count: 0, images: [expected] },
+    { event: 'completed', provider: 'xai', id: 'resp-9', model: 'grok-4.7', service_tier: 'default', input_tokens: 100, output_tokens: 50, reasoning_tokens: 40 },
+  ]);
 });
 
 async function sandbox(t) { const dir = await fs.mkdtemp(path.join(os.tmpdir(),'attendance-test-')); t.after(() => fs.rm(dir,{recursive:true,force:true})); return dir; }

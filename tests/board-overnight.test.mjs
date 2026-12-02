@@ -3,8 +3,11 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, 
 import { homedir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { assertAllowedModel, piArgs, STAGE_MODELS, STANDARD_AGENT_TIMEOUT_MS, verifyInference } from '../bakeoff/overnight/agent.mjs';
-import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure } from '../bakeoff/overnight/cards.mjs';
+import {
+  assertAllowedModel, parseStageJson, piArgs, readResult, STAGE_MODELS, STANDARD_AGENT_TIMEOUT_MS, turnCompleted, verifyInference,
+} from '../bakeoff/overnight/agent.mjs';
+import { registerWire } from '../bakeoff/overnight/wire.mjs';
+import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure, InvalidAgentPayload } from '../bakeoff/overnight/cards.mjs';
 import { runOvernight, selectGame } from '../bakeoff/overnight/run.mjs';
 
 const generatedAt = '2026-12-01T05:20:00.000Z';
@@ -46,22 +49,26 @@ test('selects only the latest recent final during the Halifax overnight window',
 });
 
 test('requires approved non-OpenAI models, high effort, zero tools and standard tier on the inference wire', () => {
-  const genReq = { model: 'deepseek-v4.1-flash:1017', effort: 'high', wire_service_tier: null, tool_count: 0 };
-  const genRes = { id: 'chatcmpl-1', model: 'deepseek-v4.1-flash:1017', service_tier: null };
+  const genReq = { provider: 'ollama-cloud', model: 'deepseek-v4.1-flash:1017', effort: 'high', wire_service_tier: null, tool_count: 0 };
+  const genRes = { provider: 'ollama-cloud', id: 'chatcmpl-1', model: 'deepseek-v4.1-flash:1017', service_tier: null, finish_reason: 'stop' };
   const genMsg = { provider: 'ollama-cloud', model: 'deepseek-v4.1-flash:1017', stopReason: 'stop', content: [{ type: 'thinking', thinking: 'ok' }, { type: 'text', text: '{"ideas":[]}' }] };
   assert.doesNotThrow(() => verifyInference('generation', genReq, genRes, genMsg));
 
-  const revReq = { model: 'grok-4.7', effort: 'high', wire_service_tier: 'default', tool_count: 0 };
-  const revRes = { id: 'resp-1', model: 'grok-4.7', service_tier: 'default' };
+  const revReq = { provider: 'xai', model: 'grok-4.7', effort: 'high', wire_service_tier: 'default', tool_count: 0 };
+  const revRes = { provider: 'xai', id: 'resp-1', model: 'grok-4.7', service_tier: 'default' };
   const revMsg = { provider: 'xai', model: 'grok-4.7', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] };
   assert.doesNotThrow(() => verifyInference('review', revReq, revRes, revMsg));
 
+  assert.throws(() => verifyInference('generation', { ...genReq, provider: null }, genRes, genMsg), /Missing inference provider/);
+  assert.throws(() => verifyInference('review', revReq, { ...revRes, provider: 'opencode-go' }, revMsg), /Provider completion does not match/);
+  assert.throws(() => verifyInference('generation', { ...genReq, tool_count: undefined }, genRes, genMsg), /zero exposed tools/);
+  assert.throws(() => verifyInference('generation', genReq, { ...genRes, finish_reason: 'length' }, genMsg), /incomplete finish reason/);
   assert.throws(() => verifyInference('generation', { ...genReq, wire_service_tier: 'ultrafast' }, genRes, genMsg), /standard\/default inference tier/);
   assert.throws(() => verifyInference('review', revReq, { ...revRes, service_tier: 'ultrafast' }, revMsg), /nonstandard tier/);
   assert.throws(() => verifyInference('review', revReq, { ...revRes, service_tier: null }, revMsg), /provider-reported default/);
   assert.throws(() => verifyInference('generation', { ...genReq, model: 'wrong-model' }, genRes, genMsg), /Wrong model/);
   assert.throws(() => verifyInference('review', { ...revReq, effort: 'low' }, revRes, revMsg), /Disallowed reasoning effort/);
-  assert.throws(() => verifyInference('review', { ...revReq, tool_count: 1 }, revRes, revMsg), /must not expose tools/);
+  assert.throws(() => verifyInference('review', { ...revReq, tool_count: 1 }, revRes, revMsg), /zero exposed tools/);
   assert.throws(() => verifyInference('review', revReq, revRes, { ...revMsg, content: [{ type: 'toolCall', name: 'bash' }] }), /tool call/);
 
   for (const bad of [
@@ -77,6 +84,47 @@ test('requires approved non-OpenAI models, high effort, zero tools and standard 
   ]) {
     assert.throws(() => assertAllowedModel(bad), /Disallowed|standard\/default/);
   }
+});
+
+test('wire extension captures runtime provider and ignores aborted attempts across Pi auto-retries', () => {
+  const handlers = new Map();
+  const rows = [];
+  registerWire({ on: (name, fn) => handlers.set(name, fn) }, { log: row => rows.push(row), requestDefaultTier: false });
+  // Attempt 1 aborts mid-stream without finish_reason === 'stop'.
+  handlers.get('before_provider_request')({ payload: { model: 'deepseek-v4.1-flash:1017', reasoning_effort: 'high' } }, { model: { provider: 'ollama-cloud' } });
+  handlers.get('provider_stream_event')({ provider: 'ollama-cloud', data: { id: 'chatcmpl-abort', model: 'deepseek-v4.1-flash:1017', choices: [{ delta: { content: '{' }, finish_reason: null }] } }, { model: { provider: 'ollama-cloud' } });
+  handlers.get('agent_end')({});
+  assert.equal(rows.filter(r => r.event === 'completed').length, 0);
+  // Attempt 2 succeeds cleanly and logs the single completed row.
+  handlers.get('before_provider_request')({ payload: { model: 'deepseek-v4.1-flash:1017', reasoning_effort: 'high' } }, { model: { provider: 'ollama-cloud' } });
+  handlers.get('provider_stream_event')({ provider: 'ollama-cloud', data: { id: 'chatcmpl-ok', model: 'deepseek-v4.1-flash:1017', choices: [{ finish_reason: 'stop' }], usage: { total_tokens: 42 } } }, { model: { provider: 'ollama-cloud' } });
+  handlers.get('agent_end')({});
+  assert.equal(rows.filter(r => r.event === 'request').length, 2);
+  assert.equal(rows.filter(r => r.event === 'completed').length, 1);
+  assert.deepEqual(rows.at(-1), { event: 'completed', provider: 'ollama-cloud', id: 'chatcmpl-ok', model: 'deepseek-v4.1-flash:1017', service_tier: null, finish_reason: 'stop', usage: { total_tokens: 42 } });
+});
+
+test('parses fenced stage JSON, rejects invalid JSON as InvalidAgentPayload, and reads Pi auto-retried attempts cleanly', t => {
+  assert.deepEqual(parseStageJson('```json\n{"ideas":[]}\n```'), { ideas: [] });
+  assert.throws(() => parseStageJson('not json'), InvalidAgentPayload);
+
+  const dir = mkdtempSync(path.join(homedir(), '.local/state/watch-rams/agent-read-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  assert.equal(turnCompleted(dir), false);
+  const req = { event: 'request', provider: 'xai', model: 'grok-4.7', effort: 'high', configured_tier: 'default', wire_service_tier: 'default', tool_count: 0 };
+  const res = { event: 'completed', provider: 'xai', id: 'resp-2', model: 'grok-4.7', service_tier: 'default' };
+  writeFileSync(path.join(dir, 'wire.jsonl'), [req, req, res].map(r => JSON.stringify(r)).join('\n') + '\n');
+  writeFileSync(path.join(dir, 'events.jsonl'), [
+    { type: 'message_end', message: { role: 'assistant', provider: 'xai', model: 'grok-4.7', stopReason: 'error', content: [] } },
+    { type: 'message_end', message: { role: 'assistant', provider: 'xai', model: 'grok-4.7', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] } },
+  ].map(r => JSON.stringify(r)).join('\n') + '\n');
+  assert.equal(turnCompleted(dir), true);
+  const parsed = readResult(dir, 'review');
+  assert.deepEqual(parsed.result, { decisions: [] });
+  assert.equal(parsed.receipt.wire_attempts, 2);
+  // A disallowed provider on an earlier retried request still fails closed.
+  writeFileSync(path.join(dir, 'wire.jsonl'), [{ ...req, provider: 'opencode-go' }, req, res].map(r => JSON.stringify(r)).join('\n') + '\n');
+  assert.throws(() => readResult(dir, 'review'), /Wrong provider on inference wire/);
 });
 
 test('uses distinct non-OpenAI Pi routes with a ten-minute budget and zero tools or OpenAI flags', () => {

@@ -64,23 +64,6 @@ export function assertAllowedModel({ provider, model, effort, service_tier } = {
     `Only the standard/default inference tier is allowed (got ${service_tier})`);
 }
 
-const record = properties => ({ type: 'object', properties, additionalProperties: false, required: Object.keys(properties) });
-const string = { type: 'string' };
-const array = items => ({ type: 'array', items });
-
-function outputSchema(stage, input) {
-  if (stage === 'generation') {
-    const enumIds = input.facts.filter(fact => fact.subject && fact.item.kind === 'player' &&
-      fact.decision === 'kept').map(fact => fact.item.id);
-    const id = { type: 'string', enum: enumIds.length ? enumIds : ['no-eligible-player-fact'] };
-    return record({ ideas: array(record({ lead: id, context: id })) });
-  }
-  const id = { type: 'string', enum: input.candidates.map(candidate => candidate.item.id) };
-  return record({ decisions: array(record({
-    id, score: { type: 'integer' }, decision: { enum: ['kept', 'rejected'], type: 'string' }, reason: string,
-  })) });
-}
-
 const systemPrompts = {
   generation: 'You are the Game TV post-game storyline generator. Do not call tools. Return only raw JSON matching the requested schema, with no markdown code fences or extra text.',
   review: 'You are the independent MHL Game TV content reviewer. Do not call tools. Return only raw JSON matching the requested schema, with no markdown code fences or extra text.',
@@ -122,27 +105,33 @@ export function stageModel(stage) {
   return spec;
 }
 
-export function verifyInference(stage, request, response, assistant = null) {
+function verifyRequest(stage, request) {
   const spec = stageModel(stage);
+  const wireTier = request.wire_service_tier ?? request.service_tier ?? null;
   assertAllowedModel({
-    provider: assistant?.provider ?? request.provider ?? spec.provider,
+    provider: request.provider,
     model: request.model,
     effort: request.effort,
-    service_tier: request.wire_service_tier ?? request.service_tier ?? null,
+    service_tier: wireTier,
   });
-  if (request.provider != null) {
-    assert.equal(request.provider, spec.provider, 'Wrong provider on inference wire');
-  }
+  assert.equal(request.provider, spec.provider, 'Wrong provider on inference wire');
   assert.equal(request.model, spec.model, 'Wrong model on inference wire');
   assert.equal(request.effort, spec.effort, 'Wrong reasoning effort on inference wire');
-  assert.equal(request.tool_count ?? 0, 0, 'Overnight inference must not expose tools');
-  const wireTier = request.wire_service_tier ?? request.service_tier ?? null;
+  assert.strictEqual(request.tool_count, 0, 'Overnight inference must explicitly report zero exposed tools');
   assert.ok(wireTier == null || wireTier === 'default', 'Only the standard/default inference tier is allowed');
   if (spec.requestDefaultTier) {
     assert.equal(wireTier, 'default', 'Expected explicit default service tier on request wire');
   }
+}
+
+export function verifyInference(stage, request, response, assistant = null) {
+  const spec = stageModel(stage);
+  verifyRequest(stage, request);
   assert.ok(response.id, 'Missing provider completion ID on inference wire');
+  assert.equal(response.provider, spec.provider, 'Provider completion does not match stage policy');
   assert.equal(response.model, spec.model, 'Provider reported wrong model on completion wire');
+  assert.ok(response.finish_reason == null || response.finish_reason === 'stop',
+    `Provider reported incomplete finish reason: ${response.finish_reason}`);
   assert.ok(response.service_tier == null || response.service_tier === 'default', 'Provider reported a nonstandard tier');
   if (spec.requireProviderDefaultTier) {
     assert.equal(response.service_tier, 'default', 'Expected provider-reported default service tier');
@@ -167,7 +156,7 @@ export function piArgs(stage, wireExtension = fileURLToPath(new URL('./wire.mjs'
   ];
 }
 
-function parseStageJson(text) {
+export function parseStageJson(text) {
   const trimmed = text.trim();
   const fenced = /^```(?:json)?\s*\n([\s\S]*?)\n```$/i.exec(trimmed);
   const candidate = fenced ? fenced[1].trim() : trimmed;
@@ -178,7 +167,7 @@ function parseStageJson(text) {
   }
 }
 
-function turnCompleted(dir) {
+export function turnCompleted(dir) {
   const eventsPath = path.join(dir, 'events.jsonl');
   const wirePath = path.join(dir, 'wire.jsonl');
   if (!existsSync(eventsPath) || !existsSync(wirePath)) return false;
@@ -194,21 +183,31 @@ function turnCompleted(dir) {
   });
 }
 
-function readResult(dir, stage) {
+export function readResult(dir, stage) {
   const spec = stageModel(stage);
   const events = jsonLines(path.join(dir, 'events.jsonl'));
   assert.ok(!events.some(row => row.type === 'tool_execution_start' || row.type === 'tool_execution_end'),
     'Expected zero tool executions');
   const assistantEnds = events.filter(row => row.type === 'message_end' && row.message?.role === 'assistant');
-  assert.equal(assistantEnds.length, 1, 'Expected one completed assistant message');
-  const assistant = assistantEnds[0].message;
+  assert.ok(assistantEnds.length >= 1, 'Expected at least one assistant message');
+  // Pi auto-retries transient 429/5xx errors in-process: any earlier assistant messages must be
+  // failed attempts without tool calls, and the final message must be the single clean stop.
+  for (const prior of assistantEnds.slice(0, -1)) {
+    const msg = prior.message;
+    assert.ok(msg.stopReason === 'error' || msg.stopReason === 'aborted',
+      `Unexpected completed earlier assistant turn (${msg.stopReason ?? 'missing'})`);
+    assert.ok(!Array.isArray(msg.content) || msg.content.every(part => ['text', 'thinking'].includes(part.type)),
+      'Earlier assistant attempt emitted a tool call or unsupported content block');
+  }
+  const assistant = assistantEnds.at(-1).message;
 
   const wire = jsonLines(path.join(dir, 'wire.jsonl'));
   const requests = wire.filter(row => row.event === 'request');
   const completions = wire.filter(row => row.event === 'completed');
-  assert.equal(requests.length, 1, 'Expected one inference request on wire');
+  assert.ok(requests.length >= 1, 'Expected at least one inference request on wire');
   assert.equal(completions.length, 1, 'Expected one provider completion on wire');
-  const [request] = requests;
+  for (const req of requests) verifyRequest(stage, req);
+  const request = requests.at(-1);
   const [response] = completions;
 
   verifyInference(stage, request, response, assistant);
@@ -223,6 +222,7 @@ function readResult(dir, stage) {
     wire_service_tier: request.wire_service_tier ?? null,
     provider_reported_tier: response.service_tier ?? null,
     response_id: response.id,
+    wire_attempts: requests.length,
     wire: 'wire.jsonl',
     events: 'events.jsonl',
     usage: assistant.usage ?? response.usage ?? null,
@@ -261,17 +261,14 @@ export function runAgent(run, stage, input) {
       continue;
     }
     const cwd = path.join(dir, 'workspace');
-    const schema = path.join(dir, 'schema.json');
     const wire = path.join(dir, 'wire.jsonl');
     writeFileSync(path.join(dir, 'prompt.txt'), prompt);
-    writeFileSync(schema, JSON.stringify(outputSchema(stage, input)));
     mkdirSync(cwd);
     const stdout = openSync(path.join(dir, 'events.jsonl'), 'wx');
     const stderr = openSync(path.join(dir, 'stderr.log'), 'wx');
     const env = {
       ...process.env,
       OVERNIGHT_WIRE: wire,
-      OVERNIGHT_PROVIDER: spec.provider,
       OVERNIGHT_REQUEST_DEFAULT_TIER: spec.requestDefaultTier ? '1' : '0',
       CURLYS_WORK: 'ThomasMcCrossin/watch-rams#110',
     };

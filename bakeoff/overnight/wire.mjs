@@ -1,21 +1,24 @@
 // Local to one no-tools overnight Pi call. Never record prompts, tokens, credentials or headers.
 import { appendFileSync } from 'node:fs';
 
-const logPath = process.env.OVERNIGHT_WIRE;
-const log = row => appendFileSync(logPath, JSON.stringify(row) + '\n', { mode: 0o600 });
-const requestDefaultTier = process.env.OVERNIGHT_REQUEST_DEFAULT_TIER === '1';
+const defaultLog = row => appendFileSync(process.env.OVERNIGHT_WIRE, JSON.stringify(row) + '\n', { mode: 0o600 });
 
-export default function wire(pi) {
-  let completedLogged = false;
+export function registerWire(pi, {
+  log = defaultLog,
+  requestDefaultTier = process.env.OVERNIGHT_REQUEST_DEFAULT_TIER === '1',
+} = {}) {
+  let attemptCompleted = false;
   let chatCompletion = null;
 
-  pi.on('before_provider_request', ({ payload }) => {
+  pi.on('before_provider_request', ({ payload }, ctx) => {
+    attemptCompleted = false;
+    chatCompletion = null;
     const next = requestDefaultTier ? { ...payload, service_tier: 'default' } : payload;
     const effort = next.reasoning?.effort ?? next.reasoning_effort ?? null;
     const toolCount = Array.isArray(next.tools) ? next.tools.length : 0;
     log({
       event: 'request',
-      provider: process.env.OVERNIGHT_PROVIDER ?? null,
+      provider: ctx?.model?.provider ?? null,
       model: next.model ?? null,
       effort,
       configured_tier: 'default',
@@ -25,13 +28,16 @@ export default function wire(pi) {
     return next;
   });
 
-  pi.on('provider_stream_event', ({ data }) => {
+  pi.on('provider_stream_event', (event, ctx) => {
+    const data = event?.data;
     if (!data || typeof data !== 'object') return;
+    const provider = event.provider ?? ctx?.model?.provider ?? null;
     if (data.type === 'response.completed' && data.response) {
       const r = data.response;
-      completedLogged = true;
+      attemptCompleted = true;
       log({
         event: 'completed',
+        provider,
         id: r.id ?? null,
         model: r.model ?? null,
         service_tier: r.service_tier ?? null,
@@ -40,7 +46,8 @@ export default function wire(pi) {
       return;
     }
     if (Array.isArray(data.choices) || data.object === 'chat.completion.chunk') {
-      chatCompletion ??= { id: null, model: null, service_tier: null, finish_reason: null, usage: null };
+      chatCompletion ??= { provider, id: null, model: null, service_tier: null, finish_reason: null, usage: null };
+      if (provider) chatCompletion.provider = provider;
       if (data.id) chatCompletion.id = data.id;
       if (data.model) chatCompletion.model = data.model;
       if (data.service_tier != null) chatCompletion.service_tier = data.service_tier;
@@ -51,10 +58,11 @@ export default function wire(pi) {
   });
 
   pi.on('agent_end', () => {
-    if (!completedLogged && chatCompletion) {
-      completedLogged = true;
+    if (!attemptCompleted && chatCompletion?.finish_reason === 'stop') {
+      attemptCompleted = true;
       log({
         event: 'completed',
+        provider: chatCompletion.provider,
         id: chatCompletion.id,
         model: chatCompletion.model,
         service_tier: chatCompletion.service_tier,
@@ -62,5 +70,10 @@ export default function wire(pi) {
         usage: chatCompletion.usage,
       });
     }
+    chatCompletion = null;
   });
+}
+
+export default function wire(pi) {
+  registerWire(pi);
 }
