@@ -31,7 +31,8 @@ SCRUM_CLOCK_TOLERANCE_S = 5
 SCRUM_MIN_PENALTIES = 2
 
 CONSEQUENTIAL_RE = re.compile(r"fight|major|misconduct|match penalty|gross", re.I)
-REVIEW_SPECIAL_RE = re.compile(r"penalty[\s-]+shot|match[\s-]+penalty", re.I)
+PENALTY_SHOT_RE = re.compile(r"penalty[\s-]+shot", re.I)
+REVIEW_SPECIAL_RE = re.compile(rf"{PENALTY_SHOT_RE.pattern}|match[\s-]+penalty", re.I)
 ROUTINE_BENCH_RE = re.compile(
     r"delay(?:ing)?(?:[\s-]+of)?(?:[\s-]+the)?[\s-]+game|too[\s-]+many[\s-]+(?:men|players)|bench[\s-]+minor",
     re.I,
@@ -48,7 +49,9 @@ def is_fight(infraction: Any) -> bool:
 
 
 def is_administrative_penalty(infraction: Any) -> bool:
-    return bool(ROUTINE_BENCH_RE.search(str(infraction or "")))
+    label = str(infraction or "")
+    # A game-sheet row may name the administrative infraction that earned a live penalty shot.
+    return bool(ROUTINE_BENCH_RE.search(label) and not PENALTY_SHOT_RE.search(label))
 
 
 def is_consequential_penalty(infraction: Any, minutes: Any) -> bool:

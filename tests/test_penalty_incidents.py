@@ -176,7 +176,7 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
         (1, "2:00", "H", {"number": "017"}, "Roughing", 2, 170),
         (1, "3:00", "H", "Al", "Roughing", 2, 300),
         (1, "3:04", "A", "Bo", "Roughing", 2, 304),
-        (1, "4:00", "A", "Bo", "Penalty Shot", 0, 500),
+        (1, "4:00", "A", "Bo", "Delay of Game – Penalty Shot", 0, 500),
         (1, "5:00", "H", "Al", "Boarding", 5, 600),
         (1, "6:00", "A", "Bo", "Match-Penalty", 0, 700),
         (1, "7:00", "H", "Al", "Misconduct", 10, 800),
