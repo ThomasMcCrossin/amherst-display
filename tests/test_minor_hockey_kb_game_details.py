@@ -62,6 +62,22 @@ def test_upgrade_preserves_real_v1_data_and_keeps_legacy_export_read_only(tmp_pa
         assert (leader["name"], leader["games"], leader["points"]) == ("Alex Example", 1, 1)
 
 
+def test_detail_write_migrates_legacy_schema_only_with_a_valid_capture(tmp_path):
+    path = tmp_path / "deferred.sqlite"
+    with sqlite3.connect(path) as db:
+        db.executescript((FIXTURES / "schema_v1.sql").read_text())
+    with KnowledgeBase(path, initialize=False) as kb:
+        game = seeded(kb)
+        before = path.read_bytes()
+        with pytest.raises(InputError, match="points must equal"):
+            box(kb, game, player(goals=1, points=7))
+        assert path.read_bytes() == before
+        assert kb.db.execute("PRAGMA user_version").fetchone()[0] == 0
+        assert box(kb, game, player(goals=1))["rows"] == 1
+        assert kb.db.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert kb.player_totals(1, source=LEAGUE)["goals"] == 1
+
+
 def test_failed_migration_and_unknown_future_version_leave_database_untouched(tmp_path):
     path = tmp_path / "failed.sqlite"
     with sqlite3.connect(path) as db:

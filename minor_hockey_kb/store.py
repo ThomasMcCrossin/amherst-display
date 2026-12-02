@@ -162,7 +162,7 @@ class KnowledgeBase:
         captured_at = timestamp(payload.get("captured_at") if captured_at is None else captured_at)
         if source_url is not None:
             source_url = required_text(source_url, "source URL")
-        with self._write():
+        with self._write(initialize=True):
             game = next((game for game in self.games(season=season) if game["id"] == game_id), None)
             if game is None or game["status"] == "conflict":
                 raise InputError(f"unknown or disputed game {game_id!r} in season {season!r}")

@@ -86,8 +86,9 @@ def main(argv=None):
         return 2 if result["errors"] else 0
 
     read_only = args.command in ("export", "validate-logos", "scoring-leaders", "player-totals", "player-streaks")
+    detail_import = args.command in ("ingest-boxscore", "ingest-scoresight")
     try:
-        with KnowledgeBase(args.db, read_only=read_only) as kb:
+        with KnowledgeBase(args.db, read_only=read_only, initialize=not detail_import) as kb:
             if args.command == "catalog":
                 kb.import_catalog(json.loads(args.file.read_bytes()))
                 result = {"loaded": str(args.file)}
@@ -96,7 +97,7 @@ def main(argv=None):
                     args.file.read_bytes(), format=args.format, source=args.source, season=args.season,
                     captured_at=args.captured_at, source_url=args.source_url,
                 )
-            elif args.command in ("ingest-boxscore", "ingest-scoresight"):
+            elif detail_import:
                 options = dict(source=args.source, season=args.season, game=args.game,
                                captured_at=args.captured_at, source_url=args.source_url)
                 raw = args.file.read_bytes()

@@ -87,7 +87,8 @@ The first writable open upgrades unversioned and v1 databases in place to
 `PRAGMA user_version = 2`. The migration adds the player and ScoreSight
 tables in a transaction and preserves the existing captures and schedule
 tables. Reopening a v2 database skips the migration. Writable commands such
-as `catalog` or `ingest-boxscore` trigger the upgrade. Read-only export can
+as `catalog` trigger the upgrade. A detail import into a legacy file
+commits the upgrade with the validated capture. Read-only export can
 still use a v1 file, with empty optional detail fields when requested.
 `schema_version` in snapshot JSON describes the consumer contract and stays
 at 1.
