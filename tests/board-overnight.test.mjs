@@ -108,7 +108,9 @@ test('parses fenced stage JSON, rejects invalid JSON as InvalidAgentPayload, and
   assert.deepEqual(parseStageJson('```json\n{"ideas":[]}\n```'), { ideas: [] });
   assert.throws(() => parseStageJson('not json'), InvalidAgentPayload);
 
-  const dir = mkdtempSync(path.join(homedir(), '.local/state/watch-rams/agent-read-test-'));
+  const parent = path.join(homedir(), '.local/state/watch-rams');
+  mkdirSync(parent, { recursive: true });
+  const dir = mkdtempSync(path.join(parent, 'agent-read-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.equal(turnCompleted(dir), false);
   const req = { event: 'request', provider: 'xai', model: 'grok-4.7', effort: 'high', configured_tier: 'default', wire_service_tier: 'default', tool_count: 0 };
