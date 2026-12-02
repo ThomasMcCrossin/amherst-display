@@ -4,6 +4,10 @@ import io
 import json
 import socket
 import sqlite3
+import subprocess
+import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -26,9 +30,16 @@ class Wire:
         self.requests = []
         self.responses = []
 
-    def connect(self, host, port, timeout):
-        self.endpoint = host, port, timeout
+    def open(self, host, port, deadline):
+        self.endpoint = host, port, deadline - time.monotonic()
+        self.sock = self
         return self
+
+    def connect(self):
+        pass
+
+    def shutdown(self, how):
+        pass
 
     def reply(self, status, body=b"", **headers):
         if "Transfer-Encoding" not in headers:
@@ -54,7 +65,7 @@ class Wire:
 @pytest.fixture
 def wire(monkeypatch):
     transport = Wire()
-    monkeypatch.setattr(fetch, "_connection", transport.connect)
+    monkeypatch.setattr(fetch, "_connection", transport.open)
     return transport
 
 
@@ -86,7 +97,8 @@ def test_changed_feed_archives_exact_bytes_and_exports_results(kb_files, capsys,
     assert sync(kb_files, capsys, extra=("--timeout", "3")) == (
         0, dict(NO_CHANGES, fetched=True, games_upserted=1, reconciled=1, capture=1, snapshot_written=True),
     )
-    assert wire.endpoint == ("league.example", 443, 3)
+    assert wire.endpoint[:2] == ("league.example", 443)
+    assert 0 < wire.endpoint[2] <= 3
     assert wire.requests[0][:2] == ("GET", "/api/games?division=all")
     assert not wire.requests[0][2].keys() & CONDITIONS.keys()
     db, board = kb_files
@@ -143,6 +155,8 @@ def test_304_and_identical_digest_are_zero_write(kb_files, capsys, wire):
     (302, b"", {"Location": "https://127.0.0.1/"}, (), "HTTP 302"),
     (200, b"{", {"ETag": '"broken"'}, (), "Expecting property name"),
     (200, b'{"status":"success","data":{}}', {}, (), "GrayJay data must be an array"),
+    (200, b'{"status":"success","data":[],"value":NaN}', {}, (), "NaN is not valid JSON"),
+    (200, b'{"status":"success","data":[],"fetched_at":0}', {}, (), "timestamp must be ISO 8601"),
     (200, b"abcd", {}, ("--max-bytes", "3"), "response size limit"),
     (200, b"4\r\nabcd\r\n0\r\n\r\n", {"Transfer-Encoding": "chunked"}, ("--max-bytes", "3"), "response size limit"),
     (200, b"abc", {"Content-Length": "4"}, (), "did not match Content-Length"),
@@ -210,7 +224,7 @@ def test_mixed_dns_results_and_unsolicited_304_are_rejected(kb_files, capsys, mo
 
     transport = Wire()
     transport.reply(304)
-    monkeypatch.setattr(fetch, "_connection", transport.connect)
+    monkeypatch.setattr(fetch, "_connection", transport.open)
     code, receipt = sync(kb_files, capsys)
     assert code == 2
     assert receipt["errors"] == [{"error": "feed returned HTTP 304 without a conditional request"}]
@@ -278,3 +292,88 @@ def test_snapshot_must_not_replace_database(kb_files, capsys, wire):
     assert receipt["errors"] == [{"error": "snapshot path overlaps the SQLite database or its sidecars"}]
     assert fingerprint((db,)) == before
     assert wire.requests == []
+
+
+def test_no_ops_and_validation_failure_leave_pending_wal_alone(kb_files, capsys, wire):
+    raw = (FIXTURES / "grayjay.json").read_bytes()
+    wire.reply(200, raw, ETag='"v1"')
+    assert sync(kb_files, capsys)[0] == 0
+    db, _ = kb_files
+    # Exit without SQLite close so a committed WAL survives with no open connections.
+    subprocess.run([sys.executable, "-c", """
+import os, sqlite3, sys
+connection = sqlite3.connect(sys.argv[1])
+assert connection.execute("PRAGMA journal_mode = WAL").fetchone() == ("wal",)
+with connection:
+    connection.execute("UPDATE organizations SET region = 'Atlantic' WHERE slug = 'truro'")
+os._exit(0)
+""", str(db)], check=True)
+    files = (*kb_files, Path(f"{db}-wal"))
+    before = fingerprint(files)
+
+    wire.reply(304)
+    assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, not_modified=True))
+    assert fingerprint(files) == before
+    wire.reply(200, raw)
+    assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, fetched=True, unchanged_sha=True))
+    assert fingerprint(files) == before
+    payload = json.loads(raw)
+    payload["data"].append({"game_id": 912})
+    wire.reply(200, json.dumps(payload).encode())
+    code, receipt = sync(kb_files, capsys)
+    assert code == 2
+    assert receipt["errors"][0]["row"] == "games[1]"
+    assert fingerprint(files) == before
+
+
+@pytest.mark.parametrize("part", ["headers", "body"])
+def test_trickled_response_cannot_extend_request_deadline(kb_files, capsys, monkeypatch, part):
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        listener.settimeout(2)
+        port = listener.getsockname()[1]
+        stop = threading.Event()
+
+        def serve():
+            try:
+                with listener.accept()[0] as client:
+                    request = client.makefile("rb")
+                    with request:
+                        while request.readline() not in (b"\r\n", b""):
+                            pass
+                    prefix = b"HTTP/1.1 200 OK\r\nContent-Length: 200\r\nConnection: close\r\n"
+                    client.sendall(prefix + (b"\r\n" if part == "body" else b"X-Slow: "))
+                    for _ in range(200):
+                        if stop.wait(0.03):
+                            break
+                        client.sendall(b"x")
+            except OSError:
+                pass
+
+        server = threading.Thread(target=serve, daemon=True)
+        server.start()
+        monkeypatch.setattr(fetch, "_connection", lambda host, port_, deadline: http.client.HTTPConnection(
+            "127.0.0.1", port, timeout=deadline - time.monotonic(),
+        ))
+        started = time.monotonic()
+        try:
+            code, receipt = sync(kb_files, capsys, extra=("--timeout", "0.2"))
+            elapsed = time.monotonic() - started
+        finally:
+            stop.set()
+            server.join(timeout=2)
+    assert code == 2
+    assert receipt["errors"] == [{"error": "feed request deadline exceeded"}]
+    assert elapsed < 1
+    assert not kb_files[1].exists()
+
+
+def test_invalid_validators_do_not_suppress_future_updates(kb_files, capsys, wire):
+    raw = (FIXTURES / "grayjay.json").read_bytes()
+    wire.reply(200, raw, ETag="*", **{"Last-Modified": "yesterday"})
+    assert sync(kb_files, capsys)[0] == 0
+    wire.reply(200, raw + b"\n", ETag='W/"new"')
+    assert sync(kb_files, capsys)[0] == 0
+    assert not wire.requests[-1][2].keys() & CONDITIONS.keys()
+    wire.reply(304)
+    assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, not_modified=True))
+    assert wire.requests[-1][2]["If-None-Match"] == 'W/"new"'

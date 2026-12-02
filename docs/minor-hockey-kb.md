@@ -102,7 +102,7 @@ The payload timestamp takes precedence when present. Otherwise the command
 uses the time the response was received. A matching, valid offline capture
 can be reused while retaining its original provenance.
 
-The default socket timeout is 15 seconds and the default response cap is
+The default request deadline is 15 seconds and the default response cap is
 8 MiB. Use `--timeout` (seconds) and `--max-bytes` to override them.
 The HTTPS client connects directly to validated public addresses, verifies
 the certificate against the configured host and rejects redirects.

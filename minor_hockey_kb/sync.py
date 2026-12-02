@@ -46,8 +46,8 @@ def sync_feed(db, *, url, format, source, season, timeout=fetch.DEFAULT_TIMEOUT,
         if output is not None:
             output = _snapshot_path(db, output)
         key = source, season, format, url
-        with _sync_lock(db), KnowledgeBase(db, initialize=False) as kb:
-            prior = _prior_capture(kb, key)
+        with _sync_lock(db), KnowledgeBase(db, read_only=True) as reader:
+            prior = _prior_capture(reader, key)
             headers = {
                 header: prior[column] for header, column in
                 (("If-None-Match", "etag"), ("If-Modified-Since", "last_modified"))
@@ -62,24 +62,28 @@ def sync_feed(db, *, url, format, source, season, timeout=fetch.DEFAULT_TIMEOUT,
                 receipt["unchanged_sha"] = True
                 return receipt
 
-            with kb._write(initialize=True):
-                report = kb._ingest(response.body, format=format, source=source, season=season,
-                                    source_url=url, fetched_at=datetime.now(timezone.utc).isoformat())
-                if report["errors"]:
-                    raise InvalidRows(report["errors"])
-                games = kb.games(season=season)
-                if output is not None:
-                    board = snapshot.build_snapshot(kb.db, season, games)
-                    errors = snapshot.validate_logos(board["logos"], asset_root)
-                    if errors:
-                        raise InvalidRows(errors)
-                    staged = _stage_snapshot(output, board)
-                kb.db.execute("""
-                    INSERT INTO feed_sync (source, season, format, url, capture, etag, last_modified)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT (source, season, format, url) DO UPDATE SET
-                        capture = excluded.capture, etag = excluded.etag, last_modified = excluded.last_modified
-                """, (*key, report["capture"], response.etag, response.last_modified))
+            # Keep the reader open while the writer closes so a rejected import does
+            # not checkpoint an existing WAL. Disable spill before the transaction.
+            with KnowledgeBase(db, initialize=False) as kb:
+                kb.db.execute("PRAGMA cache_spill = OFF")
+                with kb._write(initialize=True):
+                    report = kb._ingest(response.body, format=format, source=source, season=season,
+                                        source_url=url, fetched_at=datetime.now(timezone.utc).isoformat())
+                    if report["errors"]:
+                        raise InvalidRows(report["errors"])
+                    games = kb.games(season=season)
+                    if output is not None:
+                        board = snapshot.build_snapshot(kb.db, season, games)
+                        errors = snapshot.validate_logos(board["logos"], asset_root)
+                        if errors:
+                            raise InvalidRows(errors)
+                        staged = _stage_snapshot(output, board)
+                    kb.db.execute("""
+                        INSERT INTO feed_sync (source, season, format, url, capture, etag, last_modified)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT (source, season, format, url) DO UPDATE SET
+                            capture = excluded.capture, etag = excluded.etag, last_modified = excluded.last_modified
+                    """, (*key, report["capture"], response.etag, response.last_modified))
             receipt.update(capture=report["capture"], games_upserted=0 if report["replayed"] else report["games"],
                            reconciled=len(games))
             if staged is not None:

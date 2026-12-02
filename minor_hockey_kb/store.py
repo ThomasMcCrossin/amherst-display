@@ -11,6 +11,10 @@ from .model import InputError, division_key, normalized, object_row, object_rows
 from .model import required_text, timestamp
 
 
+def _invalid_json_constant(value):
+    raise InputError(f"{value} is not valid JSON")
+
+
 class KnowledgeBase:
     def __init__(self, path, *, read_only=False, initialize=True):
         if read_only or not initialize:
@@ -71,10 +75,14 @@ class KnowledgeBase:
 
     def _ingest(self, raw, *, format, source, season, captured_at=None, source_url=None, fetched_at=None):
         source, season = required_text(source, "source"), required_text(season, "season")
-        payload = json.loads(raw)
+        payload = json.loads(raw, parse_constant=_invalid_json_constant if fetched_at is not None else None)
         games, divisions, tournament = feeds.unpack(payload, format)
         if captured_at is None:
-            captured_at = payload.get("fetched_at") or payload.get("generated_at") or fetched_at
+            if fetched_at is None:
+                captured_at = payload.get("fetched_at") or payload.get("generated_at")
+            else:
+                captured_at = next((payload[field] for field in ("fetched_at", "generated_at")
+                                    if payload.get(field) is not None), fetched_at)
         captured_at = timestamp(captured_at)
         if source_url is None and format == "bluenose":
             source_url = payload["tournament"].get("url")
