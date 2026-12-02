@@ -118,6 +118,21 @@ test('retry of identical frame costs no review; failed correction leaves both ac
   assert.equal(JSON.parse(await fs.readFile(path.join(link,'data.json'))).games.length, 14);
 });
 
+test('published attendance JSON keeps unreported crowds as explicit nulls', async t => {
+  const state = await sandbox(t);
+  const actions = {
+    build: () => official('25', schedule, sheet),
+    render: async (_data, file) => fs.writeFile(file, 'frame fixture'),
+    inspect: () => ({ verdict: 'PASS', defects: [] }),
+  };
+  assert.match(await update(state, '25', actions), /^accepted /);
+  const data = JSON.parse(await fs.readFile(path.join(state, 'current', 'data.json')));
+  assert.deepEqual(data.games.map(game => [game.id, game.attendance]),
+    [['21', 600], ['22', 500], ['23', 700], ['24', 700], ['25', null]],
+    'Serialize attendance as a reported positive count or explicit null, including upstream zero');
+  assert.equal(data.latest.attendance, null, 'Keep the latest unreported crowd null in the published summary');
+});
+
 test('overnight retries an unexpectedly ineligible home final, skips idle successes, and honors an explicit correction replay', async t => {
   const state = await sandbox(t), events = path.join(state, 'home-finals');
   await fs.mkdir(events); await fs.writeFile(path.join(events, '21.json'), '{}');
