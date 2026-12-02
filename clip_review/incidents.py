@@ -15,7 +15,10 @@ from . import REPO
 sys.path.insert(0, str(REPO))
 import config  # noqa: E402
 from highlight_extractor.time_utils import game_clock_rules_from_context  # noqa: E402
-from penalty_incidents import NOTABLE_KINDS, cluster_by_stoppage, review_incident_kind  # noqa: E402
+from penalty_incidents import (  # noqa: E402
+    NOTABLE_KINDS, SCRUM_CLOCK_TOLERANCE_S, cluster_by_stoppage,
+    is_administrative_penalty, review_incident_kind,
+)
 
 # A goal clip must show the build-up: the in-point is never less than this many seconds
 # before the goal (Tom, 2026-10-08, issue #21). Up to lead_max (45 s) when the play builds longer.
@@ -132,6 +135,26 @@ def _penalized_players(rows: List[Dict[str, Any]]) -> List[Optional[tuple]]:
     return players
 
 
+def _review_stoppages(events, key):
+    """Attach administrative rows to the nearest stoppage without letting them join two stops."""
+    player_calls, administrative = [], []
+    for event in events:
+        (administrative if is_administrative_penalty(event.get("infraction")) else player_calls).append(event)
+    clusters = cluster_by_stoppage(player_calls, key)
+    stamps = [(index, *key(event)) for index, cluster in enumerate(clusters) for event in cluster]
+    unattached = []
+    for event in administrative:
+        period, seconds = key(event)
+        near = [(abs(seconds - clock), index) for index, p, clock in stamps
+                if p == period and clock is not None and seconds is not None]
+        distance, nearest = min(near, default=(float("inf"), -1))
+        if distance <= SCRUM_CLOCK_TOLERANCE_S:
+            clusters[nearest].append(event)
+        else:
+            unattached.append(event)
+    return clusters + cluster_by_stoppage(unattached, key)
+
+
 def game_info(game_dir: Path) -> Dict[str, Any]:
     meta_path = game_dir / "data" / "game_metadata.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
@@ -207,7 +230,7 @@ def build_incidents(game_dir: Path, *, tv_empty_net_windows: bool = False,
             return period, None
         return period, seconds if config.BOX_SCORE_TIME_IS_ELAPSED else -seconds
 
-    for cluster in cluster_by_stoppage(penalty_events, _stoppage_key):
+    for cluster in _review_stoppages(penalty_events, _stoppage_key):
         first = cluster[0]
         anchor = next((e for e in cluster if e.get("video_time") is not None
                        and 0 <= e["video_time"]

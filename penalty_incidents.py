@@ -30,8 +30,8 @@ T = TypeVar("T")
 SCRUM_CLOCK_TOLERANCE_S = 5
 SCRUM_MIN_PENALTIES = 2
 
-CONSEQUENTIAL_RE = re.compile(r"fight|major|misconduct|match[\s-]+penalty|gross", re.I)
-PENALTY_SHOT_RE = re.compile(r"penalty[\s-]+shot", re.I)
+CONSEQUENTIAL_RE = re.compile(r"fight|major|misconduct|match penalty|gross", re.I)
+REVIEW_SPECIAL_RE = re.compile(r"penalty[\s-]+shot|match[\s-]+penalty", re.I)
 ROUTINE_BENCH_RE = re.compile(
     r"delay(?:ing)?(?:[\s-]+of)?(?:[\s-]+the)?[\s-]+game|too[\s-]+many[\s-]+(?:men|players)|bench[\s-]+minor",
     re.I,
@@ -87,20 +87,20 @@ def cluster_by_stoppage(
     return clusters
 
 
-def _classify(calls: Sequence[tuple], player_count: int, *, include_penalty_shots: bool) -> str:
+def _classify(calls: Sequence[tuple], player_count: int, *, for_review: bool) -> str:
     if any(is_fight(inf) for inf, _ in calls):
         return "fight"
     if player_count >= SCRUM_MIN_PENALTIES:
         return "scrum"
     if any(is_consequential_penalty(inf, mins) or
-           (include_penalty_shots and PENALTY_SHOT_RE.search(str(inf or ""))) for inf, mins in calls):
+           (for_review and REVIEW_SPECIAL_RE.search(str(inf or ""))) for inf, mins in calls):
         return "major"
     return "minor"
 
 
 def incident_kind(infractions_minutes: Sequence[tuple]) -> str:
     """Classify the legacy all-penalties cut, which keeps coincident calls together."""
-    return _classify(infractions_minutes, len(infractions_minutes), include_penalty_shots=False)
+    return _classify(infractions_minutes, len(infractions_minutes), for_review=False)
 
 
 def review_incident_kind(infractions_minutes: Sequence[tuple], participants: Sequence[Any]) -> str:
@@ -108,7 +108,7 @@ def review_incident_kind(infractions_minutes: Sequence[tuple], participants: Seq
     relevant = [(inf, mins, player) for (inf, mins), player in zip(infractions_minutes, participants, strict=True)
                 if not is_administrative_penalty(inf)]
     player_count = len({player for _, _, player in relevant if player is not None})
-    return _classify([(inf, mins) for inf, mins, _ in relevant], player_count, include_penalty_shots=True)
+    return _classify([(inf, mins) for inf, mins, _ in relevant], player_count, for_review=True)
 
 
 def scrum_summary(penalties: Sequence[Dict[str, Any]]) -> str:

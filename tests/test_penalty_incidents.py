@@ -34,6 +34,7 @@ def test_consequential_penalties_and_fight_kind():
     assert pi.incident_kind([("Hooking - Minor", 2)]) == "minor"
     assert pi.incident_kind([("Roughing - Minor", 2), ("Roughing - Minor", 2)]) == "scrum"
     assert pi.incident_kind([("Penalty Shot", 0)]) == "minor"  # legacy all-penalties cutter
+    assert pi.incident_kind([("Match-Penalty", 0)]) == "minor"
 
 
 def test_scrum_summary_lists_every_penalty():
@@ -177,10 +178,13 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
         (1, "3:04", "A", "Bo", "Roughing", 2, 304),
         (1, "4:00", "A", "Bo", "Penalty Shot", 0, 500),
         (1, "5:00", "H", "Al", "Boarding", 5, 600),
-        (1, "6:00", "A", "Bo", "Match Penalty", 0, 700),
+        (1, "6:00", "A", "Bo", "Match-Penalty", 0, 700),
         (1, "7:00", "H", "Al", "Misconduct", 10, 800),
         (1, "8:00", "A", "Bo", "Fighting", 5, 900),
         (1, "8:03", "H", "Al", "Roughing", 2, 903),
+        (1, "8:30", "A", "Bo", "Hooking", 2, 910),
+        (1, "8:34", "H", "Bench", "Too Many Men", 2, 914),
+        (1, "8:38", "H", "Al", "Tripping", 2, 918),
     ])
     video = tmp_path / "video.mp4"
     video.write_bytes(b"video fixture")
@@ -198,6 +202,9 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
         ("major", "6:00"), ("major", "7:00"), ("scrum", "3:00"),
     ]
     assert [(i["class"], len(i["rows"])) for i in result["incidents"][:2]] == [("minor", 3), ("minor", 3)]
+    assert [(i["class"], i["time_elapsed"], len(i["rows"])) for i in result["incidents"][-2:]] == [
+        ("minor", "8:30", 2), ("minor", "8:38", 1),
+    ]
     directory = result["packets"]["03_scrum_p1_3-00"]
     scrum = json.loads((directory / "incident.json").read_text())
     assert scrum["tv_proof_target"] == {"kind": "other", "evidence": "visible_incident"}
@@ -260,5 +267,5 @@ def test_game_tv_reel_uses_official_elapsed_clock_and_hashes_the_proven_cut(tmp_
     assert proven_entry["tv_clip_sha256"] == hashlib.sha256(tv_clip.read_bytes()).hexdigest()
     assert (unproven_entry["time"], unproven_entry["review_status"]) == ("4:00", "keep")
     assert unproven_entry["player"]["name"] == "Al"
-    assert [row["player"] for row in unproven_entry["penalties"]] == ["Bench", "Al", "Bo"]
+    assert [row["player"] for row in unproven_entry["penalties"]] == ["Al", "Bo", "Bench"]
     assert "tv_clip_path" not in unproven_entry
