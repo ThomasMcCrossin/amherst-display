@@ -341,8 +341,9 @@ Candidates have a stable `id`, `angle`, `headline`, nullable `team_id` and
 `source_refs`. A game observation reference identifies its row by
 `capture` and `external_id`. A player stat reference identifies its
 projected row by `fixture` and `player_id` and pins its `capture`.
-Each reference includes the projected `game_id`, source workspace, and
-capture time. `revision_utc` is the newest cited capture. Map
+Game and player references include the projected `game_id`, source
+workspace, and capture time. Division references identify the catalog
+team row and its immutable season and division. `revision_utc` is the newest cited capture. Map
 `expires_at_utc` to `expiresAt` where the consumer uses camel case.
 
 A candidate expires at the earliest of puck drop, 24 hours after the query,
@@ -350,9 +351,9 @@ or evidence expiry. The target schedule must be under 7 days old.
 Rematch history uses a 120-day window and form uses a 21-day window for
 both games and captures. An even season series requires a complete
 verified record of the matchup in the KB. Extra-time and close-game
-angles use the most recent confirmed meetings. An unresolved fixture
-interrupts form. Scoring runs can be scoped to home ice, the catalogued
-division, or the same tournament workspace, URL and name. Point streaks
+angles use the most recent confirmed meetings. An unresolved fixture or a shared puck-drop slot interrupts form. Scoring runs can be scoped to home ice, opponents in the catalogued
+division, or the same tournament workspace, URL and name. Unknown event
+membership interrupts a tournament run. Point streaks
 require verified lines in consecutive team games. Goalie cards cite
 historical saves and can credit saves in a team shutout. A boxscore can
 report saves for multiple goalies in the same game.

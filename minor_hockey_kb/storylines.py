@@ -1,7 +1,7 @@
 """Build review candidates for a scheduled minor-hockey game from local KB evidence."""
 
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 from itertools import takewhile
 
@@ -119,15 +119,22 @@ def _options(target, history, lines, recent, events, divisions):
         if len(defense) >= 3:
             yield ("defensive_run", team, None, 74, f"Held opponents to one goal or fewer in {len(defense)} straight games",
                    defense, [], FORM_AGE)
-        for scope, games in (
-            ("tournament", [g for g in played if events[target["id"]] and events[g["id"]] == events[target["id"]]]),
-            ("division", [g for g in played if divisions[g["home"]] == divisions[g["away"]] == divisions[team]]),
-            ("home", [g for g in played if g["home"] == team] if team == home else []),
+        event = events[target["id"]]
+        # An unknown event does not prove a game belongs outside the tournament run.
+        tournament_games = [g for g in played if events[g["id"]] in (None, event)] if event else []
+        for scope, score, games, label in (
+            ("tournament", 82, tournament_games, "tournament games"),
+            ("division", 71, [g for g in played if divisions[g["home"]] == divisions[g["away"]]],
+             f"games against {divisions[team]} opponents"),
+            ("home", 72, [g for g in played if g["home"] == team] if team == home else [], "home games"),
         ):
-            burst = _through(games, lambda game: recent(game, FORM_AGE) and _sides(game, team)[0] >= 4)
+            burst = _through(games, lambda game: (
+                recent(game, FORM_AGE) and _sides(game, team)[0] >= 4 and
+                (scope != "tournament" or events[game["id"]] == event)
+            ))
             if len(burst) >= 2:
-                yield (f"{scope}_scoring", team, None, {"tournament": 82, "division": 71, "home": 72}[scope],
-                       f"Four or more goals in {len(burst)} straight {scope} games", burst, [], FORM_AGE)
+                yield (f"{scope}_scoring", team, None, score,
+                       f"Four or more goals in {len(burst)} straight {label}", burst, [], FORM_AGE)
         if not form:
             continue
         latest = form[0]
@@ -173,15 +180,22 @@ def _build_storylines(db, games, *, season, game_id, as_of, limit):
         return result
 
     matchup = {target["home"], target["away"]}
-    history = [game for game in reversed(games)
-               if _date(game["start"]) <= as_of and matchup.intersection((game["home"], game["away"]))]
+    relevant = [game for game in reversed(games) if matchup.intersection((game["home"], game["away"]))]
+    slots = Counter((team, game["start"]) for game in games for team in (game["home"], game["away"]))
+
+    def unambiguous_slot(game):
+        return all(slots[team, game["start"]] == 1 for team in (game["home"], game["away"]))
+
+    if not unambiguous_slot(target):
+        return result
+    history = [game for game in relevant if _date(game["start"]) <= as_of]
     events, refs = {game_id: target_event}, {}
     for game in history:
         refs[game["id"]], events[game["id"]] = _game_refs(game, observations)
 
     def recent(game, age):
         when = _date(game["start"])
-        if game["status"] != "final" or when <= as_of - age:
+        if game["status"] != "final" or when <= as_of - age or not unambiguous_slot(game):
             return False
         for ref in refs[game["id"]]:
             observation = observations[ref["capture"], ref["external_id"]]
@@ -211,10 +225,15 @@ def _build_storylines(db, games, *, season, game_id, as_of, limit):
         strength = len(evidence)
         if angle in ("hat_trick", "shutout_saves", "goalie_saves"):
             strength = stats[0]["goals" if angle == "hat_trick" else "saves"]
+        team_refs = []
+        if angle == "division_scoring":
+            teams = {key for game in evidence for key in (game["home"], game["away"])}
+            team_refs = [dict(table="teams", team_id=key, season=season, division=divisions[key])
+                         for key in sorted(teams)]
         candidate = {
             "id": identity("storyline", game_id, angle, team, player),
             "angle": angle, "team_id": team, "player_id": player, "headline": headline,
-            "source_refs": target_refs + game_refs + stat_refs,
+            "source_refs": target_refs + game_refs + stat_refs + team_refs,
             "revision_utc": _iso(max([schedule_date, *evidence_dates])),
             "expires_at_utc": _iso(expires), "notability_score": score,
         }

@@ -97,12 +97,14 @@ def test_points_in_consecutive_team_games_and_positive_goalie_fact(kb, matchup):
 
 def test_hat_trick_shutout_and_team_form_keep_distinct_subjects(kb):
     ids = ingest(kb, [(6, 3, 1, "REG"), (7, 3, 1, "REG"), (8, 4, 0, "REG")])
-    box(kb, ids[8], player(id=1, goals=3), player(id=2, saves=15, goals_against=0),
+    box(kb, ids[8], player(id=1, goals=3),
+        player(id=2, name="Expected to start in goal", saves=15, goals_against=0),
         player(id=3, saves=6, goals_against=0), captured_at="2026-12-08T20:00:00Z")
     hat, shutout, team = query(kb, ids[10])["candidates"]
     assert (hat["angle"], hat["headline"]) == ("hat_trick", "A hat trick in the last game")
     assert shutout["angle"] == "shutout_saves"
     assert shutout["headline"] == "15 saves in a team shutout"
+    assert "Expected to start" not in json.dumps(shutout)
     assert hat["player_id"] != shutout["player_id"]
     assert (team["team_id"], team["player_id"], team["headline"]) == (
         RAMBLERS, None, "Unbeaten in 3 straight games",
@@ -123,25 +125,41 @@ def test_unverified_player_stats_and_missing_lines_cannot_extend_streak(kb):
 
 @pytest.mark.parametrize(("scores", "angle", "headline"), [
     ([(1, 0), (1, 1), (0, 1)], "defensive_run", "Held opponents to one goal or fewer in 3 straight games"),
-    ([(4, 4), (5, 5)], "division_scoring", "Four or more goals in 2 straight division games"),
+    ([(4, 4), (5, 5)], "division_scoring", "Four or more goals in 2 straight games against U13-AA opponents"),
 ])
 def test_division_and_defensive_milestones(kb, scores, angle, headline):
     ids = ingest(kb, [(day, a, b, "REG") for day, (a, b) in enumerate(scores, 6)])
-    assert (angle, headline) in [(card["angle"], card["headline"]) for card in query(kb, ids[10])["candidates"]]
+    cards = {card["angle"]: card for card in query(kb, ids[10])["candidates"]}
+    assert cards[angle]["headline"] == headline
+    if angle == "division_scoring":
+        assert [ref for ref in cards[angle]["source_refs"] if ref["table"] == "teams"] == [
+            {"table": "teams", "team_id": team, "season": SEASON, "division": "U13-AA"}
+            for team in (RAMBLERS, "truro-u13-aa-2026")
+        ]
 
 
-def test_tournament_scoring_requires_matching_event(kb):
+@pytest.mark.parametrize("unknown_event", [False, True])
+def test_tournament_scoring_requires_matching_event(kb, unknown_event):
     event = json.loads(fixture("bluenose"))
     game = event["games"][0]
     event["games"] = [
         dict(game, id=day, start=f"2026-12-{day:02d}T16:00:00Z", home_score=4, away_score=2)
-        for day in (7, 8)
+        for day in (6, 8)
     ] + [dict(game, id=10, start="2026-12-10T16:00:00Z", status="scheduled")]
     report = kb.ingest(json.dumps(event).encode(), format="bluenose", source=TOURNAMENT, season=SEASON,
                        captured_at=AS_OF)
     assert report["errors"] == []
+    if unknown_event:
+        grayjay(kb, sample_game(game_id=7, game_date="2026-12-07",
+                               game_team_a_score=2, game_team_b_score=4), time=AS_OF)
     target = kb.games(season=SEASON)[-1]["id"]
-    card, = query(kb, target)["candidates"]
+    cards = query(kb, target)["candidates"]
+    if unknown_event:
+        assert [(card["angle"], card["headline"]) for card in cards] == [
+            ("unbeaten_run", "Unbeaten in 3 straight games"),
+        ]
+        return
+    card, = cards
     assert (card["angle"], card["headline"]) == (
         "tournament_scoring", "Four or more goals in 2 straight tournament games",
     )
@@ -196,6 +214,15 @@ def test_disputed_result_interrupts_the_run_and_withholds_stat_cards(kb):
     assert report["errors"] == []
     assert query(kb, ids[10])["candidates"] == []
     assert query(kb, ids[8])["candidates"] == []
+
+
+def test_simultaneous_fixtures_interrupt_timeline(kb):
+    ids = ingest(kb, [(6, 2, 1, "REG"), (7, 2, 1, "REG"), (8, 2, 1, "OT")])
+    assert [card["angle"] for card in query(kb, ids[10])["candidates"]] == [
+        "extra_time_rematch", "unbeaten_run",
+    ]
+    grayjay(kb, sample_game(game_id=80, game_date="2026-12-08"), time=AS_OF)
+    assert query(kb, ids[10])["candidates"] == []
 
 
 def test_scoreless_goalie_line_needs_a_confirmed_team_shutout(kb):
