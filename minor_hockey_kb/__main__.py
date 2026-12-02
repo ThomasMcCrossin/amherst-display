@@ -5,7 +5,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from . import KnowledgeBase, fetch, player_stats, snapshot
+from . import KnowledgeBase, fetch, player_stats, snapshot, storylines
 from .sync import sync_feed
 
 
@@ -57,6 +57,10 @@ def main(argv=None):
     export = commands.add_parser("export", help="write a read-only season board snapshot to stdout")
     export.add_argument("--leaders-limit", type=int, help="include up to this many scorers per team")
     export.add_argument("--scoresight-limit", type=int, help="include up to this many recent observations")
+    stories = commands.add_parser("storylines", help="write offline pregame review candidates")
+    stories.add_argument("--game", required=True, help="canonical upcoming game ID from games")
+    stories.add_argument("--as-of", help="ISO 8601 timestamp with an explicit UTC offset (default: now)")
+    stories.add_argument("--limit", type=int, default=8)
     sync = commands.add_parser("sync", help="conditionally sync one HTTPS JSON feed")
     sync.add_argument("--format", required=True, choices=("grayjay", "bluenose", "ccmha"))
     sync.add_argument("--source", required=True)
@@ -68,7 +72,7 @@ def main(argv=None):
     validate_logos = commands.add_parser("validate-logos", help="check a season's logo references")
     validate_logos.add_argument("--asset-root", type=Path, default=Path("."))
     for command in (ingest, lookup, roster, games, h2h, export, sync, validate_logos,
-                    boxscore, scoresight, leaders, streaks):
+                    boxscore, scoresight, leaders, streaks, stories):
         command.add_argument("--season", required=True)
 
     logo = commands.add_parser("logo")
@@ -85,7 +89,9 @@ def main(argv=None):
         print(json.dumps(result, indent=2))
         return 2 if result["errors"] else 0
 
-    read_only = args.command in ("export", "validate-logos", "scoring-leaders", "player-totals", "player-streaks")
+    read_only = args.command in (
+        "export", "validate-logos", "scoring-leaders", "player-totals", "player-streaks", "storylines",
+    )
     detail_import = args.command in ("ingest-boxscore", "ingest-scoresight")
     try:
         with KnowledgeBase(args.db, read_only=read_only, initialize=not detail_import) as kb:
@@ -124,6 +130,9 @@ def main(argv=None):
             elif args.command == "export":
                 result = kb.export(season=args.season, leaders_limit=args.leaders_limit,
                                    scoresight_limit=args.scoresight_limit)
+            elif args.command == "storylines":
+                result = storylines.query(kb, season=args.season, game_id=args.game,
+                                          as_of_utc=args.as_of, limit=args.limit)
             elif args.command == "validate-logos":
                 manifest = kb.export(season=args.season)["logos"]
                 result = {"errors": snapshot.validate_logos(manifest, args.asset_root)}
