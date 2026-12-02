@@ -51,7 +51,7 @@ class Wire:
         self.requests.append((method, target, headers))
 
     def getresponse(self):
-        response = http.client.HTTPResponse(self)
+        response = fetch._BoundedResponse(self)
         response.begin()
         return response
 
@@ -160,6 +160,7 @@ def test_304_and_identical_digest_are_zero_write(kb_files, capsys, wire):
     (200, b"abcd", {}, ("--max-bytes", "3"), "response size limit"),
     (200, b"4\r\nabcd\r\n0\r\n\r\n", {"Transfer-Encoding": "chunked"}, ("--max-bytes", "3"), "response size limit"),
     (200, b"abc", {"Content-Length": "4"}, (), "did not match Content-Length"),
+    (200, b"-1\r\nabcdef", {"Transfer-Encoding": "chunked"}, ("--max-bytes", "3"), "invalid feed chunk size"),
 ])
 def test_bad_response_keeps_last_good_state(kb_files, capsys, wire, status, body, headers, extra, message):
     raw = (FIXTURES / "grayjay.json").read_bytes()
@@ -377,3 +378,27 @@ def test_invalid_validators_do_not_suppress_future_updates(kb_files, capsys, wir
     wire.reply(304)
     assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, not_modified=True))
     assert wire.requests[-1][2]["If-None-Match"] == 'W/"new"'
+
+
+def test_clean_wal_database_no_ops_never_create_sidecars(kb_files, capsys, wire):
+    raw = (FIXTURES / "grayjay.json").read_bytes()
+    wire.reply(200, raw, ETag='"v1"')
+    assert sync(kb_files, capsys)[0] == 0
+    db, _ = kb_files
+    connection = sqlite3.connect(db)
+    try:
+        assert connection.execute("PRAGMA journal_mode = WAL").fetchone() == ("wal",)
+    finally:
+        connection.close()
+
+    paths = (Path(f"{db}-wal"), Path(f"{db}-shm"))
+    before = fingerprint(kb_files)
+    assert not any(path.exists() for path in paths)
+
+    wire.reply(304)
+    assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, not_modified=True))
+    assert not any(path.exists() for path in paths)
+    wire.reply(200, raw)
+    assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, fetched=True, unchanged_sha=True))
+    assert not any(path.exists() for path in paths)
+    assert fingerprint(kb_files) == before

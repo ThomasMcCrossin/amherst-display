@@ -29,7 +29,36 @@ def _sync_lock(db):
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as err:
             raise InputError("another feed sync is running for this database") from err
-        yield
+        yield lock
+
+
+def _sidecars(db):
+    return tuple(db.with_name(db.name + suffix) for suffix in ("-wal", "-shm", "-journal"))
+
+
+def _file_version(stat):
+    return stat.st_ino, stat.st_dev, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+@contextmanager
+def _sync_reader(db, lock, key):
+    wal, shm, _ = _sidecars(db)
+    before = _file_version(os.fstat(lock.fileno()))
+    header = lock.read(20)
+    if not header.startswith(b"SQLite format 3\x00"):
+        raise InputError("initialize the SQLite database with the catalog command first")
+
+    # SQLite can create sidecars on a mode=ro read of a clean WAL database.
+    # In the absence of pending WAL state, read only the checkpointed main file.
+    immutable = header[18:20] == b"\x02\x02" and not wal.exists() and not shm.exists()
+    if (header[18:20] == b"\x02\x02" and not immutable
+            and (not wal.exists() or not shm.exists())):
+        raise InputError("incomplete SQLite WAL sidecars. Open the database normally to recover, then retry sync")
+    with KnowledgeBase(db, read_only=True, immutable=immutable) as reader:
+        prior = _prior_capture(reader, key)
+        if immutable and (_file_version(db.stat()) != before or wal.exists() or shm.exists()):
+            raise InputError("SQLite changed during the conditional state lookup. Retry sync")
+        yield prior
 
 
 def sync_feed(db, *, url, format, source, season, timeout=fetch.DEFAULT_TIMEOUT,
@@ -46,8 +75,7 @@ def sync_feed(db, *, url, format, source, season, timeout=fetch.DEFAULT_TIMEOUT,
         if output is not None:
             output = _snapshot_path(db, output)
         key = source, season, format, url
-        with _sync_lock(db), KnowledgeBase(db, read_only=True) as reader:
-            prior = _prior_capture(reader, key)
+        with _sync_lock(db) as lock, _sync_reader(db, lock, key) as prior:
             headers = {
                 header: prior[column] for header, column in
                 (("If-None-Match", "etag"), ("If-Modified-Since", "last_modified"))
@@ -116,7 +144,7 @@ def _prior_capture(kb, key):
 
 def _snapshot_path(db, output):
     output = output.resolve()
-    db_files = (db, *(db.with_name(db.name + suffix) for suffix in ("-wal", "-shm", "-journal")))
+    db_files = (db, *_sidecars(db))
     for db_file in db_files:
         if output == db_file or (output.exists() and db_file.exists() and output.samefile(db_file)):
             raise InputError("snapshot path overlaps the SQLite database or its sidecars")

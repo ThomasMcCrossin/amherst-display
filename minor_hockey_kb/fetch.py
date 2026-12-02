@@ -15,6 +15,7 @@ from .model import InputError
 
 DEFAULT_TIMEOUT = 15.0
 DEFAULT_MAX_BYTES = 8 * 1024 * 1024
+MAX_CHUNK_LINE = 8192
 DOMAIN = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
                     r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", re.ASCII)
 IPV6_PUBLIC = ipaddress.ip_network("2000::/3")
@@ -58,7 +59,25 @@ def https_url(url):
     return parsed
 
 
+class _InvalidChunk(http.client.HTTPException):
+    pass
+
+
+class _BoundedResponse(http.client.HTTPResponse):
+    def _read_next_chunk_size(self):
+        # int(..., 16) also accepts a negative sign. Buffered read(-1) bypasses the cap.
+        line = self.fp.readline(MAX_CHUNK_LINE + 1)
+        if len(line) > MAX_CHUNK_LINE or not line.endswith(b"\r\n"):
+            raise _InvalidChunk("invalid feed chunk size")
+        size = line[:-2].split(b";", 1)[0]
+        if not re.fullmatch(rb"[0-9a-fA-F]{1,16}", size):
+            raise _InvalidChunk("invalid feed chunk size")
+        return int(size, 16)
+
+
 class _PinnedConnection(http.client.HTTPSConnection):
+    response_class = _BoundedResponse
+
     def __init__(self, host, port, addresses, deadline):
         super().__init__(host, port=port, timeout=_remaining(deadline))
         self.addresses = addresses
@@ -150,6 +169,8 @@ def fetch(url, *, headers, timeout, max_bytes):
             raise InputError("feed request deadline exceeded") from err
         if isinstance(err, InputError):
             raise
+        if isinstance(err, _InvalidChunk):
+            raise InputError(str(err)) from err
         raise InputError(f"feed request failed ({type(err).__name__})") from err
     finally:
         if timer is not None:

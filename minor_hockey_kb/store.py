@@ -16,10 +16,13 @@ def _invalid_json_constant(value):
 
 
 class KnowledgeBase:
-    def __init__(self, path, *, read_only=False, initialize=True):
+    def __init__(self, path, *, read_only=False, initialize=True, immutable=False):
         if read_only or not initialize:
             mode = "ro" if read_only else "rw"
-            self.db = sqlite3.connect(Path(path).resolve().as_uri() + f"?mode={mode}", uri=True)
+            uri = Path(path).resolve().as_uri() + f"?mode={mode}"
+            if read_only and immutable:
+                uri += "&immutable=1"
+            self.db = sqlite3.connect(uri, uri=True)
         else:
             self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
