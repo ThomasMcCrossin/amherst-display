@@ -11,16 +11,26 @@ from .model import InputError, division_key, normalized, object_row, object_rows
 from .model import required_text, timestamp
 
 
+def _invalid_json_constant(value):
+    raise InputError(f"{value} is not valid JSON")
+
+
 class KnowledgeBase:
-    def __init__(self, path, *, read_only=False):
-        if read_only:
-            self.db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+    def __init__(self, path, *, read_only=False, initialize=True, immutable=False):
+        if read_only or not initialize:
+            mode = "ro" if read_only else "rw"
+            uri = Path(path).resolve().as_uri() + f"?mode={mode}"
+            if read_only and immutable:
+                uri += "&immutable=1"
+            self.db = sqlite3.connect(uri, uri=True)
         else:
             self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         try:
             if not read_only:
-                self.db.executescript(Path(__file__).with_name("schema.sql").read_text())
+                self.db.execute("PRAGMA foreign_keys = ON")
+                if initialize:
+                    self.db.executescript(self._schema())
         except Exception:
             self.db.close()
             raise
@@ -31,11 +41,18 @@ class KnowledgeBase:
     def __exit__(self, *_):
         self.db.close()
 
+    @staticmethod
+    def _schema():
+        return Path(__file__).with_name("schema.sql").read_text()
+
     @contextmanager
-    def _write(self):
+    def _write(self, *, initialize=False):
         # Serialize identity resolution with the writes it relies on.
         with self.db:
-            self.db.execute("BEGIN IMMEDIATE")
+            if initialize:
+                self.db.executescript("BEGIN IMMEDIATE;\n" + self._schema())
+            else:
+                self.db.execute("BEGIN IMMEDIATE")
             yield
 
     @contextmanager
@@ -55,44 +72,53 @@ class KnowledgeBase:
             reconcile.load_links(self.db, payload.get("game_links", []))
 
     def ingest(self, raw, *, format, source, season, captured_at=None, source_url=None):
+        with self._write():
+            return self._ingest(raw, format=format, source=source, season=season,
+                                captured_at=captured_at, source_url=source_url)
+
+    def _ingest(self, raw, *, format, source, season, captured_at=None, source_url=None, fetched_at=None):
         source, season = required_text(source, "source"), required_text(season, "season")
-        payload = json.loads(raw)
+        payload = json.loads(raw, parse_constant=_invalid_json_constant if fetched_at is not None else None)
         games, divisions, tournament = feeds.unpack(payload, format)
         if captured_at is None:
-            captured_at = payload.get("fetched_at") or payload.get("generated_at")
+            if fetched_at is None:
+                captured_at = payload.get("fetched_at") or payload.get("generated_at")
+            else:
+                captured_at = next((payload[field] for field in ("fetched_at", "generated_at")
+                                    if payload.get(field) is not None), fetched_at)
         captured_at = timestamp(captured_at)
         if source_url is None and format == "bluenose":
             source_url = payload["tournament"].get("url")
         if source_url is not None:
             source_url = required_text(source_url, "source URL")
         digest = hashlib.sha256(raw).hexdigest()
-        with self._write():
-            existing = self.db.execute("""
-                SELECT report, source_url FROM captures
-                WHERE source = ? AND season = ? AND format = ? AND captured_at = ? AND digest = ?
-            """, (source, season, format, captured_at, digest)).fetchone()
-            if existing is not None:
-                if existing["source_url"] != source_url:
-                    raise InputError("capture already recorded with a different source URL")
-                return dict(json.loads(existing["report"]), replayed=True)
-            capture = self.db.execute("""
-                INSERT INTO captures (source, season, format, captured_at, source_url, digest, payload, report)
-                VALUES (?, ?, ?, ?, ?, ?, ?, '{}')
-            """, (source, season, format, captured_at, source_url, digest, raw)).lastrowid
-            errors = []
-            teams = self._import_standings(divisions, source, season, errors)
-            seen = set()
-            for index, row in enumerate(games):
-                try:
-                    with self._row():
-                        game = feeds.game_row(row, format)
-                        key = self._add_game(capture, tournament, source, season, game, seen)
-                        seen.add(key)
-                except InputError as err:
-                    errors.append({"row": f"games[{index}]", "error": str(err)})
-            report = {"capture": capture, "games": len(seen), "teams": teams, "errors": errors}
-            self.db.execute("UPDATE captures SET report = ? WHERE id = ?", (json.dumps(report), capture))
-            return dict(report, replayed=False)
+        existing = self.db.execute("""
+            SELECT report, source_url FROM captures
+            WHERE source = ? AND season = ? AND format = ? AND captured_at = ? AND digest = ?
+        """, (source, season, format, captured_at, digest)).fetchone()
+        if existing is not None:
+            # Sync tracks its endpoint separately and can adopt an immutable offline capture.
+            if fetched_at is None and existing["source_url"] != source_url:
+                raise InputError("capture already recorded with a different source URL")
+            return dict(json.loads(existing["report"]), replayed=True)
+        capture = self.db.execute("""
+            INSERT INTO captures (source, season, format, captured_at, source_url, digest, payload, report)
+            VALUES (?, ?, ?, ?, ?, ?, ?, '{}')
+        """, (source, season, format, captured_at, source_url, digest, raw)).lastrowid
+        errors = []
+        teams = self._import_standings(divisions, source, season, errors)
+        seen = set()
+        for index, row in enumerate(games):
+            try:
+                with self._row():
+                    game = feeds.game_row(row, format)
+                    key = self._add_game(capture, tournament, source, season, game, seen)
+                    seen.add(key)
+            except InputError as err:
+                errors.append({"row": f"games[{index}]", "error": str(err)})
+        report = {"capture": capture, "games": len(seen), "teams": teams, "errors": errors}
+        self.db.execute("UPDATE captures SET report = ? WHERE id = ?", (json.dumps(report), capture))
+        return dict(report, replayed=False)
 
     def _import_standings(self, divisions, source, season, errors):
         teams = set()
