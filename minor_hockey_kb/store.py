@@ -126,12 +126,16 @@ class KnowledgeBase:
         self.db.execute("UPDATE captures SET report = ? WHERE id = ?", (json.dumps(report), capture))
         return dict(report, replayed=False)
 
-    def _capture(self, raw, source, season, format, captured_at, source_url, *, allow_different_url=False):
+    def _capture(self, raw, source, season, format, captured_at, source_url, *,
+                 allow_different_url=False, prior_formats=()):
         digest = hashlib.sha256(raw).hexdigest()
-        existing = self.db.execute("""
+        formats = (format, *prior_formats)
+        slots = ", ".join("?" for _ in formats)
+        existing = self.db.execute(f"""
             SELECT id, report, source_url FROM captures
-            WHERE source = ? AND season = ? AND format = ? AND captured_at = ? AND digest = ?
-        """, (source, season, format, captured_at, digest)).fetchone()
+            WHERE source = ? AND season = ? AND format IN ({slots}) AND captured_at = ? AND digest = ?
+            ORDER BY id DESC LIMIT 1
+        """, (source, season, *formats, captured_at, digest)).fetchone()
         if existing is not None:
             # Sync tracks its endpoint separately and can adopt an immutable offline capture.
             if not allow_different_url and existing["source_url"] != source_url:
@@ -162,10 +166,14 @@ class KnowledgeBase:
             game = next((game for game in self.games(season=season) if game["id"] == game_id), None)
             if game is None or game["status"] == "conflict":
                 raise InputError(f"unknown or disputed game {game_id!r} in season {season!r}")
-            anchor = game_details.game_anchor(self.db, season, game)
-            # Identical payload bytes can describe distinct games when a producer omits IDs.
-            capture_format = f"{format}:{anchor[0]}:{anchor[1]}"
-            capture, replay = self._capture(raw, source, season, capture_format, captured_at, source_url)
+            anchors = game_details.game_anchors(self.db, season, game)
+            # Scope identical bytes by game. After reconciliation, recognize a
+            # replay against any claim that previously held the same capture.
+            capture_format, *prior_formats = [f"{format}:{key}:{ref}" for key, ref in anchors]
+            capture, replay = self._capture(
+                raw, source, season, capture_format, captured_at, source_url, prior_formats=prior_formats,
+            )
+            anchor = anchors[0]
             if replay is not None:
                 return dict(replay, game=game_id)
             if format == "scoresight":

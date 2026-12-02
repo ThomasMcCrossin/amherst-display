@@ -232,7 +232,10 @@ def test_details_follow_reschedule_and_verified_link(tmp_path):
         grayjay(kb, sample_game(game_id=801, game_date="2026-12-08"), source="other.example",
                 time="2026-12-08T19:00:00Z")
         other = kb.games(season=SEASON)[-1]["id"]
-        box(kb, other, player(goals=3), captured_at="2026-12-08T20:00:00Z")
+        later_box = box(kb, other, player(goals=3), captured_at="2026-12-08T20:00:00Z")
+        later_camera = kb.ingest_scoresight(
+            fixture("scoresight"), season=SEASON, source="other-camera", game=other,
+        )
         catalog = json.loads(fixture("catalog"))
         catalog["game_links"] = [{
             "id": "verified", "season": SEASON, "teams": [RAMBLERS, BEARCATS],
@@ -243,6 +246,12 @@ def test_details_follow_reschedule_and_verified_link(tmp_path):
         assert linked["id"] not in (other, rescheduled["id"])
         leader, = kb.scoring_leaders(season=SEASON, team=RAMBLERS)
         assert (leader["games"], leader["goals"]) == (1, 3)
+        assert box(kb, linked["id"], player(goals=3), captured_at="2026-12-08T20:00:00Z") == dict(
+            later_box, game=linked["id"], replayed=True,
+        )
+        assert kb.ingest_scoresight(
+            fixture("scoresight"), season=SEASON, source="other-camera", game=linked["id"],
+        ) == dict(later_camera, game=linked["id"], replayed=True)
         assert kb.ingest_scoresight(
             fixture("scoresight"), season=SEASON, source="stadium-camera", game=linked["id"],
         ) == dict(capture, game=linked["id"], replayed=True)

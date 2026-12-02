@@ -7,7 +7,7 @@ def claim_key(source, ref, home, away):
     return source, ref, *sorted((home, away))
 
 
-def game_anchor(db, season, game):
+def game_anchors(db, season, game):
     anchors = [
         tuple(db.execute("""
             SELECT c.id, o.external_id
@@ -19,7 +19,7 @@ def game_anchor(db, season, game):
         """, (season, *claim_key(claim["source"], claim["external_id"], game["home"], game["away"]))).fetchone())
         for claim in game["sources"]
     ]
-    return min(anchors)
+    return sorted(anchors)
 
 
 def current_rows(db, games, season, table, *, player=None):
