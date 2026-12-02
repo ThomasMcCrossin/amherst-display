@@ -77,7 +77,7 @@ def _stats(row):
 
 
 def save_boxscore(db, payload, format, source, season, game, anchor, capture, *, provider_ref):
-    fixture = (reconcile.identity("provider-fixture", season, provider_ref) if provider_ref is not None
+    fixture = (game_details.provider_fixture(season, provider_ref, game) if provider_ref is not None
                else reconcile.identity("anchored-fixture", *anchor))
     seen = set()
     for row in _boxscore_rows(db, payload, format, source, season, game):

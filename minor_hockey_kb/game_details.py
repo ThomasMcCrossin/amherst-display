@@ -8,6 +8,10 @@ def claim_key(source, ref, home, away):
     return source, ref, *sorted((home, away))
 
 
+def provider_fixture(season, ref, game):
+    return reconcile.identity("provider-fixture", season, ref, *sorted((game["home"], game["away"])))
+
+
 def game_anchors(db, season, game, *, source, ref=None):
     anchors = [
         tuple(db.execute("""

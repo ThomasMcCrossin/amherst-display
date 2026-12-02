@@ -174,7 +174,8 @@ class KnowledgeBase:
             if ref is None:
                 capture_format, *prior_formats = [f"{format}:anchor:{key}:{key_ref}" for key, key_ref in anchors]
             else:
-                capture_format, prior_formats = f"{format}:provider:{ref}", ()
+                provider_fixture = game_details.provider_fixture(season, ref, game)
+                capture_format, prior_formats = f"{format}:provider:{provider_fixture}", ()
             capture, replay = self._capture(
                 raw, source, season, capture_format, captured_at, source_url, prior_formats=prior_formats,
             )
