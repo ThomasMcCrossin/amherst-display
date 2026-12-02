@@ -166,7 +166,9 @@ class KnowledgeBase:
             game = next((game for game in self.games(season=season) if game["id"] == game_id), None)
             if game is None or game["status"] == "conflict":
                 raise InputError(f"unknown or disputed game {game_id!r} in season {season!r}")
-            anchors = game_details.game_anchors(self.db, season, game)
+            ref = player_stats.grayjay_ref(payload) if format == "boxscore:grayjay" else None
+            preferred = (source, ref) if ref is not None else None
+            anchors = game_details.game_anchors(self.db, season, game, preferred=preferred)
             # Scope identical bytes by game. After reconciliation, recognize a
             # replay against any claim that previously held the same capture.
             capture_format, *prior_formats = [f"{format}:{key}:{ref}" for key, ref in anchors]

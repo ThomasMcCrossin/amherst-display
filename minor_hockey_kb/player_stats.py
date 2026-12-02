@@ -14,15 +14,16 @@ def _name(row, first, last):
     return " ".join(required_text(row[k], k) for k in (first, last) if row.get(k))
 
 
+def grayjay_ref(payload):
+    game_id = game_details.body(payload, "data").get("game_id")
+    return None if game_id is None else f"id:{external_id(game_id)}"
+
+
 def _boxscore_rows(db, payload, format, source, season, game):
     if format == "normalized":
         yield from (object_row(row) for row in object_rows(payload.get("players"), "players"))
     elif format == "grayjay":
         data = game_details.body(payload, "data")
-        if data.get("game_id") is not None:
-            ref = f'id:{external_id(data["game_id"])}'
-            if not any(claim["source"] == source and claim["external_id"] == ref for claim in game["sources"]):
-                raise InputError("GrayJay game ID does not match a selected game's source claim")
         for value in object_rows(data.get("players"), "players"):
             row = object_row(value)
             team_id = external_id(row.get("team_id"))

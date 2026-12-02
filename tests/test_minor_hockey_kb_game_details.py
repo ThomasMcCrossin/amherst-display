@@ -258,6 +258,37 @@ def test_details_follow_reschedule_and_verified_link(tmp_path):
         assert {e["game"] for e in kb.export(season=SEASON, scoresight_limit=10)["scoresight_events"]} == {linked["id"]}
 
 
+def test_verified_link_boxscore_follows_its_explicit_source_claim_if_link_is_removed(tmp_path):
+    with KnowledgeBase(tmp_path / "kb.sqlite") as kb:
+        first = seeded(kb)
+        second_source = "other.example"
+        grayjay(kb, sample_game(game_id=801, game_date="2026-12-08"), source=second_source,
+                time="2026-12-08T19:00:00Z")
+        second = kb.games(season=SEASON)[-1]["id"]
+        catalog = json.loads(fixture("catalog"))
+        catalog["game_links"] = [{
+            "id": "verified", "season": SEASON, "teams": [RAMBLERS, BEARCATS],
+            "sources": {LEAGUE: 911, second_source: 801},
+        }]
+        kb.import_catalog(catalog)
+        linked, = kb.games(season=SEASON)
+        payload = json.loads(fixture("boxscore-grayjay"))
+        payload["data"]["game_id"] = 801
+        raw = json.dumps(payload).encode()
+        options = dict(format="grayjay", source=second_source, season=SEASON)
+        original = kb.ingest_boxscore(raw, game=linked["id"], **options)
+
+        # Catalog loading is additive. Emulate an operator removing a bad link
+        # in this disposable database so the two source claims separate again.
+        with kb.db:
+            kb.db.execute("DELETE FROM source_game_links WHERE link = 'verified'")
+        assert [game["id"] for game in kb.games(season=SEASON)] == [first, second]
+        with pytest.raises(InputError, match="does not match"):
+            kb.ingest_boxscore(raw, game=first, **options)
+        assert kb.ingest_boxscore(raw, game=second, **options) == dict(original, game=second, replayed=True)
+        assert kb.player_totals(71, source=second_source)["games"] == 1
+
+
 def test_cli_offline_ingest_leaders_totals_streaks_and_snapshot(tmp_path, capsys):
     path = tmp_path / "kb.sqlite"
     with KnowledgeBase(path) as kb:

@@ -7,7 +7,7 @@ def claim_key(source, ref, home, away):
     return source, ref, *sorted((home, away))
 
 
-def game_anchors(db, season, game):
+def game_anchors(db, season, game, *, preferred=None):
     anchors = [
         tuple(db.execute("""
             SELECT c.id, o.external_id
@@ -19,6 +19,11 @@ def game_anchors(db, season, game):
         """, (season, *claim_key(claim["source"], claim["external_id"], game["home"], game["away"]))).fetchone())
         for claim in game["sources"]
     ]
+    if preferred is not None:
+        for claim, anchor in zip(game["sources"], anchors):
+            if (claim["source"], claim["external_id"]) == preferred:
+                return [anchor, *sorted(other for other in anchors if other != anchor)]
+        raise InputError("GrayJay game ID does not match a selected game's source claim")
     return sorted(anchors)
 
 
