@@ -164,7 +164,10 @@ def test_replay_corrections_ties_and_streaks(tmp_path):
         }
 
 
-@pytest.mark.parametrize("bad", [player(1), player(2, points=9), player(2, team="other-team"), player(2, goals=True)])
+@pytest.mark.parametrize("bad", [
+    player(1), player(2, points=9), player(2, team="other-team"), player(2, goals=True),
+    player(2, goals=2_147_483_647, assists=1),
+])
 def test_bad_player_rolls_back_entire_boxscore(tmp_path, bad):
     with KnowledgeBase(tmp_path / "kb.sqlite") as kb:
         game = seeded(kb)

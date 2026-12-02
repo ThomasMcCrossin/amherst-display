@@ -56,15 +56,16 @@ def _stats(row):
     count = game_details.count
     goals = count(row.get("goals", 0), "goals")
     assists = count(row.get("assists", 0), "assists")
-    points = count(row.get("points"), "points", optional=True)
-    if points is not None and points != goals + assists:
+    points = count(goals + assists, "points")
+    supplied = count(row.get("points"), "points", optional=True)
+    if supplied is not None and supplied != points:
         raise InputError("points must equal goals plus assists")
     decision = row.get("decision")
     if decision is not None:
         decision = required_text(decision, "goalie decision").upper()
         if decision not in DECISIONS:
             raise InputError("goalie decision must be W, L, T, OTL or SOL")
-    return (goals, assists, goals + assists,
+    return (goals, assists, points,
             count(row.get("pim", row.get("penalty_minutes", 0)), "pim"),
             count(row.get("saves"), "saves", optional=True),
             count(row.get("goals_against"), "goals_against", optional=True), decision)
