@@ -83,8 +83,9 @@ private. Raw payloads may carry fields beyond scores and team names.
 
 ## Sync a configured feed
 
-Load the catalog into a local SQLite database first. Set the endpoint to the
-HTTPS JSON URL for the configured GrayJay, CCMHA or Bluenose feed.
+Run `sync` on 64-bit Linux with a local SQLite database. Load the catalog
+first and set the endpoint to the HTTPS JSON URL for the configured GrayJay,
+CCMHA or Bluenose feed.
 
 ```sh
 python -m minor_hockey_kb --db season.sqlite sync \

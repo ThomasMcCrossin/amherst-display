@@ -6,14 +6,18 @@ import json
 import math
 import os
 import sqlite3
+import struct
 import tempfile
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
 from . import fetch, snapshot
 from .model import InputError, required_text
 from .store import KnowledgeBase
+
+# First byte of SQLite's shared-lock range in the standard Unix VFS.
+SQLITE_SHARED_FIRST = 0x40000002
 
 
 class InvalidRows(InputError):
@@ -41,23 +45,44 @@ def _file_version(stat):
 
 
 @contextmanager
+def _sqlite_read_lock(file):
+    # SQLite final-close cleanup needs an exclusive lock across this range.
+    # An open-file-description lock also conflicts with SQLite connections in this process.
+    def apply(lock_type):
+        request = struct.pack("@hhqqi4x", lock_type, os.SEEK_SET, SQLITE_SHARED_FIRST, 1, 0)
+        fcntl.fcntl(file, fcntl.F_OFD_SETLK, request)
+
+    try:
+        apply(fcntl.F_RDLCK)
+    except BlockingIOError as err:
+        raise InputError("SQLite is exclusively locked. Retry sync") from err
+    try:
+        yield
+    finally:
+        apply(fcntl.F_UNLCK)
+
+
+@contextmanager
 def _sync_reader(db, lock, key):
     wal, shm, _ = _sidecars(db)
-    before = _file_version(os.fstat(lock.fileno()))
-    header = lock.read(20)
-    if not header.startswith(b"SQLite format 3\x00"):
-        raise InputError("initialize the SQLite database with the catalog command first")
+    with ExitStack() as stack:
+        with _sqlite_read_lock(lock):
+            before = _file_version(os.fstat(lock.fileno()))
+            header = lock.read(20)
+            if not header.startswith(b"SQLite format 3\x00"):
+                raise InputError("initialize the SQLite database with the catalog command first")
 
-    # SQLite can create sidecars on a mode=ro read of a clean WAL database.
-    # In the absence of pending WAL state, read only the checkpointed main file.
-    immutable = header[18:20] == b"\x02\x02" and not wal.exists() and not shm.exists()
-    if (header[18:20] == b"\x02\x02" and not immutable
-            and (not wal.exists() or not shm.exists())):
-        raise InputError("incomplete SQLite WAL sidecars. Open the database normally to recover, then retry sync")
-    with KnowledgeBase(db, read_only=True, immutable=immutable) as reader:
-        prior = _prior_capture(reader, key)
-        if immutable and (_file_version(db.stat()) != before or wal.exists() or shm.exists()):
-            raise InputError("SQLite changed during the conditional state lookup. Retry sync")
+            # A read-only connection can create sidecars for a clean WAL database.
+            # Use the checkpointed main file while no WAL state is present.
+            wal_mode = header[18:20] == b"\x02\x02"
+            has_wal, has_shm = wal.exists(), shm.exists()
+            immutable = wal_mode and not has_wal and not has_shm
+            if wal_mode and has_wal != has_shm:
+                raise InputError("incomplete SQLite WAL sidecars. Open the database normally to recover, then retry sync")
+            reader = stack.enter_context(KnowledgeBase(db, read_only=True, immutable=immutable))
+            prior = _prior_capture(reader, key)
+            if immutable and (_file_version(db.stat()) != before or wal.exists() or shm.exists()):
+                raise InputError("SQLite changed during the conditional state lookup. Retry sync")
         yield prior
 
 

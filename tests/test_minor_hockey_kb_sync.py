@@ -402,3 +402,33 @@ def test_clean_wal_database_no_ops_never_create_sidecars(kb_files, capsys, wire)
     assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, fetched=True, unchanged_sha=True))
     assert not any(path.exists() for path in paths)
     assert fingerprint(kb_files) == before
+
+
+def test_wal_sidecar_transition_does_not_create_files(kb_files, capsys, wire, monkeypatch):
+    raw = (FIXTURES / "grayjay.json").read_bytes()
+    wire.reply(200, raw, ETag='"v1"')
+    assert sync(kb_files, capsys)[0] == 0
+    db, _ = kb_files
+    paths = (Path(f"{db}-wal"), Path(f"{db}-shm"))
+    connection = sqlite3.connect(db)
+    closed_state = []
+    try:
+        assert connection.execute("PRAGMA journal_mode = WAL").fetchone() == ("wal",)
+        with connection:
+            connection.execute("UPDATE organizations SET region = 'Atlantic' WHERE slug = 'truro'")
+        assert all(path.exists() for path in paths)
+
+        original_connect = sqlite3.connect
+
+        def close_last_connection_before_read(*args, **kwargs):
+            if not closed_state:
+                connection.close()
+                closed_state.extend(path.exists() for path in paths)
+            return original_connect(*args, **kwargs)
+
+        monkeypatch.setattr(sqlite3, "connect", close_last_connection_before_read)
+        wire.reply(304)
+        assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, not_modified=True))
+        assert [path.exists() for path in paths] == closed_state
+    finally:
+        connection.close()
