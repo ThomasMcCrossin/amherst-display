@@ -17,7 +17,7 @@ function checkLaunch(source, { args, request }, { provider, model, wire, tier })
       if (arg === flag) return [options[index + 1]];
       return arg.startsWith(flag + '=') ? [arg.slice(flag.length + 1)] : [];
     });
-    assert.ok(values.length === 1 && values[0] === expected, `${source}: pass exactly one ${flag} ${expected}`);
+    assert.deepEqual(values, [expected], `${source}: pass exactly one ${flag} ${expected}`);
   }
   assert.ok(options.includes('--no-tools'), `${source}: restore --no-tools`);
   assert.ok(!options.some(arg => /^--service[-_]tier(?:=|$)/.test(arg)),
@@ -82,15 +82,14 @@ test('launch check names the repair for a denied model, provider drift, and a no
   const source = 'bakeoff/overnight/agent.mjs STAGE_MODELS.review';
   const contract = { provider: 'xai', model: 'grok-4.7', wire: overnightWire, tier: 'default' };
   const args = ['--provider', 'xai', '--model', 'grok-4.7', '--thinking', 'high', '--extension', overnightWire, '--no-tools'];
+  // Node may append an assertion diff after the repair on the first line.
+  const repair = expected => error => error.message.split('\n', 1)[0] === `${source}: ${expected}`;
   for (const model of ['kimi-k3', 'deepseek/deepseek-v4.1-flash']) {
-    assert.throws(() => checkLaunch(source, { args: [...args, '--model=' + model] }, contract), {
-      message: `${source}: pass exactly one --model grok-4.7`,
-    });
+    assert.throws(() => checkLaunch(source, { args: [...args, '--model=' + model] }, contract),
+      repair('pass exactly one --model grok-4.7'));
   }
-  assert.throws(() => checkLaunch(source, { args: args.with(1, 'opencode-go') }, contract), {
-    message: `${source}: pass exactly one --provider xai`,
-  });
-  assert.throws(() => checkLaunch(source, { args, request: { service_tier: 'ultrafast' } }, contract), {
-    message: `${source}: send service_tier: 'default' through ${overnightWire}`,
-  });
+  assert.throws(() => checkLaunch(source, { args: args.with(1, 'opencode-go') }, contract),
+    repair('pass exactly one --provider xai'));
+  assert.throws(() => checkLaunch(source, { args, request: { service_tier: 'ultrafast' } }, contract),
+    repair(`send service_tier: 'default' through ${overnightWire}`));
 });
