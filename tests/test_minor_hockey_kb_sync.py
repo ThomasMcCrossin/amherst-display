@@ -181,6 +181,10 @@ def test_bad_response_keeps_last_good_state(kb_files, capsys, wire, status, body
 def test_a_bad_row_rolls_back_valid_rows_and_legacy_schema_upgrade(kb_files, capsys, wire):
     db, board = kb_files
     with sqlite3.connect(db) as connection:
+        connection.execute("DROP TABLE scoresight_events")
+        connection.execute("DROP TABLE player_game_stats")
+        connection.execute("DROP TABLE players")
+        connection.execute("PRAGMA user_version = 0")
         connection.execute("DROP TABLE feed_sync")
         connection.execute("DROP TABLE source_game_links")
         connection.execute("DROP TABLE game_links")

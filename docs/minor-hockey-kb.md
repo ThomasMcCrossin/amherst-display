@@ -5,8 +5,8 @@ SQLite projection. Existing CCMHA schedule publishing stays in
 `amherst-display/scripts/ccmha.mjs`. The Bluenose fetcher and live Game TV
 director stay in `watch-rams/ops/pi-tv/bluenose/`. The KB consumes saved or
 configured HTTPS feeds. Its scope stops before production storage, collection
-scheduling, director integration, ScoreSight observations, player stats and
-logo acquisition.
+scheduling, director integration, live camera collection and logo acquisition.
+Saved boxscores and ScoreSight observations can be imported offline.
 
 ## Run the offline example
 
@@ -80,6 +80,100 @@ source URL when available, or `null`. The KB neither downloads nor validates
 image quality. Validate image content, record provenance, and maintain the cache
 before wiring assets into a consumer. Keep raw snapshots and the SQLite file
 private. Raw payloads may carry fields beyond scores and team names.
+
+## SQLite upgrades
+
+The first writable open upgrades unversioned and v1 databases in place to
+`PRAGMA user_version = 2`. The migration adds the player and ScoreSight
+tables in a transaction and preserves the existing captures and schedule
+tables. Reopening a v2 database skips the migration. Writable commands such
+as `catalog` or `ingest-boxscore` trigger the upgrade. Read-only export can
+still use a v1 file, with empty optional detail fields when requested.
+`schema_version` in snapshot JSON describes the consumer contract and stays
+at 1.
+
+Use SQLite's backup API to take a consistent backup before upgrading an
+operational file. To undo a database upgrade, stop its writers and restore
+that backup. Any captures added after the backup need to be retained
+separately for replay. A Git revert only rolls back code.
+
+## Saved game details and player queries
+
+Import the schedule first and take the canonical game ID from `games`. Pass
+the exact schedule season and identify the producing workspace with
+`--source`. Both detail import commands archive the original bytes with a
+timezone-aware capture timestamp, from `--captured-at` or the payload's
+`captured_at`, and an optional `--source-url`. A validation error rolls back
+the entire detail capture. Details follow the game's schedule observation
+through reschedules and verified links.
+
+```sh
+python -m minor_hockey_kb --db example.sqlite ingest-boxscore \
+  tests/fixtures/minor_hockey_kb/boxscore-grayjay.json \
+  --format grayjay --source league.example --season 2026-27 --game "$game_id"
+python -m minor_hockey_kb --db example.sqlite scoring-leaders \
+  --team cumberland-u13-aa-2026 --season 2026-27 --limit 5
+python -m minor_hockey_kb --db example.sqlite player-totals 71 --source league.example --season 2026-27
+python -m minor_hockey_kb --db example.sqlite player-streaks 71 --source league.example --season 2026-27
+```
+
+The saved boxscore contracts are:
+
+| Format | Fields |
+| --- | --- |
+| `grayjay` | `players` array at the root or in a `data` object. Each row has `player_id`, a source `team_id` mapped by schedule import or catalog, and `name` or `first_name` / `last_name`. An optional `game_id` must match the game's claim in that workspace. See [example](../tests/fixtures/minor_hockey_kb/boxscore-grayjay.json). |
+| `hockeytech` | Saved game summary at the root or under `gameSummary` with `homeTeam` and `visitingTeam`. Supply their canonical KB IDs as root `home_team` and `away_team`. Each team has `skaters` and/or `goalies` with `info` (provider `id` or `playerId`, `firstName`, `lastName`) and `stats` (including camel-case `penaltyMinutes` and `goalsAgainst`). See [example](../tests/fixtures/minor_hockey_kb/boxscore-hockeytech.json). |
+| `normalized` | Root `players` array with `id` (external player ID), `name` and `team` (canonical KB team ID) per row. |
+
+Normalized and GrayJay stat fields are `goals`, `assists`, `points`, `pim`
+(or `penalty_minutes`), and optional goalie `saves`, `goals_against` and
+`decision` (`W`, `L`, `T`, `OTL`, `SOL`). Goals, assists and PIM default
+to zero. Points are computed from goals plus assists and any supplied points
+must agree. Repeat imports leave one projected line per player and game.
+Newer captures replace included lines in full. Omitted players keep their
+existing lines. At equal capture timestamps, the later imported capture
+takes precedence.
+
+A player is identified by the external ID within a source workspace across
+seasons. Keep the same source name for the same player-ID namespace. Distinct
+workspaces can have distinct player entries for the same person. Use the KB
+ID from the leaders query or the producer ID with `--source` for player
+queries. Omitting the totals season gives career totals across recorded
+seasons for that identity. Totals and streaks count recorded appearances in
+confirmed finals. A zero-stat appearance breaks its matching streak. Games
+without a player line are outside the streak calculation. Leaders include
+positive-point scorers for the selected season team, ordered by points,
+goals, normalized name and KB ID.
+
+## Saved ScoreSight observations
+
+```sh
+python -m minor_hockey_kb --db example.sqlite ingest-scoresight \
+  tests/fixtures/minor_hockey_kb/scoresight.json \
+  --source amherst-camera --season 2026-27 --game "$game_id"
+python -m minor_hockey_kb --db example.sqlite export --season 2026-27 --leaders-limit 5 --scoresight-limit 10
+```
+
+The [saved ScoreSight adapter input](../tests/fixtures/minor_hockey_kb/scoresight.json)
+has a root `snapshot` with `status` (`live` or `final`), an `events`
+array, or both. Event rows have a stable source `id` and `kind` (`goal` or
+`penalty`). A clock snapshot uses its `id` when supplied and its observation
+timestamp otherwise. `observed_at` defaults to the capture timestamp and
+records when the observation was made. The same source, game, kind and ID
+updates from the newest capture. Rows may include an observed positive
+`period` and a `clock` object with `seconds` (an integer or `MM:SS`) and
+`basis` (`remaining` or `elapsed`). A known clock requires a known period.
+A missing clock stays unknown, and zero stays zero. Events may identify a
+canonical `team`. Score pairs require root `home_team` to establish
+orientation. Camera observations leave schedule results and standings intact.
+
+The default export and sync snapshot keep the original shape.
+`--leaders-limit` adds a `scoring_leaders` map of teams with scorers.
+`--scoresight-limit` adds a season-wide `scoresight_events` array, newest
+observation first. Both limits are positive integers. Keep player names,
+raw captures and these opt-in detail snapshots private unless the destination
+has been approved for that data. These adapters work on saved files. Live
+camera qualification and director integration remain separate work.
 
 ## Sync a configured feed
 

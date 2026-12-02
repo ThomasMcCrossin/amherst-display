@@ -5,7 +5,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from . import KnowledgeBase, fetch, snapshot
+from . import KnowledgeBase, fetch, player_stats, snapshot
 from .sync import sync_feed
 
 
@@ -23,6 +23,26 @@ def main(argv=None):
     ingest.add_argument("--source-url")
     ingest.add_argument("--captured-at")
 
+    boxscore = commands.add_parser("ingest-boxscore", help="import saved per-player game stats")
+    boxscore.add_argument("--format", required=True, choices=player_stats.FORMATS)
+    scoresight = commands.add_parser("ingest-scoresight", help="import saved ScoreSight observations")
+    for detail in (boxscore, scoresight):
+        detail.add_argument("file", type=Path)
+        detail.add_argument("--game", required=True, help="canonical ID from the games command")
+        detail.add_argument("--source", required=True)
+        detail.add_argument("--source-url")
+        detail.add_argument("--captured-at")
+
+    leaders = commands.add_parser("scoring-leaders", help="rank a season team's scorers")
+    leaders.add_argument("--team", required=True)
+    leaders.add_argument("--limit", type=int, default=10)
+    totals = commands.add_parser("player-totals", help="total one player's season or career stats")
+    totals.add_argument("--season")
+    streaks = commands.add_parser("player-streaks", help="show current and best scoring streaks")
+    for query in (totals, streaks):
+        query.add_argument("player", help="KB player ID, or external player ID with --source")
+        query.add_argument("--source")
+
     lookup = commands.add_parser("lookup")
     lookup.add_argument("name")
     lookup.add_argument("--division", required=True)
@@ -35,6 +55,8 @@ def main(argv=None):
     h2h.add_argument("second")
     h2h.add_argument("--organizations", action="store_true")
     export = commands.add_parser("export", help="write a read-only season board snapshot to stdout")
+    export.add_argument("--leaders-limit", type=int, help="include up to this many scorers per team")
+    export.add_argument("--scoresight-limit", type=int, help="include up to this many recent observations")
     sync = commands.add_parser("sync", help="conditionally sync one HTTPS JSON feed")
     sync.add_argument("--format", required=True, choices=("grayjay", "bluenose", "ccmha"))
     sync.add_argument("--source", required=True)
@@ -45,7 +67,8 @@ def main(argv=None):
     sync.add_argument("--asset-root", type=Path, default=Path("."))
     validate_logos = commands.add_parser("validate-logos", help="check a season's logo references")
     validate_logos.add_argument("--asset-root", type=Path, default=Path("."))
-    for command in (ingest, lookup, roster, games, h2h, export, sync, validate_logos):
+    for command in (ingest, lookup, roster, games, h2h, export, sync, validate_logos,
+                    boxscore, scoresight, leaders, streaks):
         command.add_argument("--season", required=True)
 
     logo = commands.add_parser("logo")
@@ -62,8 +85,9 @@ def main(argv=None):
         print(json.dumps(result, indent=2))
         return 2 if result["errors"] else 0
 
+    read_only = args.command in ("export", "validate-logos", "scoring-leaders", "player-totals", "player-streaks")
     try:
-        with KnowledgeBase(args.db, read_only=args.command in ("export", "validate-logos")) as kb:
+        with KnowledgeBase(args.db, read_only=read_only) as kb:
             if args.command == "catalog":
                 kb.import_catalog(json.loads(args.file.read_bytes()))
                 result = {"loaded": str(args.file)}
@@ -72,6 +96,20 @@ def main(argv=None):
                     args.file.read_bytes(), format=args.format, source=args.source, season=args.season,
                     captured_at=args.captured_at, source_url=args.source_url,
                 )
+            elif args.command in ("ingest-boxscore", "ingest-scoresight"):
+                options = dict(source=args.source, season=args.season, game=args.game,
+                               captured_at=args.captured_at, source_url=args.source_url)
+                raw = args.file.read_bytes()
+                if args.command == "ingest-boxscore":
+                    result = kb.ingest_boxscore(raw, format=args.format, **options)
+                else:
+                    result = kb.ingest_scoresight(raw, **options)
+            elif args.command == "scoring-leaders":
+                result = kb.scoring_leaders(season=args.season, team=args.team, limit=args.limit)
+            elif args.command == "player-totals":
+                result = kb.player_totals(args.player, season=args.season, source=args.source)
+            elif args.command == "player-streaks":
+                result = kb.player_streaks(args.player, season=args.season, source=args.source)
             elif args.command == "lookup":
                 result = kb.lookup_team(args.name, season=args.season, division=args.division, fuzzy=args.fuzzy)
             elif args.command == "roster":
@@ -83,7 +121,8 @@ def main(argv=None):
                     args.first, args.second, season=args.season, organizations=args.organizations,
                 )
             elif args.command == "export":
-                result = kb.export(season=args.season)
+                result = kb.export(season=args.season, leaders_limit=args.leaders_limit,
+                                   scoresight_limit=args.scoresight_limit)
             elif args.command == "validate-logos":
                 manifest = kb.export(season=args.season)["logos"]
                 result = {"errors": snapshot.validate_logos(manifest, args.asset_root)}
