@@ -321,9 +321,61 @@ relative `asset_path` against its asset root or use the recorded
 `source_url`. Validate assets and the snapshot in the consumer before
 publication. The snapshot excludes raw payloads and player data.
 
+## Pregame storyline candidates
+
+```sh
+python -m minor_hockey_kb --db season.sqlite storylines --season 2026-27 \
+  --game "$upcoming_game_id" --as-of 2026-12-09T20:00:00Z
+```
+
+Use a scheduled game's canonical ID from `games`. This read-only command
+prints a version 1 JSON envelope with `season`, `game_id`, `as_of_utc`, and
+ranked `candidates`. The default as-of is the current UTC time and the
+default `--limit` is 8. Use a fixed as-of and the same KB for repeatable
+output. The command needs a matching database revision when rerun for a
+past as-of time. It refuses an as-of before any schedule or boxscore capture
+in the season because the current projection can supersede old stats.
+
+Candidates have a stable `id`, `angle`, `headline`, nullable `team_id` and
+`player_id`, `notability_score`, `revision_utc`, `expires_at_utc`, and
+`source_refs`. A game observation reference identifies its row by
+`capture` and `external_id`. A player stat reference identifies its
+projected row by `fixture` and `player_id` and pins its `capture`.
+Each reference includes the projected `game_id`, source workspace, and
+capture time. `revision_utc` is the newest cited capture. Map
+`expires_at_utc` to `expiresAt` where the consumer uses camel case.
+
+A candidate expires at the earliest of puck drop, 24 hours after the query,
+or evidence expiry. The target schedule must be under 7 days old.
+Rematch history uses a 120-day window and form uses a 21-day window for
+both games and captures. An even season series requires a complete
+verified record of the matchup in the KB. Extra-time and close-game
+angles use the most recent confirmed meetings. An unresolved fixture
+interrupts form. Scoring runs can be scoped to home ice, the catalogued
+division, or the same tournament workspace, URL and name. Point streaks
+require verified lines in consecutive team games. Goalie cards cite
+historical saves and can credit saves in a team shutout. A boxscore can
+report saves for multiple goalies in the same game.
+
+The highest-ranked angle wins for each subject, and each angle appears
+once. Game-only angles share one subject. Scores rank angles and the size
+of the verified achievement breaks ties. Headlines come from fixed
+positive templates. Player names and raw payloads stay out of candidate
+JSON. Keep player candidates in the review pipeline until the destination
+is approved for youth player data. ScoreSight remains observational and
+supplies no claims for these cards.
+
+Python callers can use `storylines.query(kb, ...)` and
+`storylines.validate(kb, payload, ...)` with the same season, game ID and
+limit. The validator rebuilds the entire slate from the KB at the
+envelope's as-of and raises `InputError` for tampered text, citations,
+timestamps, duplicates or expired cards. The optional validator
+`as_of_utc` is the time at which to check expiry and defaults to now.
+
 ## Verification
 
 ```sh
 flock -n -E 75 -o ~/.local/state/curlys-agent-stack/focused-test.lock \
-  python -m pytest -q tests/test_minor_hockey_kb.py tests/test_minor_hockey_kb_sync.py
+  python -m pytest -q tests/test_minor_hockey_kb.py tests/test_minor_hockey_kb_sync.py \
+    tests/test_minor_hockey_kb_game_details.py tests/test_minor_hockey_kb_storylines.py
 ```
