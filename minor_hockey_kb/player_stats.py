@@ -14,9 +14,14 @@ def _name(row, first, last):
     return " ".join(required_text(row[k], k) for k in (first, last) if row.get(k))
 
 
-def grayjay_ref(payload):
-    game_id = game_details.body(payload, "data").get("game_id")
-    return None if game_id is None else f"id:{external_id(game_id)}"
+def boxscore_ref(payload, format):
+    if format == "hockeytech":
+        return f'id:{external_id(payload.get("game_id"))}'
+    if format == "grayjay":
+        game_id = game_details.body(payload, "data").get("game_id")
+        if game_id is not None:
+            return f"id:{external_id(game_id)}"
+    return None
 
 
 def _boxscore_rows(db, payload, format, source, season, game):

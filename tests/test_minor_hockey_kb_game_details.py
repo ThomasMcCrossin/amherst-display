@@ -87,8 +87,20 @@ def test_source_adapters_keep_workspace_identity_and_goalie_decisions(tmp_path):
             fixture("boxscore-grayjay"), format="grayjay", source=LEAGUE, season=SEASON, game=game,
         )
         assert grayjay_capture == {"capture": 2, "rows": 2, "game": game, "replayed": False}
+        grayjay(kb, sample_game(game_id=912, game_date="2026-12-07"))
+        other_game = kb.games(season=SEASON)[-1]["id"]
+        with pytest.raises(InputError, match="does not match"):
+            kb.ingest_boxscore(fixture("boxscore-hockeytech"), format="hockeytech",
+                               source="hockeytech.example", season=SEASON, game=other_game)
+        catalog = json.loads(fixture("catalog"))
+        catalog["game_links"] = [{
+            "id": "fixture-with-hockeytech", "season": SEASON, "teams": [RAMBLERS, BEARCATS],
+            "sources": {LEAGUE: 911, "hockeytech.example": 193},
+        }]
+        kb.import_catalog(catalog)
+        linked_game = kb.games(season=SEASON)[0]["id"]
         kb.ingest_boxscore(fixture("boxscore-hockeytech"), format="hockeytech",
-                           source="hockeytech.example", season=SEASON, game=game)
+                           source="hockeytech.example", season=SEASON, game=linked_game)
         left, = kb.scoring_leaders(season=SEASON, team=RAMBLERS)
         right, = kb.scoring_leaders(season=SEASON, team=BEARCATS)
         assert (left["name"], left["points"], left["pim"]) == ("Alex Example", 3, 2)
@@ -205,7 +217,8 @@ def test_scoresight_period_basis_final_and_additive_export(tmp_path):
         ]
         assert {event["game"] for event in events} == {game}
         assert events[0]["source"] == "stadium-camera"
-        assert (events[0]["home_score"], events[0]["away_score"], events[-1]["team"]) == (9, 8, BEARCATS)
+        assert (events[0]["home_score"], events[0]["away_score"]) == (8, 9)
+        assert (events[1]["home_score"], events[1]["away_score"], events[-1]["team"]) == (1, 2, BEARCATS)
         assert kb.export(season=SEASON, scoresight_limit=1)["scoresight_events"] == [events[0]]
 
         bad = json.loads(raw)

@@ -105,9 +105,10 @@ the exact schedule season and identify the producing workspace with
 timezone-aware capture timestamp, from `--captured-at` or the payload's
 `captured_at`, and an optional `--source-url`. A validation error rolls back
 the entire detail capture. Details follow the game's schedule observation
-through reschedules and verified links. Imports use an explicit GrayJay
-claim or a unique claim from the import source when available. Otherwise
-they attach to the earliest observation of the selected game.
+through reschedules and verified links. Imports use an explicit provider
+claim or a unique claim from the import source when available. If the
+provider has no schedule observation, they attach to the earliest
+observation of the selected game.
 
 ```sh
 python -m minor_hockey_kb --db example.sqlite ingest-boxscore \
@@ -124,7 +125,7 @@ The saved boxscore contracts are:
 | Format | Fields |
 | --- | --- |
 | `grayjay` | `players` array at the root or in a `data` object. Each row has `player_id`, a source `team_id` mapped by schedule import or catalog, and `name` or `first_name` / `last_name`. An optional `game_id` must match the game's claim in that workspace. See [example](../tests/fixtures/minor_hockey_kb/boxscore-grayjay.json). |
-| `hockeytech` | Saved game summary at the root or under `gameSummary` with `homeTeam` and `visitingTeam`. Supply their canonical KB IDs as root `home_team` and `away_team`. Each team has `skaters` and/or `goalies` with `info` (provider `id` or `playerId`, `firstName`, `lastName`) and `stats` (including camel-case `penaltyMinutes` and `goalsAgainst`). See [example](../tests/fixtures/minor_hockey_kb/boxscore-hockeytech.json). |
+| `hockeytech` | Saved game summary at the root or under `gameSummary` with `homeTeam` and `visitingTeam`. Supply the captured HockeyTech `game_id` at the root and their canonical KB IDs as `home_team` and `away_team`. The game ID must match a schedule claim or verified catalog link for the source. Each team has `skaters` and/or `goalies` with `info` (provider `id` or `playerId`, `firstName`, `lastName`) and `stats` (including camel-case `penaltyMinutes` and `goalsAgainst`). See [example](../tests/fixtures/minor_hockey_kb/boxscore-hockeytech.json). |
 | `normalized` | Root `players` array with `id` (external player ID), `name` and `team` (canonical KB team ID) per row. |
 
 Normalized and GrayJay stat fields are `goals`, `assists`, `points`, `pim`

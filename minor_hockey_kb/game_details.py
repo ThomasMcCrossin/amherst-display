@@ -1,5 +1,6 @@
 """Attach detail captures to durable schedule claims and resolve current game IDs."""
 
+from . import reconcile
 from .model import InputError, object_row
 
 
@@ -24,7 +25,11 @@ def game_anchors(db, season, game, *, source, ref=None):
         if claim["source"] == source and (ref is None or claim["external_id"] == ref)
     ]
     if ref is not None and not matches:
-        raise InputError("GrayJay game ID does not match a selected game's source claim")
+        link = db.execute("""
+            SELECT link FROM source_game_links WHERE season = ? AND source = ? AND external_id = ?
+        """, (season, source, ref)).fetchone()
+        if link is None or reconcile.identity("linked", season, link["link"]) != game["id"]:
+            raise InputError("provider game ID does not match the selected game's source claim or verified link")
     if len(matches) == 1:
         origin = matches[0]
         return [origin, *sorted(anchor for anchor in anchors if anchor != origin)]

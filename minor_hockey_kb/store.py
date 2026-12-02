@@ -166,7 +166,8 @@ class KnowledgeBase:
             game = next((game for game in self.games(season=season) if game["id"] == game_id), None)
             if game is None or game["status"] == "conflict":
                 raise InputError(f"unknown or disputed game {game_id!r} in season {season!r}")
-            ref = player_stats.grayjay_ref(payload) if format == "boxscore:grayjay" else None
+            boxscore_format = format.removeprefix("boxscore:")
+            ref = player_stats.boxscore_ref(payload, boxscore_format)
             anchors = game_details.game_anchors(self.db, season, game, source=source, ref=ref)
             # Scope identical bytes by game. After reconciliation, recognize a
             # replay against any claim that previously held the same capture.
@@ -181,7 +182,7 @@ class KnowledgeBase:
                 count = scoresight.save_events(self.db, payload, game, anchor, capture, captured_at, source)
             else:
                 count = player_stats.save_boxscore(
-                    self.db, payload, format.removeprefix("boxscore:"), source, season, game, anchor, capture,
+                    self.db, payload, boxscore_format, source, season, game, anchor, capture,
                 )
             report = {"capture": capture, "rows": count}
             self.db.execute("UPDATE captures SET report = ? WHERE id = ?", (json.dumps(report), capture))
