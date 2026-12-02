@@ -6,22 +6,21 @@ import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
 
-from . import catalog, feeds
+from . import catalog, feeds, reconcile, snapshot
 from .model import InputError, division_key, normalized, object_row, object_rows
 from .model import required_text, timestamp
 
 
-def game_identity(season, start, teams):
-    value = json.dumps([season, start, *teams], separators=(",", ":"))
-    return hashlib.sha256(value.encode()).hexdigest()
-
-
 class KnowledgeBase:
-    def __init__(self, path):
-        self.db = sqlite3.connect(path)
+    def __init__(self, path, *, read_only=False):
+        if read_only:
+            self.db = sqlite3.connect(Path(path).resolve().as_uri() + "?mode=ro", uri=True)
+        else:
+            self.db = sqlite3.connect(path)
         self.db.row_factory = sqlite3.Row
         try:
-            self.db.executescript(Path(__file__).with_name("schema.sql").read_text())
+            if not read_only:
+                self.db.executescript(Path(__file__).with_name("schema.sql").read_text())
         except Exception:
             self.db.close()
             raise
@@ -53,6 +52,7 @@ class KnowledgeBase:
     def import_catalog(self, payload):
         with self._write():
             catalog.load_catalog(self.db, payload)
+            reconcile.load_links(self.db, payload.get("game_links", []))
 
     def ingest(self, raw, *, format, source, season, captured_at=None, source_url=None):
         source, season = required_text(source, "source"), required_text(season, "season")
@@ -120,11 +120,13 @@ class KnowledgeBase:
         away = catalog.resolve_team(self.db, source, season, division, game.away)
         if home == away:
             raise InputError("a game requires two distinct teams")
-        teams = sorted((home, away))
-        game_id = game_identity(season, game.start, teams)
+        teams = tuple(sorted((home, away)))
+        game_id = reconcile.identity(season, game.start, *teams)
         ref = f"id:{game.id}" if game.id is not None else f"start:{game_id}"
         if ref in seen:
             raise InputError(f"duplicate game key {ref!r} in capture")
+        if game.id is not None:
+            reconcile.validate_claim(self.db, season, source, ref, teams)
         self.db.execute("INSERT OR IGNORE INTO games VALUES (?, ?, ?, ?, ?)", (game_id, season, game.start, *teams))
         self.db.execute("""
             INSERT INTO game_observations VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -180,31 +182,57 @@ class KnowledgeBase:
         return None
 
     def games(self, *, season):
+        # Phase 1 databases can also be read directly by the snapshot exporter.
+        links = self.db.execute(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'source_game_links'",
+        ).fetchone()
         rows = self.db.execute("""
-            WITH ranked AS (
-                SELECT g.*, o.home, o.away, o.status, o.home_score, o.away_score, o.decision,
-                    o.venue, o.tournament, c.source, c.source_url, c.captured_at,
-                    c.format, c.id AS capture, o.external_id,
-                    ROW_NUMBER() OVER (
-                        PARTITION BY c.source, o.external_id
-                        ORDER BY (o.status = 'final') DESC, c.captured_at DESC,
-                            (c.format = 'grayjay') DESC, c.id DESC
-                    ) AS rank
+            WITH observations AS (
+                SELECT g.start, g.team_one, g.team_two, o.home, o.away, o.status, o.home_score, o.away_score,
+                    o.decision, o.tournament, o.venue, c.source, c.source_url, c.captured_at, c.format,
+                    c.id AS capture, o.external_id, {link_column}
                 FROM games AS g JOIN game_observations AS o ON o.game = g.id
-                JOIN captures AS c ON c.id = o.capture
+                JOIN captures AS c ON c.id = o.capture {link_join}
                 WHERE g.season = ?
+            ), historical_slots AS (
+                SELECT source, external_id, team_one, team_two, GROUP_CONCAT(DISTINCT start) AS starts,
+                    COUNT(*) OVER (PARTITION BY source, external_id) AS matchups
+                FROM observations GROUP BY source, external_id, team_one, team_two
+            ), ranked AS (
+                SELECT observations.*,
+                    FIRST_VALUE(start) OVER schedule AS scheduled_start,
+                    FIRST_VALUE(venue) OVER schedule AS scheduled_venue,
+                    FIRST_VALUE(captured_at) OVER schedule AS schedule_captured_at,
+                    FIRST_VALUE(format) OVER schedule AS schedule_format,
+                    FIRST_VALUE(capture) OVER schedule AS schedule_capture,
+                    ROW_NUMBER() OVER result AS rank
+                FROM observations
+                WINDOW
+                    claim AS (PARTITION BY source, external_id, team_one, team_two),
+                    schedule AS (claim ORDER BY captured_at DESC, (format = 'grayjay') DESC, capture DESC),
+                    result AS (claim ORDER BY (status = 'final') DESC, captured_at DESC,
+                        (format = 'grayjay') DESC, capture DESC)
             )
-            SELECT * FROM ranked WHERE rank = 1
-            ORDER BY start, id, (status = 'final') DESC, captured_at DESC, source, external_id
-        """, (season,))
-        groups = {}
-        for row in rows:
-            groups.setdefault(row["id"], []).append(row)
-        return [self._project_game(group) for group in groups.values()]
+            SELECT ranked.*, historical_slots.starts AS historical_starts, historical_slots.matchups
+            FROM ranked JOIN historical_slots USING (source, external_id, team_one, team_two)
+            WHERE rank = 1
+        """.format(
+            link_column="l.link" if links else "NULL AS link",
+            link_join="""LEFT JOIN source_game_links AS l ON l.season = c.season
+                AND l.source = c.source AND l.external_id = o.external_id""" if links else "",
+        ), (season,))
+        projected = [
+            self._project_game(key, group, disputed) for key, group, disputed in reconcile.game_groups(rows, season)
+        ]
+        return sorted(projected, key=lambda game: (game["start"], game["id"]))
 
     @staticmethod
-    def _project_game(rows):
+    def _project_game(key, rows, disputed):
+        rows = sorted(rows, key=lambda row: (
+            row["status"] == "final", row["captured_at"], row["format"] == "grayjay", row["source"], row["external_id"],
+        ), reverse=True)
         first = rows[0]
+        latest = max(rows, key=reconcile.schedule_order)
         scores, decisions = set(), set()
         for row in rows:
             if row["status"] == "final":
@@ -212,16 +240,17 @@ class KnowledgeBase:
                 scores.add(pair if row["home"] == first["home"] else pair[::-1])
                 if row["decision"] is not None:
                     decisions.add(row["decision"])
-        conflict = len(scores) > 1 or len(decisions) > 1
+        conflict = disputed or len(scores) > 1 or len(decisions) > 1
         home_score, away_score = next(iter(scores)) if scores and not conflict else (None, None)
-        game = {field: first[field] for field in ("id", "start", "home", "away", "venue", "status")}
+        game = {field: first[field] for field in ("home", "away", "status")}
         game.update(
+            id=key, start=latest["scheduled_start"], venue=latest["scheduled_venue"],
             status="conflict" if conflict else first["status"],
             home_score=home_score, away_score=away_score,
             decision=next(iter(decisions)) if decisions and not conflict else None,
             sources=[
                 {field: row[field] for field in
-                 ("source", "source_url", "format", "capture", "external_id", "tournament")}
+                 ("source", "source_url", "format", "capture", "schedule_capture", "external_id", "tournament")}
                 for row in rows
             ],
         )
@@ -242,25 +271,17 @@ class KnowledgeBase:
         if first == second:
             raise InputError("head-to-head requires distinct opponents")
         left, right = entities
-        result = dict(played=0, wins=0, losses=0, ties=0, ot_wins=0, ot_losses=0, so_wins=0, so_losses=0,
-                      goals_for=0, goals_against=0, conflicting_games=0)
+        result = snapshot.record()
         for game in self.games(season=season):
             home, away = game["home"], game["away"]
-            is_home = home in left and away in right
-            if not is_home and not (away in left and home in right):
-                continue
-            if game["status"] == "conflict":
-                result["conflicting_games"] += 1
-            if game["status"] != "final":
-                continue
-            gf, ga = game["home_score"], game["away_score"]
-            if not is_home:
-                gf, ga = ga, gf
-            result["played"] += 1
-            result["goals_for"] += gf
-            result["goals_against"] += ga
-            outcome = "wins" if gf > ga else "losses" if gf < ga else "ties"
-            result[outcome] += 1
-            if game["decision"] in ("OT", "SO"):
-                result[f'{game["decision"].lower()}_{outcome}'] += 1
+            if home in left and away in right:
+                snapshot.tally(result, game, home=True)
+            elif away in left and home in right:
+                snapshot.tally(result, game, home=False)
         return result
+
+    def export(self, *, season):
+        season = required_text(season, "season")
+        with self.db:
+            self.db.execute("BEGIN")
+            return snapshot.build_snapshot(self.db, season, self.games(season=season))

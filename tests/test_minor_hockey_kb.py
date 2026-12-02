@@ -192,3 +192,367 @@ def test_cli_loads_and_queries_on_disk(tmp_path):
     ], check=True, capture_output=True)
     result = subprocess.check_output([*command, "h2h", RAMBLERS, BEARCATS, "--season", SEASON])
     assert (json.loads(result)["played"], json.loads(result)["wins"]) == (1, 1)
+
+
+def link_fixture(first=911, second=4001, **fields):
+    return {"game_links": [dict(
+        id="confirmed-opener", season=SEASON, teams=[RAMBLERS, BEARCATS],
+        sources={LEAGUE: first, TOURNAMENT: second}, **fields,
+    )]}
+
+
+def bluenose(kb, **fields):
+    payload = json.loads(fixture("bluenose"))
+    payload["games"][0].update(fields)
+    return kb.ingest(json.dumps(payload).encode(), source=TOURNAMENT, format="bluenose", season=SEASON)
+
+
+def test_seed_catalog_loads_twice_with_distinct_local_squads_and_verified_logo(tmp_path):
+    root = Path(__file__).resolve().parents[1]
+    seed = json.loads((root / "minor_hockey_kb/catalog/2026-27.json").read_bytes())
+    database = tmp_path / "seed.sqlite"
+    with KnowledgeBase(database) as kb:
+        kb.import_catalog(seed)
+        first = kb.export(season=SEASON)
+        kb.import_catalog(seed)
+        assert kb.export(season=SEASON) == first
+        assert kb.lookup_team("CCMHA U13 AA Ramblers", season=SEASON, division="U13AA") == [
+            {"id": RAMBLERS, "name": "Cumberland Ramblers", "organization": "cumberland", "similarity": 1.0},
+        ]
+        for squad in ("Leblanc", "Parrell"):
+            match, = kb.lookup_team(f"Cumberland Ramblers - {squad}", season=SEASON, division="U9 INT")
+            assert match["id"] == f"cumberland-u9-int-{squad.lower()}-2026"
+        assert kb.lookup_team("Cumberland Ramblers", season=SEASON, division="U9-INT") == []
+        assert kb.lookup_team("SCMHA U11 ELKS WHITE", season=SEASON, division="U11-C")[0]["id"] == (
+            "scmha-u11-c-white-2026"
+        )
+        local_logo = root / "assets/logos/ccmha/cumberland-ramblers.png"
+        assert kb.logo(team=RAMBLERS, asset_root=root)["asset"] == str(local_logo)
+        assert first["logos"]["organizations"] == {
+            "cumberland": {
+                "asset_path": "assets/logos/ccmha/cumberland-ramblers.png",
+                "source_url": "https://thomasmccrossin.github.io/amherst-display/assets/logos/ccmha/cumberland-ramblers.png",
+            },
+        }
+        assert len(first["organizations"]) == 7 and len(first["teams"]) == 21
+        assert len({team["division"] for team in first["teams"].values()}) == 9
+    with sqlite3.connect(database) as db:
+        assert db.execute("SELECT COUNT(*) FROM team_aliases").fetchone() == (28,)
+        assert db.execute("SELECT COUNT(*) FROM external_teams").fetchone() == (0,)
+        assert db.execute("""
+            SELECT COUNT(*) FROM (
+                SELECT a.alias, t.division FROM team_aliases AS a JOIN teams AS t ON t.id = a.team
+                GROUP BY a.alias, t.division HAVING COUNT(*) > 1
+            )
+        """).fetchone() == (0,)
+
+
+def test_explicit_source_links_reconcile_a_date_move_already_on_disk(kb):
+    assert bluenose(kb)["errors"] == []
+    assert grayjay(kb, sample_game(game_date="2026-12-07", decision="OT"))["errors"] == []
+    assert len(kb.games(season=SEASON)) == 2
+    kb.import_catalog(link_fixture())
+    game, = kb.games(season=SEASON)
+    assert (game["start"], game["home"], game["away"], game["home_score"], game["away_score"]) == (
+        "2026-12-07T16:00:00.000000+00:00", BEARCATS, RAMBLERS, 3, 4,
+    )
+    assert [(row["source"], row["external_id"]) for row in game["sources"]] == [
+        (LEAGUE, "id:911"), (TOURNAMENT, "id:4001"),
+    ]
+    kb.import_catalog(link_fixture())
+    assert kb.games(season=SEASON) == [game]
+    assert grayjay(kb, sample_game(game_date="2026-12-07", game_start_time="13:30:00", decision="OT"),
+                   time="2026-12-07T20:00:00Z")["errors"] == []
+    moved, = kb.games(season=SEASON)
+    assert (moved["id"], moved["start"]) == (game["id"], "2026-12-07T17:30:00.000000+00:00")
+    assert kb.head_to_head(RAMBLERS, BEARCATS, season=SEASON)["played"] == 1
+
+
+def test_verified_link_survives_doubleheader_without_merging_the_other_game(kb):
+    kb.import_catalog(link_fixture())
+    assert bluenose(kb)["errors"] == []
+    assert grayjay(
+        kb,
+        sample_game(game_start_time="13:00:00"),
+        sample_game(game_id=912, goals_a=0, goals_b=2),
+    )["errors"] == []
+    first, second = kb.games(season=SEASON)
+    assert (first["start"], second["start"]) == (
+        "2026-12-05T16:00:00.000000+00:00", "2026-12-05T17:00:00.000000+00:00",
+    )
+    assert [row["external_id"] for row in first["sources"]] == ["id:912"]
+    assert [row["external_id"] for row in second["sources"]] == ["id:911", "id:4001"]
+    result = kb.head_to_head(RAMBLERS, BEARCATS, season=SEASON)
+    assert (result["played"], result["wins"], result["losses"]) == (2, 1, 1)
+
+
+def test_unverified_cross_source_doubleheader_overlap_does_not_guess(kb):
+    assert grayjay(
+        kb, sample_game(), sample_game(game_id=912, game_start_time="14:00:00", goals_a=0, goals_b=2),
+    )["errors"] == []
+    assert bluenose(kb, start="2026-12-05T14:00:00-04:00")["errors"] == []
+    games = kb.games(season=SEASON)
+    assert {game["sources"][0]["external_id"] for game in games} == {"id:911", "id:912", "id:4001"}
+    assert all(len(game["sources"]) == 1 for game in games)
+
+
+def test_distinct_native_ids_at_same_slot_remain_distinct(kb):
+    assert grayjay(kb, sample_game(), sample_game(game_id=912, goals_a=0, goals_b=2))["errors"] == []
+    games = kb.games(season=SEASON)
+    assert len({game["id"] for game in games}) == 2
+    assert {tuple(row["external_id"] for row in game["sources"]) for game in games} == {
+        ("id:911",), ("id:912",),
+    }
+
+
+def test_same_workspace_id_joins_raw_and_derived_views_at_different_times(kb):
+    assert bluenose(kb, id=911)["errors"] == []
+    assert grayjay(
+        kb, sample_game(game_date="2026-12-07", team_a_id=301, team_b_id=302), source=TOURNAMENT,
+    )["errors"] == []
+    game, = kb.games(season=SEASON)
+    assert (game["start"], game["home_score"], game["away_score"]) == (
+        "2026-12-07T16:00:00.000000+00:00", 3, 4,
+    )
+
+
+def test_links_reject_conflicts_and_report_disputed_finals(kb):
+    kb.import_catalog(link_fixture())
+    duplicate = link_fixture()
+    duplicate["game_links"][0]["id"] = "another-game"
+    with pytest.raises(InputError, match="conflicts with an existing link"):
+        kb.import_catalog(duplicate)
+    with pytest.raises(InputError, match="at least two sources"):
+        incomplete = link_fixture()
+        incomplete["game_links"][0]["sources"] = {LEAGUE: 911}
+        kb.import_catalog(incomplete)
+    assert grayjay(kb, sample_game())["errors"] == []
+    assert bluenose(kb, start="2026-12-07T16:00:00Z", home_score=5)["errors"] == []
+    game, = kb.games(season=SEASON)
+    assert (game["status"], game["home_score"], game["away_score"]) == ("conflict", None, None)
+    result = kb.head_to_head(RAMBLERS, BEARCATS, season=SEASON)
+    assert (result["played"], result["conflicting_games"]) == (0, 1)
+    bad = grayjay(kb, sample_game(
+        league_name="U18-A", team_b_name="Truro Bearcats", team_a_id=201, team_b_id=202,
+    ))
+    assert bad["games"] == 0
+    assert "conflicts with its established matchup" in bad["errors"][0]["error"]
+
+
+def test_catalog_cannot_link_an_existing_id_to_wrong_matchup(kb):
+    assert grayjay(kb, sample_game())["errors"] == []
+    wrong = link_fixture()
+    wrong["game_links"][0]["teams"] = ["cumberland-u18-a-2026", "truro-u18-a-2026"]
+    with pytest.raises(InputError, match="conflicts with linked teams"):
+        kb.import_catalog(wrong)
+    assert bluenose(kb, start="2026-12-07T16:00:00Z")["errors"] == []
+    assert len(kb.games(season=SEASON)) == 2
+
+
+def test_cli_export_is_read_only_and_counts_each_confirmed_game_once(tmp_path):
+    database = tmp_path / "hockey.sqlite"
+    command = [sys.executable, "-m", "minor_hockey_kb", "--db", str(database), "export", "--season", SEASON]
+    missing = subprocess.run(command, capture_output=True)
+    assert missing.returncode == 2
+    assert b"unable to open database" in missing.stderr
+    assert not database.exists()
+
+    with KnowledgeBase(database) as kb:
+        kb.import_catalog(json.loads(fixture("catalog")))
+        kb.import_catalog(link_fixture())
+        assert bluenose(kb, start="2026-12-04T16:00:00Z")["errors"] == []
+        assert grayjay(
+            kb,
+            sample_game(decision="OT"),
+            sample_game(game_id=912, game_date="2026-12-06", goals_a=0, goals_b=2, decision="SO"),
+            sample_game(game_id=913, game_date="2026-12-07", goals_a=3, goals_b=3),
+            sample_game(game_id=914, game_date="2026-12-08", game_locked=0),
+            sample_game(game_id=915, game_date="2026-12-09"),
+        )["errors"] == []
+        assert grayjay(
+            kb, sample_game(game_id=1000, game_date="2026-12-09", goals_a=5), source="other.example",
+        )["errors"] == []
+
+    before = database.read_bytes()
+    output = subprocess.check_output(command)
+    assert subprocess.check_output(command) == output
+    assert database.read_bytes() == before
+    result = json.loads(output)
+    assert result["schema_version"] == 1 and result["season"] == SEASON
+    assert result["organizations"]["cumberland"] == {
+        "name": "Cumberland County Minor Hockey Association", "region": "Nova Scotia",
+        "aliases": ["ccmha", "cumberland", "cumberland county minor hockey association"],
+    }
+    expected = dict(played=3, wins=1, losses=1, ties=1, ot_wins=1, ot_losses=0, so_wins=0, so_losses=1,
+                    goals_for=7, goals_against=8, conflicting_games=1)
+    assert result["teams"][RAMBLERS]["record"] == expected
+    assert result["head_to_head"][RAMBLERS] == {BEARCATS: expected}
+    assert result["head_to_head"][BEARCATS][RAMBLERS] == dict(
+        expected, ot_wins=0, ot_losses=1, so_wins=1, so_losses=0, goals_for=8, goals_against=7,
+    )
+    assert result["head_to_head"]["cumberland-u18-a-2026"] == {}
+    assert result["teams"]["cumberland-u18-a-2026"]["record"]["played"] == 0
+    assert result["logos"]["teams"][BEARCATS] == {
+        "asset_path": None, "source_url": "https://example.test/truro-u13.png",
+    }
+
+
+def test_phase_one_database_exports_before_link_tables_are_installed(tmp_path):
+    database = tmp_path / "phase-one.sqlite"
+    with KnowledgeBase(database) as kb:
+        kb.import_catalog(json.loads(fixture("catalog")))
+        assert bluenose(kb)["errors"] == []
+        report = grayjay(kb, sample_game(game_date="2026-12-07", decision="OT"))
+        assert report["errors"] == []
+    with sqlite3.connect(database) as db:
+        db.executescript("DROP TABLE source_game_links; DROP TABLE game_links;")
+    before = database.read_bytes()
+    with KnowledgeBase(database, read_only=True) as kb:
+        assert kb.export(season=SEASON)["head_to_head"][RAMBLERS][BEARCATS]["played"] == 2
+    assert database.read_bytes() == before
+    with KnowledgeBase(database) as kb:
+        kb.import_catalog(link_fixture())
+        assert kb.export(season=SEASON)["head_to_head"][RAMBLERS][BEARCATS]["played"] == 1
+
+
+def test_colliding_slot_cannot_join_an_already_linked_source_with_a_different_id(kb):
+    kb.import_catalog(link_fixture())
+    assert bluenose(kb)["errors"] == []
+    assert grayjay(kb, sample_game(game_date="2026-12-07"))["errors"] == []
+    assert bluenose(kb, id=4002, start="2026-12-07T16:00:00Z", home_score=2, away_score=3)["errors"] == []
+    assert {frozenset(row["external_id"] for row in game["sources"]) for game in kb.games(season=SEASON)} == {
+        frozenset(("id:911", "id:4001")), frozenset(("id:4002",)),
+    }
+
+
+def test_two_feeds_reporting_each_game_of_unlinked_doubleheader_do_not_double_count(kb):
+    assert grayjay(
+        kb, sample_game(), sample_game(game_id=912, game_start_time="14:00:00", goals_a=0, goals_b=2),
+    )["errors"] == []
+    assert bluenose(kb)["errors"] == []
+    assert bluenose(kb, id=4002, start="2026-12-05T14:00:00-04:00", home_score=0, away_score=2)["errors"] == []
+    games = kb.games(season=SEASON)
+    assert len(games) == 4
+    assert {game["status"] for game in games} == {"conflict"}
+    record = kb.export(season=SEASON)["teams"][RAMBLERS]["record"]
+    assert (record["played"], record["wins"], record["losses"]) == (0, 0, 0)
+
+    links = link_fixture()
+    second = link_fixture(912, 4002)["game_links"][0]
+    links["game_links"].append(dict(second, id="confirmed-rematch"))
+    kb.import_catalog(links)
+    result = kb.head_to_head(RAMBLERS, BEARCATS, season=SEASON)
+    assert (result["played"], result["wins"], result["losses"], result["conflicting_games"]) == (2, 1, 1, 0)
+
+
+def test_newer_schedule_update_preserves_an_older_final(kb):
+    first = grayjay(kb, sample_game(decision="OT"))
+    correction = grayjay(
+        kb, sample_game(game_date="2026-12-07", venue_name="Springhill", game_locked=0),
+        time="2026-12-07T16:00:00Z",
+    )
+    assert correction["errors"] == []
+    game, = kb.games(season=SEASON)
+    assert (game["start"], game["venue"], game["status"], game["home_score"], game["away_score"], game["decision"]) == (
+        "2026-12-07T16:00:00.000000+00:00", "Springhill", "final", 3, 4, "OT",
+    )
+    claim, = game["sources"]
+    assert (claim["capture"], claim["schedule_capture"]) == (first["capture"], correction["capture"])
+
+
+def test_verified_move_keeps_stale_doubleheader_report_disputed(kb):
+    third = "third.example"
+    links = link_fixture()
+    second = link_fixture()["game_links"][0]
+    links["game_links"].append(dict(second, id="confirmed-rematch", sources={TOURNAMENT: 4002, third: 9002}))
+    kb.import_catalog(links)
+    assert bluenose(kb)["errors"] == []
+    assert bluenose(kb, id=4002, start="2026-12-05T14:00:00-04:00", home_score=0, away_score=2)["errors"] == []
+    assert grayjay(kb, sample_game(game_date="2026-12-06"))["errors"] == []
+    assert grayjay(
+        kb, sample_game(game_id=9001),
+        sample_game(game_id=9002, game_start_time="14:00:00", goals_a=0, goals_b=2), source=third,
+    )["errors"] == []
+    games = kb.games(season=SEASON)
+    assert [(game["start"], game["status"], {row["external_id"] for row in game["sources"]}) for game in games] == [
+        ("2026-12-05T16:00:00.000000+00:00", "conflict", {"id:9001"}),
+        ("2026-12-05T18:00:00.000000+00:00", "final", {"id:4002", "id:9002"}),
+        ("2026-12-06T16:00:00.000000+00:00", "final", {"id:911", "id:4001"}),
+    ]
+    record = kb.export(season=SEASON)["teams"][RAMBLERS]["record"]
+    assert (record["played"], record["wins"], record["losses"], record["conflicting_games"]) == (2, 1, 1, 1)
+    assert bluenose(kb, start="2026-12-06T16:00:00Z")["errors"] == []
+    assert kb.games(season=SEASON)[0]["status"] == "conflict"
+    assert kb.export(season=SEASON)["teams"][RAMBLERS]["record"] == record
+
+
+def test_moved_game_keeps_original_days_distinct_source_ids_as_doubleheader_evidence(kb):
+    kb.import_catalog(link_fixture())
+    assert bluenose(kb)["errors"] == []
+    assert grayjay(
+        kb, sample_game(), sample_game(game_id=912, game_start_time="14:00:00"),
+    )["errors"] == []
+    assert grayjay(
+        kb, sample_game(game_id=801, game_start_time="14:00:00"), source="third.example",
+    )["errors"] == []
+    assert [game["status"] for game in kb.games(season=SEASON)] == ["final", "conflict", "conflict"]
+
+    assert grayjay(kb, sample_game(game_date="2026-12-06"), time="2026-12-06T20:00:00Z")["errors"] == []
+    assert bluenose(kb, start="2026-12-06T16:00:00Z")["errors"] == []
+    assert [game["status"] for game in kb.games(season=SEASON)] == ["conflict", "conflict", "final"]
+
+
+def test_disputed_doubleheader_reports_stay_disputed_after_both_move(kb):
+    assert grayjay(kb, sample_game(), sample_game(game_id=912, game_start_time="14:00:00"))["errors"] == []
+    assert bluenose(kb)["errors"] == []
+    assert {game["status"] for game in kb.games(season=SEASON)} == {"conflict"}
+    assert grayjay(kb, sample_game(game_date="2026-12-06"), time="2026-12-06T20:00:00Z")["errors"] == []
+    assert bluenose(kb, start="2026-12-07T16:00:00Z")["errors"] == []
+    games = kb.games(season=SEASON)
+    assert [game["start"] for game in games] == [
+        "2026-12-05T18:00:00.000000+00:00",
+        "2026-12-06T16:00:00.000000+00:00",
+        "2026-12-07T16:00:00.000000+00:00",
+    ]
+    assert {game["status"] for game in games} == {"conflict"}
+    assert kb.export(season=SEASON)["teams"][RAMBLERS]["record"]["played"] == 0
+
+
+def test_cli_export_excludes_legacy_source_id_reused_for_different_matchups(tmp_path):
+    database = tmp_path / "legacy.sqlite"
+    with KnowledgeBase(database) as kb:
+        kb.import_catalog(json.loads(fixture("catalog")))
+        assert grayjay(
+            kb, sample_game(), sample_game(game_id=913, game_start_time="14:00:00"),
+            sample_game(game_id=914, league_name="U18-A", team_b_name="Truro Bearcats",
+                        team_a_id=201, team_b_id=202),
+        )["errors"] == []
+    # Phase 1 accepted the same source ID for different teams across captures.
+    # Reconstruct that schema and data without weakening the current importer.
+    with sqlite3.connect(database) as db:
+        db.executescript("""
+            DROP TABLE source_game_links;
+            DROP TABLE game_links;
+            DROP INDEX observations_source_ref;
+            INSERT INTO captures
+                (source, season, format, captured_at, source_url, digest, payload, report)
+            SELECT source, season, format, '2026-12-08T00:00:00.000000+00:00',
+                source_url, digest, payload, report FROM captures WHERE id = 1;
+            UPDATE game_observations SET capture = 2, external_id = 'id:911' WHERE external_id = 'id:914';
+        """)
+    original = database.read_bytes()
+    output = subprocess.check_output([
+        sys.executable, "-m", "minor_hockey_kb", "--db", str(database), "export", "--season", SEASON,
+    ])
+    assert database.read_bytes() == original
+    teams = json.loads(output)["teams"]
+    assert (teams[RAMBLERS]["record"]["played"], teams[RAMBLERS]["record"]["conflicting_games"]) == (1, 1)
+    older_team = teams["cumberland-u18-a-2026"]["record"]
+    assert (older_team["played"], older_team["conflicting_games"]) == (0, 1)
+
+    with KnowledgeBase(database) as kb:
+        assert grayjay(
+            kb, sample_game(game_id=800, game_start_time="13:00:00"), source="third.example",
+        )["errors"] == []
+        record = kb.export(season=SEASON)["teams"][RAMBLERS]["record"]
+    assert (record["played"], record["conflicting_games"]) == (0, 3)

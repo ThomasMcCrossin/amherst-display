@@ -1,0 +1,233 @@
+{
+  "organizations": [
+    {
+      "slug": "cape-breton-west",
+      "name": "Cape Breton West Islanders",
+      "region": "Nova Scotia",
+      "aliases": [
+        "Cape Breton West"
+      ]
+    },
+    {
+      "slug": "cumberland",
+      "name": "Cumberland County Minor Hockey Association",
+      "region": "Nova Scotia",
+      "aliases": [
+        "Cumberland",
+        "CCMHA"
+      ],
+      "logo_path": "assets/logos/ccmha/cumberland-ramblers.png",
+      "logo_url": "https://thomasmccrossin.github.io/amherst-display/assets/logos/ccmha/cumberland-ramblers.png"
+    },
+    {
+      "slug": "pictou-county",
+      "name": "Pictou County Crushers",
+      "region": "Nova Scotia",
+      "aliases": [
+        "Pictou County"
+      ]
+    },
+    {
+      "slug": "scmha",
+      "name": "SCMHA Elks",
+      "region": "Nova Scotia",
+      "aliases": [
+        "SCMHA"
+      ]
+    },
+    {
+      "slug": "tatamagouche",
+      "name": "Tatamagouche Titans",
+      "region": "Nova Scotia",
+      "aliases": [
+        "Tatamagouche"
+      ]
+    },
+    {
+      "slug": "truro",
+      "name": "Truro Bearcats",
+      "region": "Nova Scotia",
+      "aliases": [
+        "Truro"
+      ]
+    },
+    {
+      "slug": "west-colchester",
+      "name": "West Colchester Cobras",
+      "region": "Nova Scotia",
+      "aliases": [
+        "West Colchester"
+      ]
+    }
+  ],
+  "teams": [
+    {
+      "id": "cape-breton-west-u11-aa-2026",
+      "season": "2026-27",
+      "division": "U11-AA",
+      "organization": "cape-breton-west",
+      "name": "Cape Breton West Islanders"
+    },
+    {
+      "id": "cumberland-u11-aa-2026",
+      "season": "2026-27",
+      "division": "U11-AA",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers",
+      "aliases": [
+        "CCMHA Ramblers"
+      ]
+    },
+    {
+      "id": "cumberland-u11-c-2026",
+      "season": "2026-27",
+      "division": "U11-C",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers",
+      "aliases": [
+        "CCMHA Ramblers"
+      ]
+    },
+    {
+      "id": "cumberland-u13-aa-2026",
+      "season": "2026-27",
+      "division": "U13-AA",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers",
+      "aliases": [
+        "CCMHA Ramblers"
+      ]
+    },
+    {
+      "id": "cumberland-u15-aa-2026",
+      "season": "2026-27",
+      "division": "U15-AA",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers",
+      "aliases": [
+        "CCMHA Ramblers"
+      ]
+    },
+    {
+      "id": "cumberland-u15-c-1-2026",
+      "season": "2026-27",
+      "division": "U15-C",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers 1"
+    },
+    {
+      "id": "cumberland-u18-a-2026",
+      "season": "2026-27",
+      "division": "U18-A",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers",
+      "aliases": [
+        "CCMHA Ramblers"
+      ]
+    },
+    {
+      "id": "cumberland-u18-c-2026",
+      "season": "2026-27",
+      "division": "U18-C",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers",
+      "aliases": [
+        "CCMHA Ramblers"
+      ]
+    },
+    {
+      "id": "cumberland-u9-dev-development-2026",
+      "season": "2026-27",
+      "division": "U9-DEV",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers - Development"
+    },
+    {
+      "id": "cumberland-u9-int-leblanc-2026",
+      "season": "2026-27",
+      "division": "U9-INT",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers - Leblanc"
+    },
+    {
+      "id": "cumberland-u9-int-parrell-2026",
+      "season": "2026-27",
+      "division": "U9-INT",
+      "organization": "cumberland",
+      "name": "Cumberland Ramblers - Parrell"
+    },
+    {
+      "id": "pictou-county-u15-aa-2026",
+      "season": "2026-27",
+      "division": "U15-AA",
+      "organization": "pictou-county",
+      "name": "Pictou County Crushers"
+    },
+    {
+      "id": "scmha-u11-c-white-2026",
+      "season": "2026-27",
+      "division": "U11-C",
+      "organization": "scmha",
+      "name": "SCMHA Elks White",
+      "aliases": [
+        "SCMHA U11 ELKS WHITE"
+      ]
+    },
+    {
+      "id": "tatamagouche-u18-c-2026",
+      "season": "2026-27",
+      "division": "U18-C",
+      "organization": "tatamagouche",
+      "name": "Tatamagouche Titans"
+    },
+    {
+      "id": "truro-u13-aa-2026",
+      "season": "2026-27",
+      "division": "U13-AA",
+      "organization": "truro",
+      "name": "Truro Bearcats"
+    },
+    {
+      "id": "truro-u15-c-2-croft-2026",
+      "season": "2026-27",
+      "division": "U15-C",
+      "organization": "truro",
+      "name": "Truro Bearcats 2 - Croft"
+    },
+    {
+      "id": "truro-u18-a-2026",
+      "season": "2026-27",
+      "division": "U18-A",
+      "organization": "truro",
+      "name": "Truro Bearcats"
+    },
+    {
+      "id": "truro-u18-c-1-2026",
+      "season": "2026-27",
+      "division": "U18-C",
+      "organization": "truro",
+      "name": "Truro Bearcats 1"
+    },
+    {
+      "id": "truro-u9-dev-porter-2026",
+      "season": "2026-27",
+      "division": "U9-DEV",
+      "organization": "truro",
+      "name": "Truro Bearcats - Porter"
+    },
+    {
+      "id": "truro-u9-int-2026",
+      "season": "2026-27",
+      "division": "U9-INT",
+      "organization": "truro",
+      "name": "Truro Bearcats"
+    },
+    {
+      "id": "west-colchester-u9-int-2026",
+      "season": "2026-27",
+      "division": "U9-INT",
+      "organization": "west-colchester",
+      "name": "West Colchester Cobras"
+    }
+  ]
+}
