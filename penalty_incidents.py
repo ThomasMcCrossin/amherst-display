@@ -47,11 +47,15 @@ def is_fight(infraction: Any) -> bool:
     return bool(FIGHT_RE.search(str(infraction or "")))
 
 
+def is_explicit_notable_penalty(infraction: Any) -> bool:
+    return bool(EXPLICIT_NOTABLE_RE.search(str(infraction or "")))
+
+
 def is_administrative_penalty(infraction: Any) -> bool:
     label = str(infraction or "")
     # A sheet can name both an administrative infraction and an explicit serious call,
     # such as delay of game followed by a penalty shot. Generic "Major" is less specific.
-    return bool(ROUTINE_BENCH_RE.search(label) and not EXPLICIT_NOTABLE_RE.search(label))
+    return bool(ROUTINE_BENCH_RE.search(label) and not is_explicit_notable_penalty(label))
 
 
 def is_consequential_penalty(infraction: Any, minutes: Any) -> bool:
@@ -96,7 +100,7 @@ def _classify(calls: Sequence[tuple], player_count: int, *, for_review: bool) ->
     if player_count >= SCRUM_MIN_PENALTIES:
         return "scrum"
     if any(is_consequential_penalty(inf, mins) or
-           (for_review and EXPLICIT_NOTABLE_RE.search(str(inf or ""))) for inf, mins in calls):
+           (for_review and is_explicit_notable_penalty(inf)) for inf, mins in calls):
         return "major"
     return "minor"
 

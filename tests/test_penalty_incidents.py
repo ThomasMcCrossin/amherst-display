@@ -236,8 +236,11 @@ def test_game_tv_reel_uses_official_elapsed_clock_and_hashes_the_proven_cut(tmp_
         (1, "16:00", "A", "Bench", "Too Many Men", 2, 400),
         (1, "16:00", "H", "Al", "Roughing", 2, 400),
         (1, "16:00", "A", "Bo", "Roughing", 2, 400),
+        (1, "15:00", "A", "Bo", "Major", 5, 500),
+        (1, "15:00", "A", "Bo", "Delay of Game / Penalty Shot", 0, 500),
     ])
-    fight, scrum = incidents.build_incidents(tmp_path)
+    all_incidents = incidents.build_incidents(tmp_path)
+    fight, scrum, shot = all_incidents
     verdict = {"decision": "keep", "event_visible": True, "confidence": 0.90,
                "visible_evidence": {"kind": "visible_incident", "identity": "Away #8", "t": 7},
                "evidence": [{"t": 7, "what": "Away #8 grapples with Home #17"}]}
@@ -247,16 +250,16 @@ def test_game_tv_reel_uses_official_elapsed_clock_and_hashes_the_proven_cut(tmp_
               "steps": [{"step": s, "valid": True} for s in ("r1", "a1")]}
     unproven = dict(result, a1={"agree": True, "visible_evidence_confirmed": False})
     video, out = tmp_path / "video.mp4", tmp_path / "review"
-    overrides = apply.write_overrides(tmp_path, out, video, [fight, scrum],
-                                     {fight["id"]: result, scrum["id"]: unproven}, {})
+    overrides = apply.write_overrides(tmp_path, out, video, all_incidents,
+                                     {fight["id"]: result, scrum["id"]: unproven, shot["id"]: unproven}, {})
 
     def cut(source, start, end, dest):
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(f"{source.name} {start:g} {end:g}")
 
     monkeypatch.setattr(apply, "cut_clip", cut)
-    output = apply.apply_overrides(tmp_path, out, video, [fight, scrum], overrides, reel_mode="with-rough")
-    proven_entry, unproven_entry = json.loads(Path(output["manifests"]["main"]).read_text())["clips"]
+    output = apply.apply_overrides(tmp_path, out, video, all_incidents, overrides, reel_mode="with-rough")
+    proven_entry, unproven_entry, shot_entry = json.loads(Path(output["manifests"]["main"]).read_text())["clips"]
     assert (proven_entry["period"], proven_entry["time"], proven_entry["infraction"]) == (1, "3:00", "Fighting")
     assert proven_entry["tv_proof"] == {
         "id": "fight_p1_3-00", "kind": "other", "evidence": "visible_incident",
@@ -269,3 +272,4 @@ def test_game_tv_reel_uses_official_elapsed_clock_and_hashes_the_proven_cut(tmp_
     assert unproven_entry["player"]["name"] == "Al"
     assert [row["player"] for row in unproven_entry["penalties"]] == ["Al", "Bo", "Bench"]
     assert "tv_clip_path" not in unproven_entry
+    assert shot_entry["infraction"] == "Delay of Game / Penalty Shot"
