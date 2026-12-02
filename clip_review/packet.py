@@ -86,7 +86,9 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
     # or misplaced anchor and for the lead-in, celebration and identity cues.
     focus_name, focus_plan = "goal_focus", GOAL_FOCUS
     if cls in ROUGH_CLASSES:
-        doc["tv_proof_target"] = tv_proof_target(inc)
+        target = tv_proof_target(inc)
+        if target:
+            doc["tv_proof_target"] = target
         focus_name, focus_plan = "whistle_focus", WHISTLE_FOCUS
     if cls == "goal" or cls in ROUGH_CLASSES:
         doc[focus_name] = dict(focus_plan, **{

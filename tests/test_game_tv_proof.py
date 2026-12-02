@@ -104,6 +104,7 @@ def test_game_tv_rejects_unproven_or_changed_penalty_windows(incident_review, se
 
 def test_game_tv_rejects_even_visually_confirmed_routine_penalties(incident_review):
     assert game_tv_proof(incident_review, dict(FIGHT, **{"class": "minor"})) is None
+    assert game_tv_proof(incident_review, dict(FIGHT, time_remaining=None)) is None
 
 
 def test_game_tv_rejects_penalty_proof_using_escalation_or_cached_override(incident_review):

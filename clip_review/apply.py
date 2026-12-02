@@ -146,6 +146,9 @@ def apply_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[
                 cut_clip(video, w["in"], w["out"], path)
                 stamp.write_text(want)
         ev = _primary_event(inc)
+        if inc["kind"] == "penalty":
+            # The Game TV scorer maps clip timestamps against the official elapsed clock.
+            ev.update(period=inc["period"], time=inc["time_elapsed"])
         if inc["class"] == "scrum":  # one clip for the whole stoppage; overlays read these fields
             from penalty_incidents import scrum_summary
             ev.update(kind="scrum", penalties=inc["rows"], penalty_count=len(inc["rows"]),

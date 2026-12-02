@@ -86,7 +86,7 @@ def fmt_clock(sec: Optional[int]) -> str:
 
 
 def penalty_class(e: Dict[str, Any]) -> str:
-    return incident_kind([(e.get("infraction"), e.get("minutes"))])
+    return incident_kind([(e.get("infraction"), e.get("minutes"))], participants=[None])
 
 
 CLASS_RANK = {"goal": 4, "fight": 3, "major": 2, "scrum": 1, "minor": 0}
@@ -97,7 +97,8 @@ ROUGH_CLASSES = NOTABLE_KINDS
 def tv_proof_target(incident: Dict[str, Any]) -> Optional[Dict[str, str]]:
     if incident["kind"] == "goal":
         return {"kind": "goal", "evidence": "visible_goal"}
-    if incident["kind"] == "penalty" and incident.get("class") in ROUGH_CLASSES:
+    if (incident["kind"] == "penalty" and incident.get("class") in ROUGH_CLASSES
+            and incident.get("time_remaining", True) is not None):
         return {"kind": "other", "evidence": "visible_incident"}
     return None
 
@@ -185,6 +186,9 @@ def build_incidents(game_dir: Path, *, tv_empty_net_windows: bool = False,
         period, clock = _stoppage_key(first)
         length = clock_rules.period_length_seconds(period)
         elapsed = clock if config.BOX_SCORE_TIME_IS_ELAPSED or clock is None else length + clock
+        elapsed_label = first.get("time")
+        if elapsed is not None:
+            elapsed_label = str(elapsed_label).strip().replace(".", ":") if config.BOX_SCORE_TIME_IS_ELAPSED else fmt_clock(elapsed)
         rows, participants = [], []
         for e in cluster:
             player = e.get("player")
@@ -212,7 +216,7 @@ def build_incidents(game_dir: Path, *, tv_empty_net_windows: bool = False,
         matched = anchor or first
         incidents.append({
             "kind": "penalty", "class": cls, "period": period or first.get("period"),
-            "time_elapsed": first.get("time") if config.BOX_SCORE_TIME_IS_ELAPSED else fmt_clock(elapsed),
+            "time_elapsed": elapsed_label,
             "time_remaining": None if elapsed is None else fmt_clock(length - elapsed),
             "video_time": vt, "engine_in": start, "engine_out": end, "engine_source": source,
             "clip_filename": None, "clip_path": None, "rows": rows, "events": cluster,

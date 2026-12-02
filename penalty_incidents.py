@@ -30,8 +30,12 @@ T = TypeVar("T")
 SCRUM_CLOCK_TOLERANCE_S = 5
 SCRUM_MIN_PENALTIES = 2
 
-CONSEQUENTIAL_RE = re.compile(r"fight|major|misconduct|match[\s-]+penalty|gross|penalty[\s-]+shot", re.I)
-ROUTINE_BENCH_RE = re.compile(r"delay(?:[\s-]+of)?[\s-]+game|too[\s-]+many[\s-]+men|bench[\s-]+minor", re.I)
+CONSEQUENTIAL_RE = re.compile(r"fight|major|misconduct|match[\s-]+penalty|gross", re.I)
+PENALTY_SHOT_RE = re.compile(r"penalty[\s-]+shot", re.I)
+ROUTINE_BENCH_RE = re.compile(
+    r"delay(?:ing)?(?:[\s-]+(?:of|the))?[\s-]+game|too[\s-]+many[\s-]+(?:men|players)|bench[\s-]+minor",
+    re.I,
+)
 FIGHT_RE = re.compile(r"fight", re.I)
 MAJOR_MINUTES = 5
 
@@ -44,7 +48,7 @@ def is_fight(infraction: Any) -> bool:
 
 
 def is_consequential_penalty(infraction: Any, minutes: Any) -> bool:
-    """A major (5+ minutes) or a named consequential penalty, including a penalty shot."""
+    """A major (5+ minutes) or a named major, fight, misconduct or match penalty."""
     return penalty_minutes(minutes) >= MAJOR_MINUTES or bool(CONSEQUENTIAL_RE.search(str(infraction or "")))
 
 
@@ -81,17 +85,19 @@ def cluster_by_stoppage(
 
 def incident_kind(infractions_minutes: Sequence[tuple], *, participants: Sequence[Any] | None = None) -> str:
     """Rank a stoppage from its calls, optionally with the identity for each penalized player."""
-    if any(is_fight(inf) for inf, _ in infractions_minutes):
+    calls = infractions_minutes
+    player_count = len(calls)
+    if participants is not None:
+        review_calls = [(inf, mins, player) for (inf, mins), player in zip(calls, participants, strict=True)
+                        if not ROUTINE_BENCH_RE.search(str(inf or ""))]
+        calls = [(inf, mins) for inf, mins, _ in review_calls]
+        player_count = len({player for _, _, player in review_calls if player is not None})
+    if any(is_fight(inf) for inf, _ in calls):
         return "fight"
-    # The all-penalties cutter keeps coincident calls together even when it
-    # has not supplied player identities for highlight selection.
-    player_count = len(infractions_minutes) if participants is None else len({
-        player for (inf, _), player in zip(infractions_minutes, participants, strict=True)
-        if player is not None and not ROUTINE_BENCH_RE.search(str(inf or ""))
-    })
     if player_count >= SCRUM_MIN_PENALTIES:
         return "scrum"
-    if any(is_consequential_penalty(inf, mins) for inf, mins in infractions_minutes):
+    if any(is_consequential_penalty(inf, mins) or
+           (participants is not None and PENALTY_SHOT_RE.search(str(inf or ""))) for inf, mins in calls):
         return "major"
     return "minor"
 

@@ -33,6 +33,7 @@ def test_consequential_penalties_and_fight_kind():
     assert pi.incident_kind([("Fighting - Major", 5), ("Fighting - Major", 5)]) == "fight"
     assert pi.incident_kind([("Hooking - Minor", 2)]) == "minor"
     assert pi.incident_kind([("Roughing - Minor", 2), ("Roughing - Minor", 2)]) == "scrum"
+    assert pi.incident_kind([("Penalty Shot", 0)]) == "minor"  # legacy all-penalties cutter
 
 
 def test_scrum_summary_lists_every_penalty():
@@ -166,7 +167,7 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
 
     data = write_penalties(tmp_path, [
         (1, "1:00", "H", "Bench", "Delay of Game", 2, 80),
-        (1, "1:04", "A", "Bench", "Too Many Men", 2, 84),
+        (1, "1:04", "A", "Bench", "Too Many Men - Major", 5, 84),  # noisy box-score label
         (1, "2:00", "H", "Al", "Roughing", 2, 170),
         (1, "2:00", "H", " Al ", "Slashing", 2, 170),
         (1, "3:00", "H", "Al", "Roughing", 2, 300),
@@ -211,3 +212,46 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
     decodes.clear()
     packet.build_packets(tmp_path, video, data / "packets", kinds={"wanted"})
     assert decodes == []
+
+
+def test_game_tv_reel_uses_official_elapsed_clock_and_hashes_the_proven_cut(tmp_path, monkeypatch):
+    import hashlib
+
+    from clip_review import apply, incidents
+
+    monkeypatch.setattr(incidents.config, "BOX_SCORE_TIME_IS_ELAPSED", False)
+    write_penalties(tmp_path, [
+        (1, "17:00", "H", "Al", "Roughing", 2, 300),
+        (1, "16:58", "A", "Bo", "Fighting", 5, 302),
+        (1, "16:00", "A", "Bo", "Boarding", 5, 400),
+    ])
+    fight, boarding = incidents.build_incidents(tmp_path)
+    verdict = {"decision": "keep", "event_visible": True, "confidence": 0.90,
+               "visible_evidence": {"kind": "visible_incident", "identity": "Away #8", "t": 7},
+               "evidence": [{"t": 7, "what": "Away #8 grapples with Home #17"}]}
+    window = {"in_t": -30, "out_t": 45}
+    result = {"source_sha256": "test-source", "engine_window": window, "final": dict(window, status="keep"),
+              "verdict": verdict, "a1": {"agree": True, "visible_evidence_confirmed": True},
+              "steps": [{"step": s, "valid": True} for s in ("r1", "a1")]}
+    unproven = dict(result, a1={"agree": True, "visible_evidence_confirmed": False})
+    video, out = tmp_path / "video.mp4", tmp_path / "review"
+    overrides = apply.write_overrides(tmp_path, out, video, [fight, boarding],
+                                     {fight["id"]: result, boarding["id"]: unproven}, {})
+
+    def cut(source, start, end, dest):
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(f"{source.name} {start:g} {end:g}")
+
+    monkeypatch.setattr(apply, "cut_clip", cut)
+    output = apply.apply_overrides(tmp_path, out, video, [fight, boarding], overrides, reel_mode="with-rough")
+    proven_entry, unproven_entry = json.loads(Path(output["manifests"]["main"]).read_text())["clips"]
+    assert (proven_entry["period"], proven_entry["time"], proven_entry["infraction"]) == (1, "3:00", "Fighting")
+    assert proven_entry["tv_proof"] == {
+        "id": "fight_p1_3-00", "kind": "other", "evidence": "visible_incident",
+        "status": "proven", "confidence": 0.90, "escalated": False,
+    }
+    tv_clip = tmp_path / proven_entry["tv_clip_path"]
+    assert tv_clip.read_bytes() == b"video.mp4 270 345"
+    assert proven_entry["tv_clip_sha256"] == hashlib.sha256(tv_clip.read_bytes()).hexdigest()
+    assert (unproven_entry["time"], unproven_entry["review_status"]) == ("4:00", "keep")
+    assert "tv_clip_path" not in unproven_entry
