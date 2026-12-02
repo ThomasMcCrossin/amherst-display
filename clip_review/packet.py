@@ -14,10 +14,14 @@ from tempfile import NamedTemporaryFile, mkdtemp
 from typing import Any, Dict, List, Optional
 
 from . import SKILL_DIR, frames
-from .incidents import BOUNDS, COARSE, COARSE_ALERT_GOAL, build_incidents, clock_to_seconds, game_info
+from .incidents import (
+    BOUNDS, CLASS_RANK, COARSE, COARSE_ALERT_GOAL, ROUGH_CLASSES,
+    build_incidents, clock_to_seconds, game_info, tv_proof_target,
+)
 
 PACKET_SCHEMA = "hockey-clip-review/incident@1"
 GOAL_FOCUS = {"from": -10.0, "to": 2.0, "step": 0.5}
+WHISTLE_FOCUS = {"from": -6.0, "to": 10.0, "step": 0.5}
 
 
 def slug(text: str) -> str:
@@ -49,7 +53,7 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
                  incidents: List[Dict[str, Any]], source_sha256: str) -> Optional[Path]:
     """Write (or reuse) the packet for one incident. None when the engine never placed it."""
     t0 = inc["video_time"]
-    if t0 is None:
+    if t0 is None or (inc["kind"] == "penalty" and not 0 <= t0 < duration):
         return None
     pk = root / inc["id"]
     cls = inc["class"]
@@ -68,7 +72,7 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
         "game": {k: game[k] for k in ("name", "date", "game_id")},
         "teams": {"home": game["home"], "away": game["away"]},
         "period": inc["period"], "time_elapsed": inc["time_elapsed"],
-        "time_remaining": None if remaining is None else f"{remaining // 60}:{remaining % 60:02d}",
+        "time_remaining": inc.get("time_remaining", None if remaining is None else f"{remaining // 60}:{remaining % 60:02d}"),
         "sheet_rows": inc["rows"],
         "video": str(video), "source_sha256": source_sha256, "video_duration": round(duration, 2), "anchor": round(float(t0), 2),
         "engine_window": {"in_t": bounds["engine_in"], "out_t": bounds["engine_out"], "source": inc["engine_source"]},
@@ -80,10 +84,14 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
     }
     # A goal clock stop is a search cue. Preserve the wide fallback for a late
     # or misplaced anchor and for the lead-in, celebration and identity cues.
-    if cls == "goal":
-        doc["goal_focus"] = dict(GOAL_FOCUS, **{
-            "from": max(round(lo, 2), GOAL_FOCUS["from"]),
-            "to": min(round(hi, 2), GOAL_FOCUS["to"]),
+    focus_name, focus_plan = "goal_focus", GOAL_FOCUS
+    if cls in ROUGH_CLASSES:
+        doc["tv_proof_target"] = tv_proof_target(inc)
+        focus_name, focus_plan = "whistle_focus", WHISTLE_FOCUS
+    if cls == "goal" or cls in ROUGH_CLASSES:
+        doc[focus_name] = dict(focus_plan, **{
+            "from": max(round(lo, 2), focus_plan["from"]),
+            "to": min(round(hi, 2), focus_plan["to"]),
         })
     old = None
     if (pk / "incident.json").exists():
@@ -94,10 +102,11 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
     sheets_ok = (bool(old) and old.get("anchor") == doc["anchor"] and old.get("coarse") == doc["coarse"]
                  and old.get("source_sha256") == source_sha256 and old.get("coarse_sheets")
                  and all((pk / s["path"]).is_file() for s in old["coarse_sheets"]))
-    focus = doc.get("goal_focus")
+    focus = doc.get(focus_name)
+    focus_sheets = f"{focus_name}_sheets"
     focus_ok = (focus and old and old.get("source_sha256") == source_sha256 and old.get("anchor") == doc["anchor"]
-                and old.get("goal_focus") == focus and old.get("goal_focus_sheets")
-                and all((pk / s["path"]).is_file() for s in old["goal_focus_sheets"]))
+                and old.get(focus_name) == focus and old.get(focus_sheets)
+                and all((pk / s["path"]).is_file() for s in old[focus_sheets]))
     pk.mkdir(parents=True, exist_ok=True)
     generation = None
     temp_path = None
@@ -105,12 +114,12 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
         if sheets_ok:
             doc["coarse_sheets"] = old["coarse_sheets"]
         if focus_ok:
-            doc["goal_focus_sheets"] = old["goal_focus_sheets"]
+            doc[focus_sheets] = old[focus_sheets]
         if not sheets_ok or (focus and not focus_ok):
             sheets_dir = pk / "sheets"
             sheets_dir.mkdir(exist_ok=True)
             generation = Path(mkdtemp(prefix="packet-", dir=sheets_dir))
-            for name, plan, reuse in (("coarse", doc["coarse"], sheets_ok), ("goal_focus", focus, focus_ok)):
+            for name, plan, reuse in (("coarse", doc["coarse"], sheets_ok), (focus_name, focus, focus_ok)):
                 if plan and not reuse:
                     spacing = plan["step"]
                     try:
@@ -119,7 +128,7 @@ def build_packet(inc: Dict[str, Any], game: Dict[str, Any], video: Path, duratio
                     except (OSError, subprocess.CalledProcessError) as exc:
                         if name == "coarse":
                             raise
-                        print(f"{inc['id']}: goal focus unavailable: {exc}", file=sys.stderr, flush=True)
+                        print(f"{inc['id']}: {name.replace('_', ' ')} unavailable: {exc}", file=sys.stderr, flush=True)
                         sheets = []
                     doc[f"{name}_sheets"] = [
                         dict(s, path=str(Path(s["path"]).relative_to(pk)), step=spacing) for s in sheets
@@ -146,10 +155,11 @@ def build_packets(game_dir: Path, video: Path, root: Path, kinds: Optional[set] 
     game = game_info(game_dir)
     if scorebug_alert is not None:
         game["scorebug_alert"] = bool(scorebug_alert)
-    incidents = build_incidents(game_dir, tv_empty_net_windows=tv_empty_net_windows)
     duration = video_duration(video)
+    incidents = build_incidents(game_dir, tv_empty_net_windows=tv_empty_net_windows, video_duration=duration)
     sel = [g for g in incidents if not kinds or g["kind"] in kinds or g["class"] in kinds
-           or ("wanted" in kinds and g["class"] in ("major", "scrum", "fight"))]
+           or ("wanted" in kinds and g["class"] in ROUGH_CLASSES)]
+    sel.sort(key=lambda g: -CLASS_RANK[g["class"]])
     if only:
         sel = [g for g in sel if any(g["id"].startswith(w) for w in only)]
     packets, unplaced = {}, []

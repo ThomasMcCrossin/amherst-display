@@ -1,6 +1,9 @@
 import json
 from pathlib import Path
 
+import pytest
+from PIL import Image
+
 import penalty_incidents as pi
 
 
@@ -115,5 +118,96 @@ def test_clip_review_groups_a_scrum_into_one_rough_stuff_incident(tmp_path: Path
     assert [i["class"] for i in incidents] == ["scrum", "minor"]
     scrum = incidents[0]
     assert len(scrum["rows"]) == 2 and "scrum" in ROUGH_CLASSES
-    import config
-    assert scrum["engine_out"] - scrum["engine_in"] == config.SCRUM_BEFORE_SECONDS + config.SCRUM_AFTER_SECONDS
+    assert (scrum["engine_in"], scrum["engine_out"]) == (970, 1045)
+
+
+def write_penalties(game_dir, rows):
+    data = game_dir / "data"
+    data.mkdir()
+    events = [
+        {"type": "penalty", "period": period, "time": clock, "team": team, "player": {"name": player},
+         "infraction": infraction, "minutes": minutes, "video_time": video_time,
+         "match_confidence": 0.87 if video_time is not None else None}
+        for period, clock, team, player, infraction, minutes, video_time in rows
+    ]
+    (data / "matched_events.json").write_text(json.dumps(events))
+    return data
+
+
+@pytest.mark.parametrize(("is_elapsed", "clocks"), [
+    (True, ["1:04", "1:00", "1:00", "1:00", "bad", "0:00"]),
+    (False, ["8:56", "9:00", "9:00", "9:00", "bad", "10:00"]),
+])
+def test_review_groups_coincident_calls_without_mixing_periods_or_guessing_invalid_stamps(tmp_path, monkeypatch, is_elapsed, clocks):
+    from clip_review import incidents
+
+    monkeypatch.setattr(incidents.config, "BOX_SCORE_TIME_IS_ELAPSED", is_elapsed)
+    data = write_penalties(tmp_path, [
+        (4, clocks[0], "A", "B", "Fighting", 5, 1002),
+        ("4", clocks[1], "H", "A", "Fighting", 5, None),
+        (4, clocks[2], "H", "A", "Game Misconduct", 10, 1000),
+        (3, clocks[3], "A", "C", "Roughing", 2, 300),
+        (4, clocks[4], "H", "D", "Roughing", 2, 970),
+        (4, clocks[5], "A", "E", "Roughing", 2, 971),
+    ])
+    (data / "game_metadata.json").write_text(json.dumps({"game_info": {"playoff": True}}))
+    reviews = incidents.build_incidents(tmp_path)
+    assert [(i["period"], i["class"], i["video_time"]) for i in reviews] == [
+        (3, "minor", 300), (4, "minor", 970), (4, "minor", 971), (4, "fight", 1000),
+    ]
+    fight = reviews[-1]
+    assert (fight["time_elapsed"], fight["time_remaining"]) == ("1:00", "9:00")
+    assert [r["infraction"] for r in fight["rows"]] == ["Fighting", "Game Misconduct", "Fighting"]
+    assert (fight["engine_in"], fight["engine_out"], fight["match"]["confidence"]) == (970, 1045, 0.87)
+
+
+def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(tmp_path, monkeypatch):
+    from clip_review import packet
+
+    data = write_penalties(tmp_path, [
+        (1, "1:00", "H", "Bench", "Delay of Game", 2, 80),
+        (1, "1:04", "A", "Bench", "Too Many Men", 2, 84),
+        (1, "2:00", "H", "Al", "Roughing", 2, 170),
+        (1, "2:00", "H", " Al ", "Slashing", 2, 170),
+        (1, "3:00", "H", "Al", "Roughing", 2, 300),
+        (1, "3:04", "A", "Bo", "Roughing", 2, 304),
+        (1, "4:00", "A", "Bo", "Penalty Shot", 0, 500),
+        (1, "5:00", "H", "Al", "Boarding", 5, 600),
+        (1, "6:00", "A", "Bo", "Match Penalty", 0, 700),
+        (1, "7:00", "H", "Al", "Misconduct", 10, 800),
+        (1, "8:00", "A", "Bo", "Fighting", 5, 900),
+        (1, "8:03", "H", "Al", "Roughing", 2, 903),
+    ])
+    video = tmp_path / "video.mp4"
+    video.write_bytes(b"video fixture")
+    monkeypatch.setattr(packet, "video_duration", lambda _: 930)
+    decodes = []
+
+    def extract(source, start, end, step):
+        decodes.append((source.name, start, end, step))
+        return [(t, Image.new("RGB", (16, 9))) for t in (start, (start + end) / 2, end)]
+
+    monkeypatch.setattr(packet.frames, "extract", extract)
+    result = packet.build_packets(tmp_path, video, data / "packets", kinds={"wanted"})
+    assert [(i["class"], i["time_elapsed"]) for i in result["selected"]] == [
+        ("fight", "8:00"), ("major", "4:00"), ("major", "5:00"),
+        ("major", "6:00"), ("major", "7:00"), ("scrum", "3:00"),
+    ]
+    assert [(i["class"], len(i["rows"])) for i in result["incidents"][:2]] == [("minor", 2), ("minor", 2)]
+    directory = result["packets"]["03_scrum_p1_3-00"]
+    scrum = json.loads((directory / "incident.json").read_text())
+    assert scrum["tv_proof_target"] == {"kind": "other", "evidence": "visible_incident"}
+    assert scrum["engine_window"] == {"in_t": -30, "out_t": 45, "source": "review:scrum"}
+    assert (scrum["time_elapsed"], scrum["time_remaining"]) == ("3:00", "17:00")
+    assert ("video.mp4", 180, 420, 2) in decodes
+    assert ("video.mp4", 294, 310, 0.5) in decodes
+    for name, expected in [("coarse_sheets", (-120, 120)), ("whistle_focus_sheets", (-6, 10))]:
+        sheet, = scrum[name]
+        assert (sheet["from"], sheet["to"]) == expected
+        assert (directory / sheet["path"]).is_file()
+    fight_path = result["packets"]["08_fight_p1_8-00"]
+    fight = json.loads((fight_path / "incident.json").read_text())
+    assert fight["engine_window"]["out_t"] == 30
+    decodes.clear()
+    packet.build_packets(tmp_path, video, data / "packets", kinds={"wanted"})
+    assert decodes == []

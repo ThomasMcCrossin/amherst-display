@@ -26,6 +26,17 @@ def review():
 
 
 INCIDENT = {"id": "04_goal_p1_8-06", "kind": "goal"}
+FIGHT = {"id": "08_fight_p2_3-00", "kind": "penalty", "class": "fight"}
+
+
+@pytest.fixture
+def incident_review(review):
+    review["verdict"].update(
+        confidence=0.90,
+        visible_evidence={"kind": "visible_incident", "t": 6, "identity": "White #17 fights red #8"},
+        evidence=[{"t": 6, "what": "The two players drop their gloves and grab each other's jerseys"}],
+    )
+    return review
 
 
 def test_game_tv_proof_requires_a_cited_live_incident_and_valid_corroboration(review):
@@ -65,6 +76,41 @@ def test_game_tv_proof_rejects_cache_bypass(review):
     review["steps"][0]["cache_override"] = True
     assert game_tv_proof(review, INCIDENT) is None
 
+
+@pytest.mark.parametrize("incident_class", ["fight", "major", "scrum"])
+def test_game_tv_emits_other_for_proven_notable_penalties(incident_review, incident_class):
+    incident = dict(FIGHT, id=f"08_{incident_class}_p2_3-00", **{"class": incident_class})
+    assert game_tv_proof(incident_review, incident) == {
+        "id": f"{incident_class}_p2_3-00", "kind": "other", "status": "proven",
+        "confidence": 0.90, "escalated": False, "evidence": "visible_incident",
+    }
+
+
+@pytest.mark.parametrize(("section", "key", "value"), [
+    ("final", "status", "override"),
+    ("final", "out_t", 9),
+    ("final", "escalated", True),
+    ("verdict", "confidence", 0.899),
+    ("verdict", "event_visible", False),
+    ("verdict", "evidence", []),
+    ("verdict", "visible_evidence", {"kind": "visible_goal", "t": 6, "identity": "White #17"}),
+    ("verdict", "visible_evidence", {"kind": "visible_incident", "t": 10, "identity": "White #17"}),
+    ("a1", "visible_evidence_confirmed", False),
+])
+def test_game_tv_rejects_unproven_or_changed_penalty_windows(incident_review, section, key, value):
+    incident_review[section][key] = value
+    assert game_tv_proof(incident_review, FIGHT) is None
+
+
+def test_game_tv_rejects_even_visually_confirmed_routine_penalties(incident_review):
+    assert game_tv_proof(incident_review, dict(FIGHT, **{"class": "minor"})) is None
+
+
+def test_game_tv_rejects_penalty_proof_using_escalation_or_cached_override(incident_review):
+    escalated = dict(incident_review, escalated_to="escalation")
+    assert game_tv_proof(escalated, FIGHT) is None
+    incident_review["steps"][1]["cache_override"] = True
+    assert game_tv_proof(incident_review, FIGHT) is None
 
 
 def test_empty_net_candidate_is_chosen_before_review(tmp_path):

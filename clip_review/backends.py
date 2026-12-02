@@ -115,7 +115,7 @@ class ApiBackend:
             "stoppages" + (", and in THIS game the scorebug was stuck or glitching, so trust the picture" if inc["scorebug_alert"] else "")
             + "). Replays and graphics interrupt live action; a replay is never the live event.\n\n"
             "The event, from the official game sheet (do not invent others):\n" + describe(
-                {"kind": kind, "period": inc["period"], "time_elapsed": inc["time_elapsed"], "rows": inc["sheet_rows"]}, inc["teams"])
+                dict(inc, rows=inc["sheet_rows"]), inc["teams"])
             + "\n\nOther game-sheet events nearby (NOT this event; labels are where our system places them): "
             + ("; ".join(f"{n['what']} at {n['placed_t']:+.0f}" for n in inc["neighbours"]) or "none") + ".\n\n")
         if kind == "goal":
@@ -240,8 +240,7 @@ class ApiBackend:
                  "cost_usd": None, "cost_basis": "tokens only"}
         t_start = time.time()
         text = ("You are the adversary checking a proposed hockey highlight clip. Try to refute it. The event, from the official "
-                "game sheet:\n" + describe({"kind": inc["kind"], "period": inc["period"], "time_elapsed": inc["time_elapsed"],
-                                            "rows": inc["sheet_rows"]}, inc["teams"])
+                "game sheet:\n" + describe(dict(inc, rows=inc["sheet_rows"]), inc["teams"])
                 + f"\nThe reviewer's verdict: {json.dumps({k: rv.get(k) for k in ('decision', 'event_visible', 'event_t', 'in_t', 'out_t', 'replay_t', 'fight', 'reason')})}.\n"
                 f"The final clip is labels {ai['final_in_t']:+.1f} to {ai['final_out_t']:+.1f}; the sheets show it with ~2 s margin. "
                 "Look for: the event not in the clip, the clip ending before the puck crosses the line / the foul, starting mid-play, "
@@ -307,6 +306,12 @@ and fix the verdict until it prints OK.
 Start with any goal focus sheets. Use the coarse sheets to trace the actual build-up and
 celebration and to search outside the focus. Inspect dense frames at the event and both
 boundaries, and pull individual frames when you need exact evidence or a visible identity cue.
+For a notable penalty, inspect the whistle focus and trace the live action from its buildup
+through the whistle and the end of any scrum or fight. Use the wider sheets if the anchor
+is off or the confrontation continues. Where tv_proof_target calls for visible_incident,
+cite a frame showing the actual live incident inside the kept window and a visible cue
+identifying it as this official incident. A referee signal or penalty-box shot alone cannot
+prove a foul or fight. For a penalty shot, look for the live attempt itself.
 {extra}Finish with one line: VERDICT {out}"""
 
 ESCALATION_NOTE = """You are the ESCALATION reviewer: a first review and a second review of this incident were both

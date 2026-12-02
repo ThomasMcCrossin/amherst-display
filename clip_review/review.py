@@ -26,10 +26,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 from . import SKILL_DIR, checker, frames
-from .incidents import current_bounds
+from .incidents import ROUGH_CLASSES, current_bounds
 from pipeline_progress import progress
 
-ADVERSARY_CLASSES = {"goal", "major", "scrum", "fight"}
+ADVERSARY_CLASSES = ROUGH_CLASSES | {"goal"}
 
 
 def prompt_hash(backend: Any, role: str) -> str:
@@ -96,7 +96,7 @@ def final_sheets(incident: Dict[str, Any], window: Dict[str, Any], dest: Path) -
 
 
 def _final_evidence(incident: dict, final: dict, reviewed: dict, proof_dir: Path, tag: str) -> dict:
-    """Keep full-window coverage and add an in-window close look at the goal."""
+    """Keep full-window coverage and add an in-window close look at the claimed event."""
     if final.get("in_t") is None:
         return {"final_sheets": [], "focus_sheets": [], "claim_frame": None}
     proof_dir.mkdir(parents=True, exist_ok=True)
@@ -115,7 +115,7 @@ def _final_evidence(incident: dict, final: dict, reviewed: dict, proof_dir: Path
     b = incident["bounds"]
     lo = max(final["in_t"], b["video_from"])
     hi = min(final["out_t"], b["video_to"])
-    if incident["class"] == "goal" and center is not None and lo < center < hi:
+    if incident["class"] in ADVERSARY_CLASSES and center is not None and lo < center < hi:
         video, anchor = Path(incident["video"]), float(incident["anchor"])
         # Leave a margin at the boundaries because evidence outside the clip
         # cannot prove what is visible inside it.
@@ -124,7 +124,7 @@ def _final_evidence(incident: dict, final: dict, reviewed: dict, proof_dir: Path
             nearby = frames.extract(video, anchor + start, anchor + end, 0.5)
             focus = frames.make_sheets(nearby, anchor, proof_dir, f"{tag}_focus", precise=True)
         except (OSError, subprocess.CalledProcessError) as exc:
-            print(f"{incident['incident_id']} {tag}: goal focus unavailable: {exc}", file=sys.stderr, flush=True)
+            print(f"{incident['incident_id']} {tag}: event focus unavailable: {exc}", file=sys.stderr, flush=True)
         if claim and lo + 0.1 < center < hi - 0.1:
             try:
                 image = frames.grab(video, anchor + center)
