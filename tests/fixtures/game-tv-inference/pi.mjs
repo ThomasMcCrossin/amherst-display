@@ -17,16 +17,19 @@ const context = { model: { provider } };
 const listeners = new Map();
 const pi = { on: (event, listener) => listeners.set(event, listener) };
 const extension = option('--extension');
-if (extension) (await import(pathToFileURL(extension))).default(pi);
-
 const attachment = args.find(arg => arg.startsWith('@') && arg.endsWith('/frame.png'));
 const payload = { model, reasoning_effort: option('--thinking') };
-if (visual && attachment) {
-  const image = readFileSync(attachment.slice(1)).toString('base64');
-  payload.input = [{ content: [{ type: 'input_image', image_url: 'data:image/png;base64,' + image }] }];
+let request;
+try {
+  if (extension) (await import(pathToFileURL(extension))).default(pi);
+  if (visual && attachment) {
+    const image = readFileSync(attachment.slice(1)).toString('base64');
+    payload.input = [{ content: [{ type: 'input_image', image_url: 'data:image/png;base64,' + image }] }];
+  }
+  request = listeners.get('before_provider_request')?.({ payload }, context);
+} finally {
+  appendFileSync(process.env.AMHERST_TEST_PI_LAUNCH, JSON.stringify({ args, request }) + '\n');
 }
-const request = listeners.get('before_provider_request')?.({ payload }, context);
-appendFileSync(process.env.AMHERST_TEST_PI_LAUNCH, JSON.stringify({ args, request }) + '\n');
 
 const id = 'fixture-response';
 const service_tier = request?.service_tier;
