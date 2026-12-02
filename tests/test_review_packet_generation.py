@@ -15,8 +15,8 @@ def test_interrupted_packet_rebuild_keeps_original_frames(tmp_path, monkeypatch)
             "scorebug_alert": False}
     monkeypatch.setattr(packet.frames, "extract", lambda video, *args: video.name)
 
-    def write_sheets(source, anchor, dest, name):
-        file = dest / "coarse.jpg"
+    def write_sheets(source, anchor, dest, name, *, precise=False):
+        file = dest / f"{name}.jpg"
         file.write_text(source)
         if source == "new.mp4":
             raise RuntimeError("interrupted after writing a new sheet")

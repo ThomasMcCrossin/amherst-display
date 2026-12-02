@@ -23,7 +23,9 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from . import REPO
-from .incidents import ROUGH_CLASSES  # major, scrum, fight: the rough-stuff reel
+from penalty_incidents import is_administrative_penalty, is_explicit_notable_penalty, penalty_minutes
+
+from .incidents import CLASS_RANK, ROUGH_CLASSES, penalty_class, tv_proof_target
 
 REEL_MODES = ("goals", "with-rough", "separate-rough")
 ENGINE_WINDOW_STATUSES = {"keep", "unsure", "rejected", "no_verdict", "held_for_human"}
@@ -46,22 +48,25 @@ def cut_clip(video: Path, start: float, end: float, dest: Path) -> None:
 def _primary_event(inc: Dict[str, Any]) -> Dict[str, Any]:
     if inc["kind"] == "goal" or len(inc["events"]) == 1:
         return dict(inc["events"][0])
-    rank = {"minor": 0, "major": 1, "fight": 2}
-    from .incidents import penalty_class
-    return dict(max(inc["events"], key=lambda e: (rank[penalty_class(e)], int(e.get("minutes") or 0))))
+    return dict(max(inc["events"], key=lambda e: (
+        not is_administrative_penalty(e.get("infraction")), CLASS_RANK[penalty_class(e)],
+        is_explicit_notable_penalty(e.get("infraction")), penalty_minutes(e.get("minutes")),
+    )))
 
 
 def game_tv_proof(result: dict, incident: dict) -> dict | None:
     """Only a validated, corroborated visual verdict on the kept engine window qualifies."""
+    target = tv_proof_target(incident)
+    if target is None:
+        return None
     final = result.get("final") or {}
     verdict = result.get("verdict") or {}
     evidence = verdict.get("visible_evidence") or {}
     engine = result.get("engine_window") or {}
-    expected = "visible_goal" if incident["kind"] == "goal" else "visible_incident"
     if (not result.get("source_sha256") or final.get("status") != "keep" or verdict.get("decision") != "keep"
             or result.get("escalated_to") or final.get("escalated")
             or any(final.get(k) is None or final[k] != engine.get(k) for k in ("in_t", "out_t"))
-            or verdict.get("event_visible") is not True or evidence.get("kind") != expected
+            or verdict.get("event_visible") is not True or evidence.get("kind") != target["evidence"]
             or not str(evidence.get("identity") or "").strip()):
         return None
     round_ = "2" if result.get("dispute") == "resolved_by_second_review" else "1"
@@ -79,8 +84,8 @@ def game_tv_proof(result: dict, incident: dict) -> dict | None:
         return None
     if not any(e["t"] == t and e["what"].strip() for e in verdict.get("evidence", [])):
         return None
-    return {"id": incident["id"].split("_", 1)[1], "kind": "goal" if expected == "visible_goal" else "other",
-            "status": "proven", "confidence": confidence, "escalated": False, "evidence": expected}
+    return {"id": incident["id"].split("_", 1)[1], **target,
+            "status": "proven", "confidence": confidence, "escalated": False}
 
 
 def write_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[Dict[str, Any]],
@@ -144,10 +149,13 @@ def apply_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[
                 cut_clip(video, w["in"], w["out"], path)
                 stamp.write_text(want)
         ev = _primary_event(inc)
+        if inc["kind"] == "penalty":
+            # The Game TV scorer maps clip timestamps against the official elapsed clock.
+            ev.update(period=inc["period"], time=inc["time_elapsed"])
         if inc["class"] == "scrum":  # one clip for the whole stoppage; overlays read these fields
             from penalty_incidents import scrum_summary
             ev.update(kind="scrum", penalties=inc["rows"], penalty_count=len(inc["rows"]),
-                      infraction=scrum_summary(inc["rows"]), minutes=sum(int(r.get("minutes") or 0) for r in inc["rows"]))
+                      infraction=scrum_summary(inc["rows"]), minutes=sum(penalty_minutes(r.get("minutes")) for r in inc["rows"]))
         ev.update(path=str(path), clip_filename=path.name, review_status=row["status"],
                   clip_video_start=w["in"], clip_video_end=w["out"],
                   video_time=row.get("event_video_time") or ev.get("video_time"))

@@ -197,6 +197,46 @@ def test_timed_out_adversary_cannot_admit_a_clip_or_poison_resume(incident):
     assert game_tv_proof(result, event)["status"] == "proven"
 
 
+def test_penalty_adversary_gets_the_live_claim_frame_inside_the_kept_window(incident):
+    path, doc, extracted, grabs = incident
+    incident_id = "08_fight_p1_8-06"
+    doc.update(incident_id=incident_id, kind="penalty", **{"class": "fight"})
+    doc["engine_window"].update(in_t=-30, out_t=45)
+    doc["bounds"].update(engine_in=-30, engine_out=45)
+    (path / "incident.json").write_text(json.dumps(doc))
+
+    class FightReviewer(Reviewer):
+        def review(self, packet_path, out_path, **kwargs):
+            verdict = read_json(FIXTURES / "r1.json")
+            verdict.update(
+                incident_id=incident_id, decision="keep", in_t=None, out_t=None, confidence=0.90,
+                visible_evidence={"kind": "visible_incident", "t": 12.5, "identity": "White #17 grappling with red #8"},
+                evidence=[{"t": 12.5, "what": "Both drop their gloves and grab jerseys"}],
+            )
+            out_path.write_text(json.dumps(verdict))
+            return {"verdict": verdict}
+
+    class FightAdversary(Adversary):
+        def adversary(self, packet_path, out_path, adv_input, retry_note):
+            result = super().adversary(packet_path, out_path, adv_input, retry_note)
+            result["verdict"]["incident_id"] = incident_id
+            out_path.write_text(json.dumps(result["verdict"]))
+            return result
+
+    adversary = FightAdversary()
+    result = review.review_incident(path, FightReviewer(), adversary)
+    [evidence] = adversary.inputs
+    assert (evidence["final_in_t"], evidence["final_out_t"]) == (-30, 45)
+    assert extracted == [(28, 107, 2.5), (70.5, 74.5, 0.5)]
+    assert (grabs, evidence["claim_frame"]["t"]) == ([72.5], 12.5)
+    with Image.open(evidence["claim_frame"]["path"]) as image:
+        assert image.size == (960, 540)
+    assert game_tv_proof(result, {"id": incident_id, "kind": "penalty", "class": "fight"}) == {
+        "id": "fight_p1_8-06", "kind": "other", "status": "proven", "confidence": 0.90,
+        "escalated": False, "evidence": "visible_incident",
+    }
+
+
 def test_optional_closeups_can_fail_without_losing_wide_evidence(incident, monkeypatch):
     path, _, _, _ = incident
     extract = review.frames.extract
