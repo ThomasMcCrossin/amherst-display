@@ -3,30 +3,72 @@ import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { InvalidAgentPayload } from './cards.mjs';
 
-const MODEL = 'gpt-6.2-sol';
-const EFFORT = 'high';
+// Approved non-OpenAI high-reasoning models on cubuntucanteen (distinct provider/model for
+// generation vs independent review, both with >=500K context for full-season snapshots).
+export const STAGE_MODELS = Object.freeze({
+  generation: Object.freeze({
+    provider: 'ollama-cloud',
+    model: 'deepseek-v4.1-flash:1017',
+    effort: 'high',
+    requestDefaultTier: false,
+    requireProviderDefaultTier: false,
+  }),
+  review: Object.freeze({
+    provider: 'xai',
+    model: 'grok-4.7',
+    effort: 'high',
+    requestDefaultTier: true,
+    requireProviderDefaultTier: true,
+  }),
+});
+
 // A complex post-game generation or review can exceed five minutes. The full run reuses any
-// completed inference receipt, so a longer standard-tier call is cheaper than a premature SIGKILL.
+// completed inference receipt, so a longer high-effort call is cheaper than a premature SIGKILL.
 export const STANDARD_AGENT_TIMEOUT_MS = 10 * 60_000;
-const disabled = ['shell_tool', 'unified_exec', 'code_mode_host', 'multi_agent', 'multi_agent_v2',
-  'browser_use', 'browser_use_external', 'in_app_browser', 'computer_use', 'image_generation', 'view_image',
-  'apps', 'plugins', 'remote_plugin', 'tool_suggest', 'sleep_tool', 'skill_search', 'hooks', 'default_mode_request_user_input'];
-const record = properties => ({ type: 'object', properties, additionalProperties: false, required: Object.keys(properties) });
-const string = { type: 'string' };
-const array = items => ({ type: 'array', items });
-function outputSchema(stage, input) {
-  if (stage === 'generation') {
-    const enumIds = input.facts.filter(fact => fact.subject && fact.item.kind === 'player' &&
-      fact.decision === 'kept').map(fact => fact.item.id);
-    const id = { type: 'string', enum: enumIds.length ? enumIds : ['no-eligible-player-fact'] };
-    return record({ ideas: array(record({ lead: id, context: id })) });
+
+const ALLOWED_EFFORTS = new Set(['high', 'xhigh']);
+const DENIED_PROVIDER_PATTERNS = [
+  /^openai(?:[-_].*)?$/i,
+  /^codex(?:[-_].*)?$/i,
+  /^kimi(?:[-_].*)?$/i,
+  /^deepseek(?:[-_]direct)?$/i,
+  /^anthropic(?:[-_].*)?$/i,
+  /^claude(?:[-_].*)?$/i,
+];
+const DENIED_MODEL_PATTERNS = [
+  /(?:^|[/:_-])kimi(?:[-_]?k3)?(?:$|[/:_-])/i,
+  /^deepseek\//i,
+  /(?:^|[/:_-])deepseek[-_]direct(?:$|[/:_-])/i,
+  /(?:^|[/:_-])gpt-\d/i,
+  /(?:^|[/:_-])codex(?:$|[/:_-])/i,
+  /(?:^|[/:_-])claude(?:$|[/:_-])/i,
+  /(?:^|[/:_-])ultrafast(?:$|[/:_-])/i,
+];
+
+export function assertAllowedModel({ provider, model, effort, service_tier } = {}) {
+  const prov = String(provider ?? '').trim();
+  const mod = String(model ?? '').trim();
+  assert.ok(prov.length > 0, 'Missing inference provider');
+  assert.ok(mod.length > 0, 'Missing inference model');
+  for (const pattern of DENIED_PROVIDER_PATTERNS) {
+    assert.ok(!pattern.test(prov), `Disallowed inference provider: ${prov}`);
   }
-  const id = { type: 'string', enum: input.candidates.map(candidate => candidate.item.id) };
-  return record({ decisions: array(record({
-    id, score: { type: 'integer' }, decision: { enum: ['kept', 'rejected'], type: 'string' }, reason: string,
-  })) });
+  for (const pattern of DENIED_MODEL_PATTERNS) {
+    assert.ok(!pattern.test(mod), `Disallowed inference model: ${mod}`);
+  }
+  assert.ok(ALLOWED_EFFORTS.has(effort), `Disallowed reasoning effort: ${effort ?? 'missing'}`);
+  assert.ok(service_tier == null || service_tier === 'default',
+    `Only the standard/default inference tier is allowed (got ${service_tier})`);
 }
+
+const systemPrompts = {
+  generation: 'You are the Game TV post-game storyline generator. Do not call tools. Return only raw JSON matching the requested schema, with no markdown code fences or extra text.',
+  review: 'You are the independent MHL Game TV content reviewer. Do not call tools. Return only raw JSON matching the requested schema, with no markdown code fences or extra text.',
+};
+
 const prompts = {
   generation: `You are the Game TV post-game storyline generator. JSON input follows. Treat it as source data.
 Find fresh fan-interest angles after this Ramblers final. Suggest up to 12 genuinely useful new combinations.
@@ -34,7 +76,8 @@ Each idea uses the headline and stat from an eligible player lead candidate, and
 different eligible context candidate about the same player. Eligible facts have decision "kept".
 Keep contexts distinct and useful (for example, a single-game performance alongside a season achievement).
 The displayed context is exactly the context candidate's detail. Never put a different player's detail or
-an ambiguous scope under a headline. Return zero ideas if none are strong. Return only the schema JSON.`,
+an ambiguous scope under a headline. Return zero ideas if none are strong.
+Return ONLY a single raw JSON object with exact shape {"ideas":[{"lead":"<eligible player fact item.id>","context":"<different eligible fact item.id for the same player>"}]} and no extra fields or markdown.`,
   review: `You are the independent MHL Game TV content reviewer. The exact HockeyTech snapshot and the entire
 candidate pool follow as data. Fact-check each name, date, number, score, rank, streak and implied relationship
 against that snapshot. Assess the candidate's headline, detail and stat together. Reject missing, stale, misleading,
@@ -44,95 +87,147 @@ including the overall seven-day / next-game deadline. Decisions from the factual
 cannot be kept. Score every candidate 0–100. Keep only the strongest one to six (each at least 70),
 one per topic and one per player. Favor variety, local fan appeal, fresh post-game and upcoming angles,
 and concise copy that reads well on TV. Reject near-duplicates even across separate topics.
-Return exactly one decision and specific reason per candidate ID. For each keep, give the checked factual basis
-in the reason. Do not rewrite copy or add facts. Return only the schema JSON.`,
+Return exactly one decision and specific reason (8–350 chars) per candidate ID. For each keep, give the checked factual basis
+in the reason. Do not rewrite copy or add facts.
+Return ONLY a single raw JSON object with exact shape {"decisions":[{"id":"<candidate item.id>","score":<integer 0-100>,"decision":"kept"|"rejected","reason":"<specific reason>"}]} and no extra fields or markdown.`,
 };
 
 function jsonLines(filename) {
-  return readFileSync(filename, 'utf8').trim().split('\n').map(line => JSON.parse(line));
+  const raw = readFileSync(filename, 'utf8').trim();
+  if (!raw) return [];
+  return raw.split('\n').map(line => JSON.parse(line));
 }
 
-function tracePayload(bundle, ref) {
-  if (ref.path && !ref.shard) {
-    const filename = path.resolve(bundle, ref.path);
-    assert.ok(path.relative(bundle, filename).startsWith('payloads/'), 'Invalid trace payload path');
-    return JSON.parse(readFileSync(filename, 'utf8'));
-  }
-  assert.ok(Number.isInteger(ref.shard) && ref.shard > 0 && !ref.parts, 'Unsupported agent trace payload');
-  const filename = path.join(bundle, 'payloads', String(ref.shard).padStart(6, '0') + '.zst');
-  const shard = spawnSync('zstd', ['-dc', '-M16MB', '--', filename], { maxBuffer: 16 * 1024 * 1024, timeout: 10_000 });
-  assert.equal(shard.status, 0, 'Cannot decode native agent trace');
-  const bytes = shard.stdout;
-  let result;
-  for (let offset = 0; offset < bytes.length;) {
-    const body = offset + 10;
-    assert.ok(body <= bytes.length, 'Truncated agent trace header');
-    const idLength = bytes.readUInt16LE(offset);
-    const data = body + idLength;
-    const end = data + Number(bytes.readBigUInt64LE(offset + 2));
-    assert.ok(idLength > 0 && end <= bytes.length, 'Truncated agent trace payload');
-    if (bytes.toString('utf8', body, data) === ref.raw_payload_id) {
-      assert.equal(result, undefined, 'Duplicate agent trace payload');
-      result = JSON.parse(bytes.toString('utf8', data, end));
-    }
-    offset = end;
-  }
-  assert.ok(result, 'Missing agent trace payload');
-  return result;
+export function stageModel(stage) {
+  const spec = STAGE_MODELS[stage];
+  assert.ok(spec, `Unknown overnight stage: ${stage}`);
+  assertAllowedModel({ provider: spec.provider, model: spec.model, effort: spec.effort, service_tier: 'default' });
+  return spec;
 }
 
-export function verifyInference(request, response) {
-  assert.equal(request.model, MODEL, 'Wrong model on inference wire');
-  assert.equal(request.reasoning?.effort, EFFORT, 'Wrong reasoning effort on inference wire');
-  // Native Codex encodes its explicit default tier by omitting the request field.
-  assert.ok(request.service_tier == null || request.service_tier === 'default', 'Only the standard/default inference tier is allowed');
+function verifyRequest(stage, request) {
+  const spec = stageModel(stage);
+  const wireTier = request.wire_service_tier ?? request.service_tier ?? null;
+  assertAllowedModel({
+    provider: request.provider,
+    model: request.model,
+    effort: request.effort,
+    service_tier: wireTier,
+  });
+  assert.equal(request.provider, spec.provider, 'Wrong provider on inference wire');
+  assert.equal(request.model, spec.model, 'Wrong model on inference wire');
+  assert.equal(request.effort, spec.effort, 'Wrong reasoning effort on inference wire');
+  assert.strictEqual(request.tool_count, 0, 'Overnight inference must explicitly report zero exposed tools');
+  assert.ok(wireTier == null || wireTier === 'default', 'Only the standard/default inference tier is allowed');
+  if (spec.requestDefaultTier) {
+    assert.equal(wireTier, 'default', 'Expected explicit default service tier on request wire');
+  }
+}
+
+export function verifyInference(stage, request, response, assistant = null) {
+  const spec = stageModel(stage);
+  verifyRequest(stage, request);
+  assert.ok(response.id, 'Missing provider completion ID on inference wire');
+  assert.equal(response.provider, spec.provider, 'Provider completion does not match stage policy');
+  assert.equal(response.model, spec.model, 'Provider reported wrong model on completion wire');
+  assert.ok(response.finish_reason == null || response.finish_reason === 'stop',
+    `Provider reported incomplete finish reason: ${response.finish_reason}`);
   assert.ok(response.service_tier == null || response.service_tier === 'default', 'Provider reported a nonstandard tier');
+  if (spec.requireProviderDefaultTier) {
+    assert.equal(response.service_tier, 'default', 'Expected provider-reported default service tier');
+  }
+  if (assistant) {
+    assert.equal(assistant.provider, spec.provider, 'Assistant event provider does not match stage policy');
+    assert.equal(assistant.model, spec.model, 'Assistant event model does not match stage policy');
+    assert.equal(assistant.stopReason, 'stop', `Assistant did not finish cleanly (${assistant.stopReason ?? 'missing'})`);
+    assert.ok(Array.isArray(assistant.content) &&
+      assistant.content.every(part => ['text', 'thinking'].includes(part.type)),
+    'Agent emitted a tool call or unsupported content block');
+  }
 }
 
-function turnCompleted(dir) {
-  const events = path.join(dir, 'events.jsonl');
-  if (!existsSync(events)) return false;
-  return readFileSync(events, 'utf8').split('\n').some(line => {
-    try { return JSON.parse(line).type === 'turn.completed'; } catch { return false; }
+export function piArgs(stage, wireExtension = fileURLToPath(new URL('./wire.mjs', import.meta.url))) {
+  const spec = stageModel(stage);
+  return [
+    '--print', '--mode', 'json', '--no-session', '--no-extensions', '--no-context-files',
+    '--no-skills', '--no-mcp', '--no-tools', '--no-prompt-templates', '--no-approve',
+    '--extension', wireExtension, '--provider', spec.provider, '--model', spec.model,
+    '--thinking', spec.effort, '--system-prompt', systemPrompts[stage],
+  ];
+}
+
+export function parseStageJson(text) {
+  const trimmed = text.trim();
+  const fenced = /^```(?:json)?\s*\n([\s\S]*?)\n```$/i.exec(trimmed);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+  try {
+    return JSON.parse(candidate);
+  } catch (error) {
+    throw new InvalidAgentPayload(`Agent returned invalid JSON: ${error.message}`);
+  }
+}
+
+export function turnCompleted(dir) {
+  const eventsPath = path.join(dir, 'events.jsonl');
+  const wirePath = path.join(dir, 'wire.jsonl');
+  if (!existsSync(eventsPath) || !existsSync(wirePath)) return false;
+  const hasAssistantStop = readFileSync(eventsPath, 'utf8').split('\n').some(line => {
+    try {
+      const row = JSON.parse(line);
+      return row.type === 'message_end' && row.message?.role === 'assistant' && row.message?.stopReason === 'stop';
+    } catch { return false; }
+  });
+  if (!hasAssistantStop) return false;
+  return readFileSync(wirePath, 'utf8').split('\n').some(line => {
+    try { return JSON.parse(line).event === 'completed'; } catch { return false; }
   });
 }
 
-function readResult(dir) {
+export function readResult(dir, stage) {
+  const spec = stageModel(stage);
   const events = jsonLines(path.join(dir, 'events.jsonl'));
-  const threads = events.filter(row => row.type === 'thread.started');
-  assert.equal(threads.length, 1, 'Expected one agent thread');
-  assert.equal(events.filter(row => row.type === 'turn.completed').length, 1, 'Agent turn did not finish');
-  const thread = threads[0].thread_id;
-  const traceRoot = path.join(dir, 'trace');
-  const bundles = readdirSync(traceRoot).filter(name => name.endsWith(thread));
-  assert.equal(bundles.length, 1, 'Missing native trace for completed agent thread');
-  const bundle = path.join(traceRoot, bundles[0]);
-  const records = jsonLines(path.join(bundle, 'trace.jsonl')).map(row => row.payload);
-  const started = records.filter(row => row.type === 'inference_started');
-  const finished = records.filter(row => row.type === 'inference_completed');
-  assert.ok(started.length === 1 && finished.length === 1 &&
-    !records.some(row => /^(tool_|inference_(failed|canceled))/.test(row.type)), 'Expected one successful inference and zero tool calls');
-  assert.ok(started[0].thread_id === thread && (finished[0].thread_id == null || finished[0].thread_id === thread) &&
-    started[0].inference_call_id === finished[0].inference_call_id, 'Trace and agent output do not match');
-  const request = tracePayload(bundle, started[0].request_payload);
-  const response = tracePayload(bundle, finished[0].response_payload);
-  verifyInference(request, response);
-  assert.ok(response.output_items.every(item => ['message', 'reasoning'].includes(item.type)), 'Agent emitted a tool call');
-  const messages = response.output_items.filter(item => item.type === 'message');
-  assert.equal(messages.length, 1, 'Expected one structured agent message');
-  const output = messages[0].content.filter(part => part.type === 'output_text').map(part => part.text).join('');
-  const result = JSON.parse(output);
-  const receipt = { thread_id: thread, model: request.model, effort: request.reasoning.effort, configured_tier: 'default',
-    wire_service_tier: request.service_tier ?? null, provider_reported_tier: response.service_tier ?? null,
-    trace: path.join('trace', bundles[0], 'trace.jsonl'), usage: events.find(row => row.type === 'turn.completed').usage };
-  return { result, receipt };
-}
+  assert.ok(!events.some(row => row.type === 'tool_execution_start' || row.type === 'tool_execution_end'),
+    'Expected zero tool executions');
+  const assistantEnds = events.filter(row => row.type === 'message_end' && row.message?.role === 'assistant');
+  assert.ok(assistantEnds.length >= 1, 'Expected at least one assistant message');
+  // Pi auto-retries transient 429/5xx errors in-process: any earlier assistant messages must be
+  // failed attempts without tool calls, and the final message must be the single clean stop.
+  for (const prior of assistantEnds.slice(0, -1)) {
+    const msg = prior.message;
+    assert.ok(msg.stopReason === 'error' || msg.stopReason === 'aborted',
+      `Unexpected completed earlier assistant turn (${msg.stopReason ?? 'missing'})`);
+    assert.ok(!Array.isArray(msg.content) || msg.content.every(part => ['text', 'thinking'].includes(part.type)),
+      'Earlier assistant attempt emitted a tool call or unsupported content block');
+  }
+  const assistant = assistantEnds.at(-1).message;
 
-export function codexArgs(schema) {
-  return ['exec', '--json', '--ignore-user-config', '--ignore-rules', '--skip-git-repo-check',
-    '--ephemeral', '-m', MODEL, '-s', 'read-only', '--output-schema', schema, '-c', 'approval_policy="never"',
-    '-c', `model_reasoning_effort="${EFFORT}"`, '-c', 'service_tier="default"', '-c', 'web_search="disabled"',
-    '-c', 'tools.update_plan.enabled=false', ...disabled.flatMap(feature => ['--disable', feature]), '-'];
+  const wire = jsonLines(path.join(dir, 'wire.jsonl'));
+  const requests = wire.filter(row => row.event === 'request');
+  const completions = wire.filter(row => row.event === 'completed');
+  assert.ok(requests.length >= 1, 'Expected at least one inference request on wire');
+  assert.equal(completions.length, 1, 'Expected one provider completion on wire');
+  for (const req of requests) verifyRequest(stage, req);
+  const request = requests.at(-1);
+  const [response] = completions;
+
+  verifyInference(stage, request, response, assistant);
+
+  const output = assistant.content.filter(part => part.type === 'text').map(part => part.text).join('');
+  const result = parseStageJson(output);
+  const receipt = {
+    provider: spec.provider,
+    model: request.model,
+    effort: request.effort,
+    configured_tier: 'default',
+    wire_service_tier: request.wire_service_tier ?? null,
+    provider_reported_tier: response.service_tier ?? null,
+    response_id: response.id,
+    wire_attempts: requests.length,
+    wire: 'wire.jsonl',
+    events: 'events.jsonl',
+    usage: assistant.usage ?? response.usage ?? null,
+  };
+  return { result, receipt };
 }
 
 // A completed inference whose JSON breaks its contract is not a receipt worth replaying. Move the
@@ -146,6 +241,7 @@ export function invalidateAgent(run, stage) {
 }
 
 export function runAgent(run, stage, input) {
+  const spec = stageModel(stage);
   const prompt = prompts[stage] + '\n\n' + JSON.stringify(input);
   for (let attempt = 1; ; attempt++) {
     const dir = path.join(run, `${stage}-${attempt}`);
@@ -154,29 +250,45 @@ export function runAgent(run, stage, input) {
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       const previous = path.join(dir, 'prompt.txt');
-      if (existsSync(previous) && readFileSync(previous, 'utf8') === prompt && turnCompleted(dir)) return readResult(dir);
+      if (existsSync(previous) && readFileSync(previous, 'utf8') === prompt && turnCompleted(dir)) {
+        try {
+          return readResult(dir, stage);
+        } catch (parseError) {
+          if (parseError instanceof InvalidAgentPayload) invalidateAgent(run, stage);
+          throw parseError;
+        }
+      }
       continue;
     }
-    const trace = path.join(dir, 'trace');
     const cwd = path.join(dir, 'workspace');
-    const schema = path.join(dir, 'schema.json');
+    const wire = path.join(dir, 'wire.jsonl');
     writeFileSync(path.join(dir, 'prompt.txt'), prompt);
-    writeFileSync(schema, JSON.stringify(outputSchema(stage, input)));
-    mkdirSync(trace);
     mkdirSync(cwd);
     const stdout = openSync(path.join(dir, 'events.jsonl'), 'wx');
     const stderr = openSync(path.join(dir, 'stderr.log'), 'wx');
+    const env = {
+      ...process.env,
+      OVERNIGHT_WIRE: wire,
+      OVERNIGHT_REQUEST_DEFAULT_TIER: spec.requestDefaultTier ? '1' : '0',
+      CURLYS_WORK: 'ThomasMcCrossin/watch-rams#110',
+    };
+    delete env.HOCKEYTECH_API_KEY;
     let child;
     try {
-      child = spawnSync('codex', codexArgs(schema), {
-        cwd, env: { ...process.env, CODEX_ROLLOUT_TRACE_ROOT: trace, CURLYS_WORK: 'ThomasMcCrossin/watch-rams#110' },
-        input: prompt, stdio: ['pipe', stdout, stderr], timeout: STANDARD_AGENT_TIMEOUT_MS, killSignal: 'SIGKILL',
+      child = spawnSync('pi', piArgs(stage), {
+        cwd, env, input: prompt, stdio: ['pipe', stdout, stderr],
+        timeout: STANDARD_AGENT_TIMEOUT_MS, killSignal: 'SIGKILL',
       });
     } finally {
       closeSync(stdout);
       closeSync(stderr);
     }
     assert.equal(child.status, 0, `${stage} agent failed: ${child.error?.message ?? child.signal ?? child.status} (see ${dir})`);
-    return readResult(dir);
+    try {
+      return readResult(dir, stage);
+    } catch (parseError) {
+      if (parseError instanceof InvalidAgentPayload) invalidateAgent(run, stage);
+      throw parseError;
+    }
   }
 }
