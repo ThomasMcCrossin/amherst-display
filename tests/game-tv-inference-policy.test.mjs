@@ -34,7 +34,7 @@ function runCheckedLaunch(t, source, contract, run) {
   // Use an absolute interpreter so the fixture runs the same Node as the test.
   const fixture = readFileSync(new URL('./fixtures/game-tv-inference/pi.mjs', import.meta.url), 'utf8');
   writeFileSync(join(dir, 'pi'), fixture.replace('#!/usr/bin/env node', '#!' + process.execPath), { mode: 0o700 });
-  const launch = join(dir, 'launch.json');
+  const launch = join(dir, 'launch.jsonl');
   const env = { PATH: [dir, process.env.PATH ?? ''].join(delimiter), AMHERST_TEST_PI_LAUNCH: launch };
   const original = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
   Object.assign(process.env, env);
@@ -47,7 +47,9 @@ function runCheckedLaunch(t, source, contract, run) {
     }
     // Diagnose launch drift even when the production receipt verifier throws.
     assert.ok(existsSync(launch), `${source}: launch Pi on ${contract.provider}/${contract.model} at high reasoning with ${contract.wire}`);
-    checkLaunch(source, JSON.parse(readFileSync(launch, 'utf8')), contract);
+    for (const line of readFileSync(launch, 'utf8').trim().split('\n')) {
+      checkLaunch(source, JSON.parse(line), contract);
+    }
   }
 }
 

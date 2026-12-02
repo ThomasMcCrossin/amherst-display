@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const args = process.argv.slice(2);
@@ -26,7 +26,7 @@ if (visual && attachment) {
   payload.input = [{ content: [{ type: 'input_image', image_url: 'data:image/png;base64,' + image }] }];
 }
 const request = listeners.get('before_provider_request')?.({ payload }, context);
-writeFileSync(process.env.AMHERST_TEST_PI_LAUNCH, JSON.stringify({ args, request }));
+appendFileSync(process.env.AMHERST_TEST_PI_LAUNCH, JSON.stringify({ args, request }) + '\n');
 
 const id = 'fixture-response';
 const service_tier = request?.service_tier;
