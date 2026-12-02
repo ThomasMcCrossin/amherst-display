@@ -399,7 +399,9 @@ def test_cli_export_is_read_only_and_counts_each_confirmed_game_once(tmp_path):
 
 def test_phase_one_database_exports_before_link_tables_are_installed(tmp_path):
     database = tmp_path / "phase-one.sqlite"
-    with KnowledgeBase(database) as kb:
+    with sqlite3.connect(database) as db:
+        db.executescript((FIXTURES / "schema_v1.sql").read_text())
+    with KnowledgeBase(database, initialize=False) as kb:
         kb.import_catalog(json.loads(fixture("catalog")))
         assert bluenose(kb)["errors"] == []
         report = grayjay(kb, sample_game(game_date="2026-12-07", decision="OT"))
@@ -520,7 +522,9 @@ def test_disputed_doubleheader_reports_stay_disputed_after_both_move(kb):
 
 def test_cli_export_excludes_legacy_source_id_reused_for_different_matchups(tmp_path):
     database = tmp_path / "legacy.sqlite"
-    with KnowledgeBase(database) as kb:
+    with sqlite3.connect(database) as db:
+        db.executescript((FIXTURES / "schema_v1.sql").read_text())
+    with KnowledgeBase(database, initialize=False) as kb:
         kb.import_catalog(json.loads(fixture("catalog")))
         assert grayjay(
             kb, sample_game(), sample_game(game_id=913, game_start_time="14:00:00"),

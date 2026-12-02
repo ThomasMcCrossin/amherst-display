@@ -1,0 +1,20 @@
+{
+  "game_id": 193,
+  "captured_at": "2026-12-05T20:00:00Z",
+  "home_team": "truro-u13-aa-2026",
+  "away_team": "cumberland-u13-aa-2026",
+  "gameSummary": {
+    "homeTeam": {
+      "skaters": [
+        {"info": {"id": 71, "firstName": "Casey", "lastName": "Example"},
+         "stats": {"goals": "2", "assists": "1", "points": "3", "penaltyMinutes": "4"}}
+      ]
+    },
+    "visitingTeam": {
+      "goalies": [
+        {"info": {"id": 72, "firstName": "Morgan", "lastName": "Example"},
+         "stats": {"saves": "26", "goalsAgainst": "3", "decision": "w"}}
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "captured_at": "2026-12-05T20:00:00Z",
+  "status": "success",
+  "data": {
+    "game_id": 911,
+    "players": [
+      {"player_id": 71, "team_id": 101, "first_name": "Alex", "last_name": "Example",
+       "goals": "1", "assists": "2", "points": "3", "penalty_minutes": "2"},
+      {"player_id": 72, "team_id": 102, "name": "Jordan Example",
+       "saves": "24", "goals_against": "4", "decision": "L"}
+    ]
+  }
+}
