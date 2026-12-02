@@ -15,7 +15,7 @@ from . import REPO
 sys.path.insert(0, str(REPO))
 import config  # noqa: E402
 from highlight_extractor.time_utils import game_clock_rules_from_context  # noqa: E402
-from penalty_incidents import NOTABLE_KINDS, cluster_by_stoppage, incident_kind  # noqa: E402
+from penalty_incidents import NOTABLE_KINDS, cluster_by_stoppage, review_incident_kind  # noqa: E402
 
 # A goal clip must show the build-up: the in-point is never less than this many seconds
 # before the goal (Tom, 2026-10-08, issue #21). Up to lead_max (45 s) when the play builds longer.
@@ -87,7 +87,7 @@ def fmt_clock(sec: Optional[int]) -> str:
 
 
 def penalty_class(e: Dict[str, Any]) -> str:
-    return incident_kind([(e.get("infraction"), e.get("minutes"))], participants=[None])
+    return review_incident_kind([(e.get("infraction"), e.get("minutes"))], [None])
 
 
 CLASS_RANK = {"goal": 4, "fight": 3, "major": 2, "scrum": 1, "minor": 0}
@@ -225,7 +225,7 @@ def build_incidents(game_dir: Path, *, tv_empty_net_windows: bool = False,
             number = player.get("number") if isinstance(player, dict) else None
             rows.append({"team": e.get("team"), "player": name, "number": number,
                          "infraction": e.get("infraction"), "minutes": e.get("minutes")})
-        cls = incident_kind([(r["infraction"], r["minutes"]) for r in rows], participants=_penalized_players(rows))
+        cls = review_incident_kind([(r["infraction"], r["minutes"]) for r in rows], _penalized_players(rows))
         vt = anchor["video_time"] if anchor is not None else None
         if cls in ROUGH_CLASSES:
             before = config.SCRUM_BEFORE_SECONDS if cls == "scrum" else config.MAJOR_PENALTY_BEFORE_SECONDS

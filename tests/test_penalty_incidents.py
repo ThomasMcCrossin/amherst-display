@@ -167,7 +167,8 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
     from clip_review import packet
 
     data = write_penalties(tmp_path, [
-        (1, "1:00", "H", "Bench", "Delay of Game", 2, 80),
+        (1, "1:00", "H", "Al", "Delay of the Game", 2, 80),
+        (1, "1:04", "A", "Bo", "Hooking", 2, 84),
         (1, "1:04", "A", "Bench", "Too Many Men - Major", 5, 84),  # noisy box-score label
         (1, "2:00", "H", {"name": "Al", "number": 17}, "Roughing", 2, 170),
         (1, "2:00", "H", " Al ", "Slashing", 2, 170),
@@ -196,7 +197,7 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
         ("fight", "8:00"), ("major", "4:00"), ("major", "5:00"),
         ("major", "6:00"), ("major", "7:00"), ("scrum", "3:00"),
     ]
-    assert [(i["class"], len(i["rows"])) for i in result["incidents"][:2]] == [("minor", 2), ("minor", 3)]
+    assert [(i["class"], len(i["rows"])) for i in result["incidents"][:2]] == [("minor", 3), ("minor", 3)]
     directory = result["packets"]["03_scrum_p1_3-00"]
     scrum = json.loads((directory / "incident.json").read_text())
     assert scrum["tv_proof_target"] == {"kind": "other", "evidence": "visible_incident"}

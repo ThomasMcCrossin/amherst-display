@@ -33,7 +33,7 @@ SCRUM_MIN_PENALTIES = 2
 CONSEQUENTIAL_RE = re.compile(r"fight|major|misconduct|match[\s-]+penalty|gross", re.I)
 PENALTY_SHOT_RE = re.compile(r"penalty[\s-]+shot", re.I)
 ROUTINE_BENCH_RE = re.compile(
-    r"delay(?:ing)?(?:[\s-]+(?:of|the))?[\s-]+game|too[\s-]+many[\s-]+(?:men|players)|bench[\s-]+minor",
+    r"delay(?:ing)?(?:[\s-]+of)?(?:[\s-]+the)?[\s-]+game|too[\s-]+many[\s-]+(?:men|players)|bench[\s-]+minor",
     re.I,
 )
 FIGHT_RE = re.compile(r"fight", re.I)
@@ -83,23 +83,28 @@ def cluster_by_stoppage(
     return clusters
 
 
-def incident_kind(infractions_minutes: Sequence[tuple], *, participants: Sequence[Any] | None = None) -> str:
-    """Rank a stoppage from its calls, optionally with the identity for each penalized player."""
-    calls = infractions_minutes
-    player_count = len(calls)
-    if participants is not None:
-        review_calls = [(inf, mins, player) for (inf, mins), player in zip(calls, participants, strict=True)
-                        if not ROUTINE_BENCH_RE.search(str(inf or ""))]
-        calls = [(inf, mins) for inf, mins, _ in review_calls]
-        player_count = len({player for _, _, player in review_calls if player is not None})
+def _classify(calls: Sequence[tuple], player_count: int, *, include_penalty_shots: bool) -> str:
     if any(is_fight(inf) for inf, _ in calls):
         return "fight"
     if player_count >= SCRUM_MIN_PENALTIES:
         return "scrum"
     if any(is_consequential_penalty(inf, mins) or
-           (participants is not None and PENALTY_SHOT_RE.search(str(inf or ""))) for inf, mins in calls):
+           (include_penalty_shots and PENALTY_SHOT_RE.search(str(inf or ""))) for inf, mins in calls):
         return "major"
     return "minor"
+
+
+def incident_kind(infractions_minutes: Sequence[tuple]) -> str:
+    """Classify the legacy all-penalties cut, which keeps coincident calls together."""
+    return _classify(infractions_minutes, len(infractions_minutes), include_penalty_shots=False)
+
+
+def review_incident_kind(infractions_minutes: Sequence[tuple], participants: Sequence[Any]) -> str:
+    """Classify a review candidate using distinct players and highlight-worthy calls."""
+    relevant = [(inf, mins, player) for (inf, mins), player in zip(infractions_minutes, participants, strict=True)
+                if not ROUTINE_BENCH_RE.search(str(inf or ""))]
+    player_count = len({player for _, _, player in relevant if player is not None})
+    return _classify([(inf, mins) for inf, mins, _ in relevant], player_count, include_penalty_shots=True)
 
 
 def scrum_summary(penalties: Sequence[Dict[str, Any]]) -> str:
