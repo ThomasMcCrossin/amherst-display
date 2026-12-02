@@ -89,9 +89,6 @@ def test_source_adapters_keep_workspace_identity_and_goalie_decisions(tmp_path):
         assert grayjay_capture == {"capture": 2, "rows": 2, "game": game, "replayed": False}
         grayjay(kb, sample_game(game_id=912, game_date="2026-12-07"))
         other_game = kb.games(season=SEASON)[-1]["id"]
-        with pytest.raises(InputError, match="does not match"):
-            kb.ingest_boxscore(fixture("boxscore-hockeytech"), format="hockeytech",
-                               source="hockeytech.example", season=SEASON, game=other_game)
         catalog = json.loads(fixture("catalog"))
         catalog["game_links"] = [{
             "id": "fixture-with-hockeytech", "season": SEASON, "teams": [RAMBLERS, BEARCATS],
@@ -99,6 +96,9 @@ def test_source_adapters_keep_workspace_identity_and_goalie_decisions(tmp_path):
         }]
         kb.import_catalog(catalog)
         linked_game = kb.games(season=SEASON)[0]["id"]
+        with pytest.raises(InputError, match="does not match"):
+            kb.ingest_boxscore(fixture("boxscore-hockeytech"), format="hockeytech",
+                               source="hockeytech.example", season=SEASON, game=other_game)
         kb.ingest_boxscore(fixture("boxscore-hockeytech"), format="hockeytech",
                            source="hockeytech.example", season=SEASON, game=linked_game)
         left, = kb.scoring_leaders(season=SEASON, team=RAMBLERS)
@@ -119,7 +119,8 @@ def test_source_adapters_keep_workspace_identity_and_goalie_decisions(tmp_path):
         bad = json.loads(fixture("boxscore-grayjay"))
         bad["data"]["game_id"] = 999
         with pytest.raises(InputError, match="does not match"):
-            kb.ingest_boxscore(json.dumps(bad).encode(), format="grayjay", source=LEAGUE, season=SEASON, game=game)
+            kb.ingest_boxscore(json.dumps(bad).encode(), format="grayjay", source=LEAGUE,
+                               season=SEASON, game=linked_game)
         assert kb.db.execute("SELECT payload FROM captures WHERE id = 2").fetchone()[0] == fixture("boxscore-grayjay")
 
 
@@ -221,12 +222,12 @@ def test_scoresight_period_basis_final_and_additive_export(tmp_path):
         assert (events[1]["home_score"], events[1]["away_score"], events[-1]["team"]) == (1, 2, BEARCATS)
         assert kb.export(season=SEASON, scoresight_limit=1)["scoresight_events"] == [events[0]]
 
-        bad = json.loads(raw)
         for invalid in (
             {"period": 0, "clock": {"seconds": "04:09", "basis": "remaining"}},
             {"clock": {"seconds": 4, "basis": "unknown"}},
             {"period": 1, "clock": {"seconds": "04:60", "basis": "elapsed"}},
         ):
+            bad = json.loads(raw)
             bad["events"][0].update(invalid)
             with pytest.raises(InputError):
                 ingest(json.dumps(bad).encode())

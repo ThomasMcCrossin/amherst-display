@@ -124,7 +124,7 @@ The saved boxscore contracts are:
 
 | Format | Fields |
 | --- | --- |
-| `grayjay` | `players` array at the root or in a `data` object. Each row has `player_id`, a source `team_id` mapped by schedule import or catalog, and `name` or `first_name` / `last_name`. An optional `game_id` must match the game's claim in that workspace. See [example](../tests/fixtures/minor_hockey_kb/boxscore-grayjay.json). |
+| `grayjay` | `players` array at the root or in a `data` object. Each row has `player_id`, a source `team_id` mapped by schedule import or catalog, and `name` or `first_name` / `last_name`. An optional `game_id` must match the game's source claim or verified catalog link. See [example](../tests/fixtures/minor_hockey_kb/boxscore-grayjay.json). |
 | `hockeytech` | Saved game summary at the root or under `gameSummary` with `homeTeam` and `visitingTeam`. Supply the captured HockeyTech `game_id` at the root and their canonical KB IDs as `home_team` and `away_team`. The game ID must match a schedule claim or verified catalog link for the source. Each team has `skaters` and/or `goalies` with `info` (provider `id` or `playerId`, `firstName`, `lastName`) and `stats` (including camel-case `penaltyMinutes` and `goalsAgainst`). See [example](../tests/fixtures/minor_hockey_kb/boxscore-hockeytech.json). |
 | `normalized` | Root `players` array with `id` (external player ID), `name` and `team` (canonical KB team ID) per row. |
 
