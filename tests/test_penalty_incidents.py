@@ -126,7 +126,8 @@ def write_penalties(game_dir, rows):
     data = game_dir / "data"
     data.mkdir()
     events = [
-        {"type": "penalty", "period": period, "time": clock, "team": team, "player": {"name": player},
+        {"type": "penalty", "period": period, "time": clock, "team": team,
+         "player": player if isinstance(player, dict) else {"name": player},
          "infraction": infraction, "minutes": minutes, "video_time": video_time,
          "match_confidence": 0.87 if video_time is not None else None}
         for period, clock, team, player, infraction, minutes, video_time in rows
@@ -168,8 +169,9 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
     data = write_penalties(tmp_path, [
         (1, "1:00", "H", "Bench", "Delay of Game", 2, 80),
         (1, "1:04", "A", "Bench", "Too Many Men - Major", 5, 84),  # noisy box-score label
-        (1, "2:00", "H", "Al", "Roughing", 2, 170),
+        (1, "2:00", "H", {"name": "Al", "number": 17}, "Roughing", 2, 170),
         (1, "2:00", "H", " Al ", "Slashing", 2, 170),
+        (1, "2:00", "H", {"number": "017"}, "Roughing", 2, 170),
         (1, "3:00", "H", "Al", "Roughing", 2, 300),
         (1, "3:04", "A", "Bo", "Roughing", 2, 304),
         (1, "4:00", "A", "Bo", "Penalty Shot", 0, 500),
@@ -194,7 +196,7 @@ def test_wanted_packets_rank_notable_stoppages_and_cover_buildup_through_scrum(t
         ("fight", "8:00"), ("major", "4:00"), ("major", "5:00"),
         ("major", "6:00"), ("major", "7:00"), ("scrum", "3:00"),
     ]
-    assert [(i["class"], len(i["rows"])) for i in result["incidents"][:2]] == [("minor", 2), ("minor", 2)]
+    assert [(i["class"], len(i["rows"])) for i in result["incidents"][:2]] == [("minor", 2), ("minor", 3)]
     directory = result["packets"]["03_scrum_p1_3-00"]
     scrum = json.loads((directory / "incident.json").read_text())
     assert scrum["tv_proof_target"] == {"kind": "other", "evidence": "visible_incident"}

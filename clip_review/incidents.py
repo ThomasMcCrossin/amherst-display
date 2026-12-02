@@ -6,6 +6,7 @@ import json
 import os
 import re
 import sys
+from collections import defaultdict
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -103,6 +104,34 @@ def tv_proof_target(incident: Dict[str, Any]) -> Optional[Dict[str, str]]:
     return None
 
 
+def _penalized_players(rows: List[Dict[str, Any]]) -> List[Optional[tuple]]:
+    """Use a team and jersey number when known, including on matching name-only rows."""
+    identities = []
+    numbers_by_name = defaultdict(set)
+    for row in rows:
+        team = str(row["team"] or "").strip().casefold()
+        name = " ".join(str(row["player"] or "").casefold().split())
+        if name in ("?", "unknown", "team", "bench"):
+            name = ""
+        number = str(row["number"] or "").strip().lstrip("#")
+        number = str(int(number)) if number.isdecimal() else ""
+        identities.append((team, name, number))
+        if name and number:
+            numbers_by_name[team, name].add(number)
+    players = []
+    for team, name, number in identities:
+        known_numbers = numbers_by_name.get((team, name), set())
+        if number:
+            players.append((team, "number", number))
+        elif len(known_numbers) == 1:
+            players.append((team, "number", next(iter(known_numbers))))
+        elif name and not known_numbers:
+            players.append((team, "name", name))
+        else:
+            players.append(None)
+    return players
+
+
 def game_info(game_dir: Path) -> Dict[str, Any]:
     meta_path = game_dir / "data" / "game_metadata.json"
     meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
@@ -189,19 +218,14 @@ def build_incidents(game_dir: Path, *, tv_empty_net_windows: bool = False,
         elapsed_label = first.get("time")
         if elapsed is not None:
             elapsed_label = str(elapsed_label).strip().replace(".", ":") if config.BOX_SCORE_TIME_IS_ELAPSED else fmt_clock(elapsed)
-        rows, participants = [], []
+        rows = []
         for e in cluster:
             player = e.get("player")
             name = player.get("name") if isinstance(player, dict) else player
             number = player.get("number") if isinstance(player, dict) else None
-            identity = " ".join(str(name or "").casefold().split())
-            if identity in ("", "?", "unknown", "team", "bench"):
-                identity = f"#{number}" if number else ""
-            team = e.get("team")
-            participants.append((str(team or "").strip().casefold(), identity) if identity else None)
-            rows.append({"team": team, "player": name, "number": number,
+            rows.append({"team": e.get("team"), "player": name, "number": number,
                          "infraction": e.get("infraction"), "minutes": e.get("minutes")})
-        cls = incident_kind([(r["infraction"], r["minutes"]) for r in rows], participants=participants)
+        cls = incident_kind([(r["infraction"], r["minutes"]) for r in rows], participants=_penalized_players(rows))
         vt = anchor["video_time"] if anchor is not None else None
         if cls in ROUGH_CLASSES:
             before = config.SCRUM_BEFORE_SECONDS if cls == "scrum" else config.MAJOR_PENALTY_BEFORE_SECONDS
