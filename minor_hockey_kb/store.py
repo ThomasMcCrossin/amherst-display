@@ -171,7 +171,10 @@ class KnowledgeBase:
             anchors = game_details.game_anchors(self.db, season, game, source=source, ref=ref)
             # Scope identical bytes by game. After reconciliation, recognize a
             # replay against any claim that previously held the same capture.
-            capture_format, *prior_formats = [f"{format}:{key}:{ref}" for key, ref in anchors]
+            if ref is None:
+                capture_format, *prior_formats = [f"{format}:anchor:{key}:{key_ref}" for key, key_ref in anchors]
+            else:
+                capture_format, prior_formats = f"{format}:provider:{ref}", ()
             capture, replay = self._capture(
                 raw, source, season, capture_format, captured_at, source_url, prior_formats=prior_formats,
             )
@@ -182,7 +185,7 @@ class KnowledgeBase:
                 count = scoresight.save_events(self.db, payload, game, anchor, capture, captured_at, source)
             else:
                 count = player_stats.save_boxscore(
-                    self.db, payload, boxscore_format, source, season, game, anchor, capture,
+                    self.db, payload, boxscore_format, source, season, game, anchor, capture, provider_ref=ref,
                 )
             report = {"capture": capture, "rows": count}
             self.db.execute("UPDATE captures SET report = ? WHERE id = ?", (json.dumps(report), capture))

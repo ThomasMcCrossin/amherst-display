@@ -107,8 +107,11 @@ timezone-aware capture timestamp, from `--captured-at` or the payload's
 the entire detail capture. Details follow the game's schedule observation
 through reschedules and verified links. Imports use an explicit provider
 claim or a unique claim from the import source when available. If the
-provider has no schedule observation, they attach to the earliest
-observation of the selected game.
+provider has no schedule observation, the recorded provider ID follows its
+verified link. A line with an explicit provider ID is excluded when its
+claim or verified link no longer resolves to a game for the same teams.
+Imports without a provider ID or a unique source claim attach to the
+earliest observation of the selected game.
 
 ```sh
 python -m minor_hockey_kb --db example.sqlite ingest-boxscore \

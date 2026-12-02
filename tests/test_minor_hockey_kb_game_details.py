@@ -99,8 +99,8 @@ def test_source_adapters_keep_workspace_identity_and_goalie_decisions(tmp_path):
         with pytest.raises(InputError, match="does not match"):
             kb.ingest_boxscore(fixture("boxscore-hockeytech"), format="hockeytech",
                                source="hockeytech.example", season=SEASON, game=other_game)
-        kb.ingest_boxscore(fixture("boxscore-hockeytech"), format="hockeytech",
-                           source="hockeytech.example", season=SEASON, game=linked_game)
+        hockeytech_options = dict(format="hockeytech", source="hockeytech.example", season=SEASON)
+        saved = kb.ingest_boxscore(fixture("boxscore-hockeytech"), game=linked_game, **hockeytech_options)
         left, = kb.scoring_leaders(season=SEASON, team=RAMBLERS)
         right, = kb.scoring_leaders(season=SEASON, team=BEARCATS)
         assert (left["name"], left["points"], left["pim"]) == ("Alex Example", 3, 2)
@@ -122,6 +122,27 @@ def test_source_adapters_keep_workspace_identity_and_goalie_decisions(tmp_path):
             kb.ingest_boxscore(json.dumps(bad).encode(), format="grayjay", source=LEAGUE,
                                season=SEASON, game=linked_game)
         assert kb.db.execute("SELECT payload FROM captures WHERE id = 2").fetchone()[0] == fixture("boxscore-grayjay")
+
+        # Reassign the provider's verified fixture. Its line must drop out
+        # until the replacement link exists, and a replay must still be a no-op.
+        with kb.db:
+            kb.db.execute("DELETE FROM source_game_links WHERE link = 'fixture-with-hockeytech'")
+        assert kb.player_totals(72, source="hockeytech.example")["games"] == 0
+        catalog["game_links"][0].update(id="fixture-corrected", sources={LEAGUE: 912, "hockeytech.example": 193})
+        kb.import_catalog(catalog)
+        moved = kb.games(season=SEASON)[-1]["id"]
+        assert kb.player_totals(72, source="hockeytech.example")["saves"] == 26
+        assert kb.ingest_boxscore(fixture("boxscore-hockeytech"), game=moved, **hockeytech_options) == dict(
+            saved, game=moved, replayed=True,
+        )
+        catalog["game_links"][0].update(id="replacement", sources={LEAGUE: 911, "hockeytech.example": 194})
+        kb.import_catalog(catalog)
+        earlier = kb.games(season=SEASON)[0]["id"]
+        second_boxscore = json.loads(fixture("boxscore-hockeytech"))
+        second_boxscore["game_id"] = 194
+        kb.ingest_boxscore(json.dumps(second_boxscore).encode(), game=earlier, **hockeytech_options)
+        goalie = kb.player_totals(72, source="hockeytech.example")
+        assert (goalie["games"], goalie["saves"]) == (2, 52)
 
 
 def test_replay_corrections_ties_and_streaks(tmp_path):

@@ -76,7 +76,9 @@ def _stats(row):
             count(row.get("goals_against"), "goals_against", optional=True), decision)
 
 
-def save_boxscore(db, payload, format, source, season, game, anchor, capture):
+def save_boxscore(db, payload, format, source, season, game, anchor, capture, *, provider_ref):
+    fixture = (reconcile.identity("provider-fixture", season, provider_ref) if provider_ref is not None
+               else reconcile.identity("anchored-fixture", *anchor))
     seen = set()
     for row in _boxscore_rows(db, payload, format, source, season, game):
         ref = external_id(row.get("id"))
@@ -96,14 +98,16 @@ def save_boxscore(db, payload, format, source, season, game, anchor, capture):
                   (SELECT captured_at FROM captures WHERE id = players.capture)
         """, (player, source, ref, name, capture))
         db.execute("""
-            INSERT INTO player_game_stats VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            ON CONFLICT (anchor_capture, anchor_ref, player) DO UPDATE SET
-                team = excluded.team, capture = excluded.capture, goals = excluded.goals,
+            INSERT INTO player_game_stats VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (fixture, player) DO UPDATE SET
+                anchor_capture = excluded.anchor_capture, anchor_ref = excluded.anchor_ref,
+                team = excluded.team,
+                capture = excluded.capture, goals = excluded.goals,
                 assists = excluded.assists, points = excluded.points, pim = excluded.pim,
                 saves = excluded.saves, goals_against = excluded.goals_against, decision = excluded.decision
             WHERE (SELECT captured_at FROM captures WHERE id = excluded.capture) >=
                   (SELECT captured_at FROM captures WHERE id = player_game_stats.capture)
-        """, (*anchor, player, team, capture, *stats))
+        """, (fixture, *anchor, player, provider_ref, team, capture, *stats))
     return len(seen)
 
 

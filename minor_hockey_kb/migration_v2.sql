@@ -8,9 +8,11 @@ CREATE TABLE players (
 );
 
 CREATE TABLE player_game_stats (
+    fixture TEXT NOT NULL,
     anchor_capture INTEGER NOT NULL,
     anchor_ref TEXT NOT NULL,
     player TEXT NOT NULL REFERENCES players(id),
+    provider_ref TEXT,
     team TEXT NOT NULL REFERENCES teams(id),
     capture INTEGER NOT NULL REFERENCES captures(id),
     goals INTEGER NOT NULL CHECK (typeof(goals) = 'integer' AND goals >= 0),
@@ -20,7 +22,7 @@ CREATE TABLE player_game_stats (
     saves INTEGER CHECK (typeof(saves) IN ('null', 'integer') AND saves >= 0),
     goals_against INTEGER CHECK (typeof(goals_against) IN ('null', 'integer') AND goals_against >= 0),
     decision TEXT CHECK (decision IN ('W', 'L', 'T', 'OTL', 'SOL')),
-    PRIMARY KEY (anchor_capture, anchor_ref, player),
+    PRIMARY KEY (fixture, player),
     FOREIGN KEY (anchor_capture, anchor_ref) REFERENCES game_observations(capture, external_id)
 );
 
