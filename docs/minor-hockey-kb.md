@@ -101,7 +101,11 @@ SQLite nor the snapshot, even if the response supplies new validators.
 The exact accepted bytes and their digest live in the SQLite capture archive.
 The payload timestamp takes precedence when present. Otherwise the command
 uses the time the response was received. A matching, valid offline capture
-can be reused while retaining its original provenance.
+can be reused while retaining its original provenance. The catalog uses
+SQLite's default rollback journal. With WAL mode, sync reads a clean,
+checkpointed database. If WAL sidecars are present, sync returns a retry
+error before HTTP or SQLite recovery. Checkpoint the WAL and close other
+SQLite connections before retrying.
 
 The default request deadline is 15 seconds and the default response cap is
 8 MiB. Use `--timeout` (seconds) and `--max-bytes` to override them.

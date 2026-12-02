@@ -72,13 +72,11 @@ def _sync_reader(db, lock, key):
             if not header.startswith(b"SQLite format 3\x00"):
                 raise InputError("initialize the SQLite database with the catalog command first")
 
-            # A read-only connection can create sidecars for a clean WAL database.
-            # Use the checkpointed main file while no WAL state is present.
-            wal_mode = header[18:20] == b"\x02\x02"
-            has_wal, has_shm = wal.exists(), shm.exists()
-            immutable = wal_mode and not has_wal and not has_shm
-            if wal_mode and has_wal != has_shm:
-                raise InputError("incomplete SQLite WAL sidecars. Open the database normally to recover, then retry sync")
+            # Even mode=ro may create sidecars or recover the WAL index on disk.
+            # Use the checkpointed main file only when no WAL state is pending.
+            immutable = header[18:20] == b"\x02\x02"
+            if immutable and (wal.exists() or shm.exists()):
+                raise InputError("SQLite WAL sidecars are present. Checkpoint and close the database, then retry sync")
             reader = stack.enter_context(KnowledgeBase(db, read_only=True, immutable=immutable))
             prior = _prior_capture(reader, key)
             if immutable and (_file_version(db.stat()) != before or wal.exists() or shm.exists()):

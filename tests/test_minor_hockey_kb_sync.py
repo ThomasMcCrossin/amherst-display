@@ -295,7 +295,10 @@ def test_snapshot_must_not_replace_database(kb_files, capsys, wire):
     assert wire.requests == []
 
 
-def test_no_ops_and_validation_failure_leave_pending_wal_alone(kb_files, capsys, wire):
+@pytest.mark.parametrize("stale_index", [False, True])
+def test_pending_wal_returns_retry_without_creating_or_recovering_sidecars(
+    kb_files, capsys, wire, stale_index,
+):
     raw = (FIXTURES / "grayjay.json").read_bytes()
     wire.reply(200, raw, ETag='"v1"')
     assert sync(kb_files, capsys)[0] == 0
@@ -309,22 +312,21 @@ with connection:
     connection.execute("UPDATE organizations SET region = 'Atlantic' WHERE slug = 'truro'")
 os._exit(0)
 """, str(db)], check=True)
-    files = (*kb_files, Path(f"{db}-wal"))
+    wal, shm = Path(f"{db}-wal"), Path(f"{db}-shm")
+    if stale_index:
+        # Model committed WAL frames with an unpublished WAL-index header.
+        with shm.open("r+b") as handle:
+            handle.write(bytes(96))
+    files = (*kb_files, wal, shm)
     before = fingerprint(files)
-
+    requests = list(wire.requests)
     wire.reply(304)
-    assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, not_modified=True))
+
+    assert sync(kb_files, capsys) == (2, dict(NO_CHANGES, errors=[
+        {"error": "SQLite WAL sidecars are present. Checkpoint and close the database, then retry sync"},
+    ]))
     assert fingerprint(files) == before
-    wire.reply(200, raw)
-    assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, fetched=True, unchanged_sha=True))
-    assert fingerprint(files) == before
-    payload = json.loads(raw)
-    payload["data"].append({"game_id": 912})
-    wire.reply(200, json.dumps(payload).encode())
-    code, receipt = sync(kb_files, capsys)
-    assert code == 2
-    assert receipt["errors"][0]["row"] == "games[1]"
-    assert fingerprint(files) == before
+    assert wire.requests == requests
 
 
 @pytest.mark.parametrize("part", ["headers", "body"])
@@ -402,33 +404,3 @@ def test_clean_wal_database_no_ops_never_create_sidecars(kb_files, capsys, wire)
     assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, fetched=True, unchanged_sha=True))
     assert not any(path.exists() for path in paths)
     assert fingerprint(kb_files) == before
-
-
-def test_wal_sidecar_transition_does_not_create_files(kb_files, capsys, wire, monkeypatch):
-    raw = (FIXTURES / "grayjay.json").read_bytes()
-    wire.reply(200, raw, ETag='"v1"')
-    assert sync(kb_files, capsys)[0] == 0
-    db, _ = kb_files
-    paths = (Path(f"{db}-wal"), Path(f"{db}-shm"))
-    connection = sqlite3.connect(db)
-    closed_state = []
-    try:
-        assert connection.execute("PRAGMA journal_mode = WAL").fetchone() == ("wal",)
-        with connection:
-            connection.execute("UPDATE organizations SET region = 'Atlantic' WHERE slug = 'truro'")
-        assert all(path.exists() for path in paths)
-
-        original_connect = sqlite3.connect
-
-        def close_last_connection_before_read(*args, **kwargs):
-            if not closed_state:
-                connection.close()
-                closed_state.extend(path.exists() for path in paths)
-            return original_connect(*args, **kwargs)
-
-        monkeypatch.setattr(sqlite3, "connect", close_last_connection_before_read)
-        wire.reply(304)
-        assert sync(kb_files, capsys) == (0, dict(NO_CHANGES, not_modified=True))
-        assert [path.exists() for path in paths] == closed_state
-    finally:
-        connection.close()
