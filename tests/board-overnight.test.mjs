@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, 
 import { homedir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { codexArgs, STANDARD_AGENT_TIMEOUT_MS, verifyInference } from '../bakeoff/overnight/agent.mjs';
+import { assertAllowedModel, piArgs, STAGE_MODELS, STANDARD_AGENT_TIMEOUT_MS, verifyInference } from '../bakeoff/overnight/agent.mjs';
 import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure } from '../bakeoff/overnight/cards.mjs';
 import { runOvernight, selectGame } from '../bakeoff/overnight/run.mjs';
 
@@ -45,25 +45,54 @@ test('selects only the latest recent final during the Halifax overnight window',
   assert.throws(() => selectGame(board, () => false, now, gameId - 1), /latest official final/);
 });
 
-test('requires observed standard tier and high effort on the inference wire', () => {
-  const request = { model: 'gpt-6.2-sol', reasoning: { effort: 'high' } };
-  assert.doesNotThrow(() => verifyInference(request, {}));
-  assert.doesNotThrow(() => verifyInference({ ...request, service_tier: 'default' }, { service_tier: 'default' }));
-  assert.throws(() => verifyInference({ ...request, service_tier: 'ultrafast' }, {}), /standard\/default inference tier/);
-  assert.throws(() => verifyInference(request, { service_tier: 'ultrafast' }), /nonstandard tier/);
-  assert.throws(() => verifyInference({ ...request, model: 'wrong-model' }, {}), /Wrong model/);
-  assert.throws(() => verifyInference({ ...request, reasoning: { effort: 'low' } }, {}), /Wrong reasoning effort/);
+test('requires approved non-OpenAI models, high effort, zero tools and standard tier on the inference wire', () => {
+  const genReq = { model: 'deepseek-v4.1-flash:1017', effort: 'high', wire_service_tier: null, tool_count: 0 };
+  const genRes = { id: 'chatcmpl-1', model: 'deepseek-v4.1-flash:1017', service_tier: null };
+  const genMsg = { provider: 'ollama-cloud', model: 'deepseek-v4.1-flash:1017', stopReason: 'stop', content: [{ type: 'thinking', thinking: 'ok' }, { type: 'text', text: '{"ideas":[]}' }] };
+  assert.doesNotThrow(() => verifyInference('generation', genReq, genRes, genMsg));
+
+  const revReq = { model: 'grok-4.7', effort: 'high', wire_service_tier: 'default', tool_count: 0 };
+  const revRes = { id: 'resp-1', model: 'grok-4.7', service_tier: 'default' };
+  const revMsg = { provider: 'xai', model: 'grok-4.7', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] };
+  assert.doesNotThrow(() => verifyInference('review', revReq, revRes, revMsg));
+
+  assert.throws(() => verifyInference('generation', { ...genReq, wire_service_tier: 'ultrafast' }, genRes, genMsg), /standard\/default inference tier/);
+  assert.throws(() => verifyInference('review', revReq, { ...revRes, service_tier: 'ultrafast' }, revMsg), /nonstandard tier/);
+  assert.throws(() => verifyInference('review', revReq, { ...revRes, service_tier: null }, revMsg), /provider-reported default/);
+  assert.throws(() => verifyInference('generation', { ...genReq, model: 'wrong-model' }, genRes, genMsg), /Wrong model/);
+  assert.throws(() => verifyInference('review', { ...revReq, effort: 'low' }, revRes, revMsg), /Disallowed reasoning effort/);
+  assert.throws(() => verifyInference('review', { ...revReq, tool_count: 1 }, revRes, revMsg), /must not expose tools/);
+  assert.throws(() => verifyInference('review', revReq, revRes, { ...revMsg, content: [{ type: 'toolCall', name: 'bash' }] }), /tool call/);
+
+  for (const bad of [
+    { provider: 'openai-codex', model: 'gpt-6.2-sol', effort: 'high' },
+    { provider: 'openai', model: 'gpt-6.2-astra', effort: 'high' },
+    { provider: 'ollama-cloud', model: 'kimi-k3', effort: 'high' },
+    { provider: 'kimi', model: 'kimi-k3', effort: 'high' },
+    { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'high' },
+    { provider: 'ollama-cloud', model: 'deepseek/deepseek-v4.1-flash', effort: 'high' },
+    { provider: 'anthropic', model: 'claude-opus-5-5', effort: 'high' },
+    { provider: 'xai', model: 'grok-4.7', effort: 'low' },
+    { provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'ultrafast' },
+  ]) {
+    assert.throws(() => assertAllowedModel(bad), /Disallowed|standard\/default/);
+  }
 });
 
-test('buys the standard-tier Sol high call ten minutes without ever opting into ultrafast', () => {
+test('uses distinct non-OpenAI Pi routes with a ten-minute budget and zero tools or OpenAI flags', () => {
   assert.equal(STANDARD_AGENT_TIMEOUT_MS, 10 * 60_000);
-  const args = codexArgs('/state/run/generation-1/schema.json');
-  assert.equal(args[args.indexOf('-m') + 1], 'gpt-6.2-sol');
-  assert.ok(args.includes('model_reasoning_effort="high"'));
-  assert.ok(args.includes('service_tier="default"'));
-  assert.ok(!args.join(' ').includes('ultrafast'));
-  assert.equal(args[args.indexOf('--output-schema') + 1], '/state/run/generation-1/schema.json');
-  assert.equal(args.at(-1), '-');
+  assert.notEqual(STAGE_MODELS.generation.provider, STAGE_MODELS.review.provider);
+  assert.notEqual(STAGE_MODELS.generation.model, STAGE_MODELS.review.model);
+  for (const stage of ['generation', 'review']) {
+    const args = piArgs(stage, '/tmp/wire.mjs');
+    assert.equal(args[args.indexOf('--provider') + 1], STAGE_MODELS[stage].provider);
+    assert.equal(args[args.indexOf('--model') + 1], STAGE_MODELS[stage].model);
+    assert.equal(args[args.indexOf('--thinking') + 1], 'high');
+    assert.ok(args.includes('--no-tools'));
+    assert.ok(args.includes('--no-session'));
+    assert.ok(args.includes('--no-mcp'));
+    assert.ok(!/openai|codex|gpt-|kimi|ultrafast/i.test(args.join(' ')));
+  }
 });
 
 test('back-to-back finals pick the freshest unpublished final and never resurrect an older one', () => {

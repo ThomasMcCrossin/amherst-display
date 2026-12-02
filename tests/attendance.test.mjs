@@ -7,7 +7,7 @@ import { official } from '../bakeoff/attendance/data.mjs';
 import { frameHtml, renderFrame } from '../bakeoff/attendance/frame.mjs';
 import { fixture } from '../bakeoff/attendance/preview.mjs';
 import { update } from '../bakeoff/attendance/update.mjs';
-import { verifyReview } from '../bakeoff/attendance/review.mjs';
+import { assertAllowedVisionModel, ATTENDANCE_REVIEW_POLICY, reviewArgs, verifyReview } from '../bakeoff/attendance/review.mjs';
 import { reconcileAttendance, runAttendance } from '../bakeoff/overnight/run.mjs';
 
 const row = (id, attendance, extra = {}) => ({ game_id: id, season_id: '46', home_team: '1', visiting_team: '8', final: '1',
@@ -30,19 +30,36 @@ test('only final home games in local-date order; zero stays unknown, a tied high
   }
 });
 
-test('review cannot accept a substituted image, model, tier, effort, or a PASS with defects', () => {
+test('review cannot accept a substituted image, model, tier, effort, disallowed provider, or a PASS with defects', () => {
   const games = [{homeGoals:4, awayGoals:1, outcome:'W', attendance:600}, {homeGoals:1, awayGoals:2, outcome:'L', attendance:500}, {homeGoals:3, awayGoals:2, outcome:'W', attendance:null}];
   const raw = JSON.stringify({ verdict: 'PASS', markers:['green W','red L',null], observations: ['The gold line starts at game three.', 'Oct 17 is the highlighted highest bar.'], defects: [] });
-  const req = { event: 'request', model: 'gpt-6.2-astra', effort: 'xhigh', service_tier: 'default', images: ['exact'] };
+  const req = { event: 'request', provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'default', tool_count: 0, images: ['exact'] };
   const res = { event: 'completed', model: req.model, service_tier: 'default', id: 'response' };
   assert.equal(verifyReview(raw, [req,res], 'exact', games).verdict, 'PASS');
+  const args = reviewArgs('/tmp/run', 'check frame', '/tmp/vision-wire.mjs');
+  assert.equal(args[args.indexOf('--provider') + 1], ATTENDANCE_REVIEW_POLICY.provider);
+  assert.equal(args[args.indexOf('--model') + 1], ATTENDANCE_REVIEW_POLICY.model);
+  assert.equal(args[args.indexOf('--thinking') + 1], 'high');
+  assert.ok(args.includes('--no-tools'));
+  assert.ok(args.includes('@/tmp/run/frame.png'));
+  assert.ok(!/openai|codex|gpt-|kimi|ultrafast/i.test(args.join(' ')));
   for (const markers of [[], ['red W','red L',null], ['green W','green W',null], ['green W','red L','green W']]) {
     assert.throws(() => verifyReview(JSON.stringify({...JSON.parse(raw),markers}),[req,res],'exact',games), /Observed markers/);
   }
   assert.throws(() => verifyReview(raw,[req,res],'exact',[{...games[0],outcome:'L'},...games.slice(1)]), /Dataset outcome/);
-  for (const delta of [{ effort:'low' }, { service_tier:'ultrafast' }, { images:[] }, {images:['other']}]) assert.throws(() => verifyReview(raw,[{...req,...delta},res],'exact'));
-  for (const delta of [{model:'other'}, {service_tier:null}, {service_tier:'ultrafast'}]) assert.throws(() => verifyReview(raw,[req,{...res,...delta}],'exact'));
-  assert.throws(() => verifyReview(raw.replace('"defects":[]','"defects":["clipped date"]'),[req,res],'exact'), /Incomplete visual verdict/);
+  for (const delta of [{ effort:'low' }, { service_tier:'ultrafast' }, { tool_count: 1 }, { provider: 'openai-codex' }, { images:[] }, {images:['other']}]) assert.throws(() => verifyReview(raw,[{...req,...delta},res],'exact', games));
+  for (const delta of [{model:'other'}, {service_tier:null}, {service_tier:'ultrafast'}]) assert.throws(() => verifyReview(raw,[req,{...res,...delta}],'exact', games));
+  for (const bad of [
+    { provider: 'openai-codex', model: 'gpt-6.2-astra', effort: 'xhigh', service_tier: 'default' },
+    { provider: 'ollama-cloud', model: 'kimi-k3', effort: 'high', service_tier: 'default' },
+    { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'high', service_tier: 'default' },
+    { provider: 'anthropic', model: 'claude-opus-5-5', effort: 'high', service_tier: 'default' },
+    { provider: 'xai', model: 'grok-4.7', effort: 'low', service_tier: 'default' },
+    { provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'ultrafast' },
+  ]) {
+    assert.throws(() => assertAllowedVisionModel(bad), /Disallowed|standard\/default/);
+  }
+  assert.throws(() => verifyReview(raw.replace('"defects":[]','"defects":["clipped date"]'),[req,res],'exact', games), /Incomplete visual verdict/);
 });
 
 async function sandbox(t) { const dir = await fs.mkdtemp(path.join(os.tmpdir(),'attendance-test-')); t.after(() => fs.rm(dir,{recursive:true,force:true})); return dir; }

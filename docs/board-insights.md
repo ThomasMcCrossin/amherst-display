@@ -184,11 +184,13 @@ snapshot or a card that expired while the agents ran is retryable too, with no t
 refusal: only the factual gate refusing the reviewed content settles a game's archive.
 
 A new run refetches HockeyTech schedules, standings, skater and goalie stats and every
-completed Ramblers game sheet in an isolated directory. The generation agent composes
-angles from verified facts about the same player. A separate high-effort Sol 6.2 review at
-the standard/default tier ranks the full pool, with a 10-minute budget per call so a long
-post-game review is not killed early. Each agent's native inference trace must
-confirm its model, effort and tier. The validator approves the review against the exact
+completed Ramblers game sheet in an isolated directory. The generation agent
+(`ollama-cloud/deepseek-v4.1-flash:1017` at `high` reasoning via no-tools Pi) composes
+angles from verified facts about the same player. A separate independent high-effort
+`xai/grok-4.7` review at the standard/default tier ranks the full pool, with a 10-minute
+budget per call so a long post-game review is not killed early. Each agent's wire trace must
+confirm its provider, model, effort and tier (rejecting OpenAI/Codex, `kimi-k3`, direct
+`deepseek/*`, Claude and `ultrafast`). The validator approves the review against the exact
 candidate pool the reviewer received and accepts only referenced facts, re-checking their
 freshness at the publication clock. A fact that expires or goes stale between generation
 and publication is a freshness failure, not a malformed answer: the attempt is recorded as
@@ -213,7 +215,7 @@ insights. The board uses those when the curated cards expire or the game revisio
 
 Install the user units from `ops/systemd/` on canteenhub alongside the existing board
 units. The service allows 60 minutes for one home final (attendance hook, two 10-minute
-standard-tier Sol calls, render and kiosk proof). Ensure local Node can import Playwright, Google Chrome is available, the official
+high-effort non-OpenAI Pi calls, render and kiosk proof). Ensure local Node can import Playwright, Google Chrome is available, the official
 feed credential exists in `~/.local/state/watch-rams/amherst-highlights.env`, and the
 Game TV CDP tunnel is running on loopback port 19223. The service supports
 `BOARD_NODE`, `BOARD_BROWSER` and `BOARD_PI_CDP` overrides in

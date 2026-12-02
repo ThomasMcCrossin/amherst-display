@@ -9,7 +9,7 @@ Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=BOARD_BROWSER=/usr/bin/google-chrome
 EnvironmentFile=-%h/.config/watch-rams/game-board-overnight.env
 ExecStart=%h/amherst-display/bakeoff/overnight-storylines.sh
-# A home final includes the attendance hook, two standard-tier Sol calls (10 min each), the
+# A home final includes the attendance hook, two high-effort non-OpenAI Pi calls (10 min each), the
 # 1920x1080 render and the kiosk proof; leave room for a long review plus a reused-receipt retry.
 TimeoutStartSec=60min
 Nice=10
