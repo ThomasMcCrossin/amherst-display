@@ -150,13 +150,14 @@ def test_tournament_scoring_requires_matching_event(kb, unknown_event):
                        captured_at=AS_OF)
     assert report["errors"] == []
     if unknown_event:
-        grayjay(kb, sample_game(game_id=7, game_date="2026-12-07",
-                               game_team_a_score=2, game_team_b_score=4), time=AS_OF)
+        unknown = grayjay(kb, sample_game(game_id=7, game_date="2026-12-07",
+                                         game_team_a_score=2, game_team_b_score=4), time=AS_OF)
+        assert unknown["errors"] == []
     target = kb.games(season=SEASON)[-1]["id"]
     cards = query(kb, target)["candidates"]
     if unknown_event:
         assert [(card["angle"], card["headline"]) for card in cards] == [
-            ("unbeaten_run", "Unbeaten in 3 straight games"),
+            ("home_scoring", "Four or more goals in 2 straight home games"),
         ]
         return
     card, = cards
