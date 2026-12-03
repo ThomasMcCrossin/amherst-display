@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 2,
-  "updated_at": "2026-12-02T03:18:15.814Z",
+  "updated_at": "2026-12-03T07:59:52.895Z",
   "player_count": 29,
   "players": [
     {
@@ -937,7 +937,9 @@
       "stats": {},
       "hockeytech_id": "3339",
       "person_id": "3901",
-      "flags": []
+      "flags": [
+        "ht-affiliate"
+      ]
     },
     {
       "player_id": "mhl-4043",
@@ -962,7 +964,9 @@
       "stats": {},
       "hockeytech_id": "4043",
       "person_id": "4715",
-      "flags": []
+      "flags": [
+        "ht-affiliate"
+      ]
     },
     {
       "player_id": "mhl-4044",
