@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 6,
-  "updated_at": "2026-12-03T08:00:00.316Z",
+  "updated_at": "2026-12-04T15:12:19.858Z",
   "player_count": 26,
   "players": [
     {
@@ -68,10 +68,10 @@
       "headshot": "assets/headshots/West-Kent-Steamers/6-th-o-lebrun.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3907.jpg",
       "stats": {
-        "games_played": 24,
-        "goals": 4,
+        "games_played": 25,
+        "goals": 5,
         "assists": 2,
-        "points": 6,
+        "points": 7,
         "plus_minus": 0,
         "penalty_minutes": 58,
         "power_play_goals": 0,
@@ -82,7 +82,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.25
+        "points_per_game": 0.28
       },
       "hockeytech_id": "3907",
       "person_id": "4560",
@@ -135,10 +135,10 @@
       "headshot": "assets/headshots/West-Kent-Steamers/8-tyler-wood.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3923.jpg",
       "stats": {
-        "games_played": 20,
-        "goals": 7,
-        "assists": 12,
-        "points": 19,
+        "games_played": 21,
+        "goals": 8,
+        "assists": 13,
+        "points": 21,
         "plus_minus": 0,
         "penalty_minutes": 41,
         "power_play_goals": 2,
@@ -149,7 +149,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.95
+        "points_per_game": 1
       },
       "hockeytech_id": "3923",
       "person_id": "4586",
@@ -176,10 +176,10 @@
       "headshot": "assets/headshots/West-Kent-Steamers/9-jean-christophe-gemme.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3682.jpg",
       "stats": {
-        "games_played": 20,
+        "games_played": 21,
         "goals": 2,
-        "assists": 15,
-        "points": 17,
+        "assists": 16,
+        "points": 18,
         "plus_minus": 0,
         "penalty_minutes": 37,
         "power_play_goals": 0,
@@ -190,7 +190,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 0.85
+        "points_per_game": 0.86
       },
       "hockeytech_id": "3682",
       "person_id": "4297",
@@ -244,7 +244,7 @@
       "headshot": "assets/headshots/West-Kent-Steamers/11-tristan-richard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3318.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 1,
         "assists": 2,
         "points": 3,
@@ -258,7 +258,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.13
+        "points_per_game": 0.12
       },
       "hockeytech_id": "3318",
       "person_id": "3880",
@@ -285,10 +285,10 @@
       "headshot": "assets/headshots/West-Kent-Steamers/12-riley-cave.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4108.jpg",
       "stats": {
-        "games_played": 15,
+        "games_played": 16,
         "goals": 2,
-        "assists": 0,
-        "points": 2,
+        "assists": 1,
+        "points": 3,
         "plus_minus": 0,
         "penalty_minutes": 8,
         "power_play_goals": 0,
@@ -299,7 +299,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.13
+        "points_per_game": 0.19
       },
       "hockeytech_id": "4108",
       "person_id": "4782",
@@ -353,21 +353,21 @@
       "headshot": "assets/headshots/West-Kent-Steamers/14-samuel-nowlan.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4124.jpg",
       "stats": {
-        "games_played": 24,
-        "goals": 11,
-        "assists": 9,
-        "points": 20,
+        "games_played": 25,
+        "goals": 12,
+        "assists": 11,
+        "points": 23,
         "plus_minus": 0,
         "penalty_minutes": 14,
         "power_play_goals": 2,
-        "power_play_assists": 3,
-        "power_play_points": 5,
+        "power_play_assists": 4,
+        "power_play_points": 6,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.83
+        "points_per_game": 0.92
       },
       "hockeytech_id": "4124",
       "person_id": "4798",
@@ -396,10 +396,10 @@
       "headshot": "assets/headshots/West-Kent-Steamers/16-olivier-o-brien.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3051.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 2,
-        "assists": 8,
-        "points": 10,
+        "assists": 10,
+        "points": 12,
         "plus_minus": 0,
         "penalty_minutes": 2,
         "power_play_goals": 0,
@@ -410,7 +410,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.42
+        "points_per_game": 0.48
       },
       "hockeytech_id": "3051",
       "person_id": "3569",
@@ -437,12 +437,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/18-samuel-fontaine.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4064.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 6,
-        "assists": 20,
-        "points": 26,
+        "assists": 21,
+        "points": 27,
         "plus_minus": 0,
-        "penalty_minutes": 30,
+        "penalty_minutes": 32,
         "power_play_goals": 4,
         "power_play_assists": 8,
         "power_play_points": 12,
@@ -478,12 +478,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/19-zachary-paulhus.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3602.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 11,
         "assists": 9,
         "points": 20,
         "plus_minus": 0,
-        "penalty_minutes": 40,
+        "penalty_minutes": 42,
         "power_play_goals": 2,
         "power_play_assists": 1,
         "power_play_points": 3,
@@ -492,7 +492,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.83
+        "points_per_game": 0.8
       },
       "hockeytech_id": "3602",
       "person_id": "4217",
@@ -544,12 +544,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/23-mathys-panneton.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4057.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 0,
         "assists": 9,
         "points": 9,
         "plus_minus": 0,
-        "penalty_minutes": 38,
+        "penalty_minutes": 63,
         "power_play_goals": 0,
         "power_play_assists": 1,
         "power_play_points": 1,
@@ -558,7 +558,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.38
+        "points_per_game": 0.36
       },
       "hockeytech_id": "4057",
       "person_id": "4729",
@@ -587,7 +587,7 @@
       "headshot": "assets/headshots/West-Kent-Steamers/27-olivier-leblanc.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3049.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 8,
         "assists": 15,
         "points": 23,
@@ -601,7 +601,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 0.96
+        "points_per_game": 0.92
       },
       "hockeytech_id": "3049",
       "person_id": "3567",
@@ -665,17 +665,17 @@
       "headshot": "assets/headshots/West-Kent-Steamers/31-niko-boudreau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3231.jpg",
       "stats": {
-        "games_played": 19,
-        "wins": 12,
+        "games_played": 20,
+        "wins": 13,
         "losses": 5,
         "ot_losses": 1,
-        "minutes_played": 1145,
-        "saves": 657,
-        "shots": 714,
-        "goals_against": 57,
+        "minutes_played": 1205,
+        "saves": 673,
+        "shots": 731,
+        "goals_against": 58,
         "shutouts": 0,
-        "save_percentage": 0.92,
-        "goals_against_average": 2.99
+        "save_percentage": 0.921,
+        "goals_against_average": 2.89
       },
       "hockeytech_id": "3231",
       "person_id": "3764",
@@ -702,10 +702,10 @@
       "headshot": "assets/headshots/West-Kent-Steamers/34-nathan-vincelette.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4050.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 4,
-        "assists": 6,
-        "points": 10,
+        "assists": 8,
+        "points": 12,
         "plus_minus": 0,
         "penalty_minutes": 6,
         "power_play_goals": 0,
@@ -716,7 +716,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.45
+        "points_per_game": 0.52
       },
       "hockeytech_id": "4050",
       "person_id": "4722",
@@ -745,12 +745,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/44-quinlan-parry.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4065.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 1,
         "assists": 3,
         "points": 4,
         "plus_minus": 0,
-        "penalty_minutes": 10,
+        "penalty_minutes": 12,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -759,7 +759,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.17
+        "points_per_game": 0.16
       },
       "hockeytech_id": "4065",
       "person_id": "4737",
@@ -786,21 +786,21 @@
       "headshot": "assets/headshots/West-Kent-Steamers/61-zachary-boudreau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3042.jpg",
       "stats": {
-        "games_played": 19,
-        "goals": 5,
-        "assists": 7,
-        "points": 12,
+        "games_played": 20,
+        "goals": 8,
+        "assists": 8,
+        "points": 16,
         "plus_minus": 0,
         "penalty_minutes": 78,
-        "power_play_goals": 2,
+        "power_play_goals": 3,
         "power_play_assists": 1,
-        "power_play_points": 3,
+        "power_play_points": 4,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
-        "game_winning_goals": 2,
+        "game_winning_goals": 3,
         "overtime_goals": 1,
-        "points_per_game": 0.63
+        "points_per_game": 0.8
       },
       "hockeytech_id": "3042",
       "person_id": "3560",
@@ -868,7 +868,7 @@
       "headshot": "assets/headshots/West-Kent-Steamers/77-austin-sanchez.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2845.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 11,
         "assists": 6,
         "points": 17,
@@ -882,7 +882,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.71
+        "points_per_game": 0.68
       },
       "hockeytech_id": "2845",
       "person_id": "3272",
@@ -909,21 +909,21 @@
       "headshot": "assets/headshots/West-Kent-Steamers/88-noah-breau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2818.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 10,
-        "assists": 10,
-        "points": 20,
+        "assists": 12,
+        "points": 22,
         "plus_minus": 0,
         "penalty_minutes": 20,
         "power_play_goals": 2,
-        "power_play_assists": 4,
-        "power_play_points": 6,
+        "power_play_assists": 5,
+        "power_play_points": 7,
         "short_handed_goals": 2,
         "short_handed_assists": 0,
         "short_handed_points": 2,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.83
+        "points_per_game": 0.88
       },
       "hockeytech_id": "2818",
       "person_id": "3245",
@@ -950,10 +950,10 @@
       "headshot": "assets/headshots/West-Kent-Steamers/91-alexis-legault.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4063.jpg",
       "stats": {
-        "games_played": 24,
-        "goals": 2,
-        "assists": 15,
-        "points": 17,
+        "games_played": 25,
+        "goals": 3,
+        "assists": 16,
+        "points": 19,
         "plus_minus": 0,
         "penalty_minutes": 8,
         "power_play_goals": 1,
@@ -964,7 +964,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.71
+        "points_per_game": 0.76
       },
       "hockeytech_id": "4063",
       "person_id": "4735",
