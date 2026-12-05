@@ -7,16 +7,16 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-04T15:14:15.315Z",
+  "updated_at": "2026-12-05T15:51:50.392Z",
   "summary": {
-    "games_played": 23,
+    "games_played": 24,
     "wins": 9,
-    "losses": 10,
+    "losses": 11,
     "ot_losses": 4,
     "shootout_losses": 1,
     "points": 22,
-    "goals_for": 80,
-    "goals_against": 99,
+    "goals_for": 81,
+    "goals_against": 102,
     "home_record": {
       "wins": 5,
       "losses": 4,
@@ -24,11 +24,11 @@
     },
     "away_record": {
       "wins": 4,
-      "losses": 6,
+      "losses": 7,
       "ot_losses": 2
     },
-    "goal_differential": -19,
-    "record": "9-10-4"
+    "goal_differential": -21,
+    "record": "9-11-4"
   },
   "playoff_summary": {
     "games_played": 0,
@@ -53,6 +53,497 @@
     "record": "0-0-0"
   },
   "games": [
+    {
+      "game_id": "5146",
+      "season_id": 46,
+      "date": "2026-12-04",
+      "date_time": "2026-12-04T19:00:00-04:00",
+      "opponent": {
+        "team_id": 5,
+        "team_name": "Yarmouth Mariners",
+        "team_code": "YAR"
+      },
+      "home_game": false,
+      "playoff": false,
+      "schedule_notes": "",
+      "venue": "Mariners Centre",
+      "result": {
+        "won": false,
+        "ramblers_score": 1,
+        "opponent_score": 3,
+        "overtime": false,
+        "shootout": false,
+        "final_score": "1-3"
+      },
+      "attendance": 855,
+      "scoring": [
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "15:13",
+          "team": "amherst-ramblers",
+          "scorer": {
+            "player_id": "mhl-2794",
+            "name": "Coen Miller",
+            "number": 16,
+            "position": "LW"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3192",
+              "name": "Ben Manos",
+              "number": 10
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "15:47",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-3433",
+            "name": "Maxime Bonin",
+            "number": 11,
+            "position": "C"
+          },
+          "assists": [
+            {
+              "name": "Mason Cook",
+              "number": 26
+            },
+            {
+              "name": "Will Shearer",
+              "number": 21
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "1:31",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-3243",
+            "name": "Ewan Cleary",
+            "number": 15,
+            "position": "C"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3545",
+              "name": "Nathan Morgan",
+              "number": 4
+            },
+            {
+              "name": "Reed Chafe",
+              "number": 12
+            }
+          ],
+          "power_play": true,
+          "short_handed": false,
+          "game_winning": true,
+          "empty_net": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "16:08",
+          "team": "opponent",
+          "scorer": {
+            "name": "Reed Chafe",
+            "number": 12,
+            "position": "RW"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3192",
+              "name": "Brody Dawson",
+              "number": 10
+            },
+            {
+              "player_id": "mhl-3867",
+              "name": "Alexis Lambert",
+              "number": 9
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        }
+      ],
+      "penalties": [
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "00:57",
+          "team": "opponent",
+          "player": {
+            "name": "Alexis Lambert",
+            "number": 9,
+            "position": "LD"
+          },
+          "infraction": "Checking From Behind - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "08:19",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-4138",
+            "name": "Max Sheppard",
+            "number": 58,
+            "position": "D"
+          },
+          "infraction": "Tripping - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "10:45",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3833",
+            "name": "Owen Dyke",
+            "number": 82,
+            "position": "D"
+          },
+          "infraction": "Roughing - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "17:53",
+          "team": "opponent",
+          "player": {
+            "name": "Brett Ruddy",
+            "number": 29,
+            "position": "G"
+          },
+          "infraction": "Tripping - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "00:59",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3756",
+            "name": "Zach Wheeler",
+            "number": 19,
+            "position": "C"
+          },
+          "infraction": "Interference - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "02:31",
+          "team": "opponent",
+          "player": {
+            "name": "Alexis Lambert",
+            "number": 9,
+            "position": "LD"
+          },
+          "infraction": "Holding - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "10:38",
+          "team": "opponent",
+          "player": {
+            "name": "Raphael Bergeron",
+            "number": 19,
+            "position": "C"
+          },
+          "infraction": "Tripping - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        }
+      ],
+      "player_stats": {
+        "mhl-3545": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3867": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3192": {
+          "position": "D",
+          "goals": 0,
+          "assists": 1,
+          "points": 1,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3433": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3562": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3243": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-2794": {
+          "position": "LW",
+          "goals": 1,
+          "assists": 0,
+          "points": 1,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4118": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-2760": {
+          "position": "RW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3756": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3322": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4119": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3647": {
+          "position": "RW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4138": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3643": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3226": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3833": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3903": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3766": {
+          "position": "G",
+          "saves": 26,
+          "shots_against": 29,
+          "goals_against": 3,
+          "save_percentage": "0.000",
+          "time_on_ice": "58:17"
+        },
+        "mhl-3187": {
+          "position": "G",
+          "saves": 0,
+          "shots_against": 0,
+          "goals_against": 0,
+          "save_percentage": "0.000",
+          "time_on_ice": "00:00"
+        }
+      }
+    },
     {
       "game_id": "5137",
       "season_id": 46,
@@ -674,19 +1165,6 @@
           "goals": 1,
           "assists": 0,
           "points": 1,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
           "penalty_minutes": 0,
           "shots": 0,
           "plus_minus": "0",
@@ -1591,19 +2069,6 @@
         },
         "mhl-3647": {
           "position": "RW",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
-        "mhl-4016": {
-          "position": "C",
           "goals": 0,
           "assists": 0,
           "points": 0,
@@ -2636,19 +3101,6 @@
           "goals": 0,
           "assists": 1,
           "points": 1,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
           "penalty_minutes": 0,
           "shots": 0,
           "plus_minus": "0",
@@ -5031,7 +5483,6 @@
           "time": "17:05",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-4016",
             "name": "Gabriel Boivin",
             "number": 37,
             "position": "C"
@@ -5268,19 +5719,6 @@
           "assists": 1,
           "points": 2,
           "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 2,
           "shots": 0,
           "plus_minus": "0",
           "hits": 0,
@@ -9458,19 +9896,6 @@
           "faceoff_wins": 0,
           "faceoff_losses": 0
         },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-4138": {
           "position": "D",
           "goals": 0,
@@ -12078,19 +12503,6 @@
           "faceoff_wins": 0,
           "faceoff_losses": 0
         },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-4138": {
           "position": "D",
           "goals": 0,
@@ -13838,19 +14250,6 @@
           "faceoff_wins": 0,
           "faceoff_losses": 0
         },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-4138": {
           "position": "D",
           "goals": 0,
@@ -14225,7 +14624,6 @@
           "time": "0:35",
           "team": "opponent",
           "scorer": {
-            "player_id": "mhl-4016",
             "name": "Thatcher Hughes",
             "number": 37,
             "position": "LW"
@@ -14282,7 +14680,6 @@
               "number": 9
             },
             {
-              "player_id": "mhl-4016",
               "name": "Thatcher Hughes",
               "number": 37
             }
@@ -16008,19 +16405,6 @@
           "faceoff_wins": 0,
           "faceoff_losses": 0
         },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3226": {
           "position": "D",
           "goals": 0,
@@ -16485,7 +16869,6 @@
           "time": "0:56",
           "team": "amherst-ramblers",
           "scorer": {
-            "player_id": "mhl-4016",
             "name": "Gabriel Boivin",
             "number": 37,
             "position": "C"
@@ -16850,19 +17233,6 @@
           "goals": 0,
           "assists": 2,
           "points": 2,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 1,
-          "assists": 0,
-          "points": 1,
           "penalty_minutes": 0,
           "shots": 0,
           "plus_minus": "0",
@@ -18623,7 +18993,6 @@
           "time": "17:38",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-4016",
             "name": "Gabriel Boivin",
             "number": 37,
             "position": "C"
@@ -18639,7 +19008,6 @@
           "time": "17:38",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-4016",
             "name": "Gabriel Boivin",
             "number": 37,
             "position": "C"
@@ -18864,19 +19232,6 @@
           "assists": 0,
           "points": 0,
           "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
-        "mhl-4016": {
-          "position": "C",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 12,
           "shots": 0,
           "plus_minus": "0",
           "hits": 0,
@@ -19694,19 +20049,6 @@
         },
         "mhl-3647": {
           "position": "RW",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
-        "mhl-4016": {
-          "position": "C",
           "goals": 0,
           "assists": 0,
           "points": 0,

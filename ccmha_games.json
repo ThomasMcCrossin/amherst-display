@@ -1,25 +1,7 @@
 {
-  "generated_at": "2026-12-04T15:14:17.012Z",
+  "generated_at": "2026-12-05T15:53:59.653Z",
   "timezone": "America/Halifax",
   "games": [
-    {
-      "league": "U18-C",
-      "home_team": "Truro U18C Bearcats 1",
-      "away_team": "Cumberland U18C Ramblers",
-      "start": "2026-12-04T18:30:00-04:00",
-      "end": "2026-12-04T19:30:00-04:00",
-      "location": "Amherst Stadium",
-      "source": "ccmha"
-    },
-    {
-      "league": "U18-A",
-      "home_team": "Truro Bearcats",
-      "away_team": "Cumberland Ramblers",
-      "start": "2026-12-04T19:45:00-04:00",
-      "end": "2026-12-04T21:15:00-04:00",
-      "location": "Amherst Stadium",
-      "source": "ccmha"
-    },
     {
       "league": "U9-DEV",
       "home_team": "Truro Bearcats - Porter",
@@ -98,6 +80,51 @@
       "away_team": "Cumberland Ramblers",
       "start": "2026-12-11T19:45:00-04:00",
       "end": "2026-12-11T21:15:00-04:00",
+      "location": "Amherst Stadium",
+      "source": "ccmha"
+    },
+    {
+      "league": "U9-DEV",
+      "home_team": "Tatamagouche Titans",
+      "away_team": "Cumberland Ramblers - Development",
+      "start": "2026-12-12T07:45:00-04:00",
+      "end": "2026-12-12T08:45:00-04:00",
+      "location": "Amherst Stadium",
+      "source": "ccmha"
+    },
+    {
+      "league": "U9-INT",
+      "home_team": "Cumberland Ramblers - Parrell",
+      "away_team": "Cumberland Ramblers - Leblanc",
+      "start": "2026-12-12T09:15:00-04:00",
+      "end": "2026-12-12T10:15:00-04:00",
+      "location": "Amherst Stadium",
+      "source": "ccmha"
+    },
+    {
+      "league": "U11-AA",
+      "home_team": "Antigonish Bulldogs",
+      "away_team": "Cumberland Ramblers",
+      "start": "2026-12-12T12:00:00-04:00",
+      "end": "2026-12-12T13:30:00-04:00",
+      "location": "Amherst Stadium",
+      "source": "ccmha"
+    },
+    {
+      "league": "U11-A",
+      "home_team": "Strait Richmond Pirates",
+      "away_team": "Cumberland Ramblers",
+      "start": "2026-12-12T13:45:00-04:00",
+      "end": "2026-12-12T15:15:00-04:00",
+      "location": "Amherst Stadium",
+      "source": "ccmha"
+    },
+    {
+      "league": "U11-AA",
+      "home_team": "Antigonish Bulldogs",
+      "away_team": "Cumberland Ramblers",
+      "start": "2026-12-12T16:45:00-04:00",
+      "end": "2026-12-12T18:15:00-04:00",
       "location": "Amherst Stadium",
       "source": "ccmha"
     }

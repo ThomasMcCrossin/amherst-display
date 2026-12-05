@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 4,
-  "updated_at": "2026-12-04T15:12:14.620Z",
-  "player_count": 22,
+  "updated_at": "2026-12-05T15:51:27.089Z",
+  "player_count": 23,
   "players": [
     {
       "player_id": "mhl-4145",
@@ -42,7 +42,8 @@
       "hockeytech_id": "4145",
       "person_id": "4830",
       "flags": [
-        "ht-rookie"
+        "ht-rookie",
+        "ht-affiliate"
       ]
     },
     {
@@ -221,6 +222,47 @@
       "flags": []
     },
     {
+      "player_id": "mhl-2656",
+      "number": "11",
+      "first_name": "Jared",
+      "last_name": "Pitman",
+      "name": "Jared Pitman",
+      "position": "C",
+      "height": "5'11",
+      "height_inches": 71,
+      "weight": 175,
+      "shoots": "L",
+      "birthdate": "2006-07-05",
+      "birth_year": "'06",
+      "age": 20,
+      "hometown": "Yarmouth, NS",
+      "birthplace": "Yarmouth, NS, NS",
+      "rookie": false,
+      "veteran": false,
+      "headshot": "assets/headshots/Valley-Wildcats/11-jared-pitman.jpg",
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2656.jpg",
+      "stats": {
+        "games_played": 26,
+        "goals": 8,
+        "assists": 17,
+        "points": 25,
+        "plus_minus": 0,
+        "penalty_minutes": 38,
+        "power_play_goals": 1,
+        "power_play_assists": 7,
+        "power_play_points": 8,
+        "short_handed_goals": 1,
+        "short_handed_assists": 1,
+        "short_handed_points": 2,
+        "game_winning_goals": 0,
+        "overtime_goals": 0,
+        "points_per_game": 0.96
+      },
+      "hockeytech_id": "2656",
+      "person_id": "3081",
+      "flags": []
+    },
+    {
       "player_id": "mhl-3728",
       "number": "14",
       "first_name": "Parker",
@@ -369,7 +411,8 @@
       "hockeytech_id": "3745",
       "person_id": "4361",
       "flags": [
-        "ht-rookie"
+        "ht-rookie",
+        "ht-affiliate"
       ]
     },
     {
@@ -662,7 +705,8 @@
       "hockeytech_id": "3622",
       "person_id": "4237",
       "flags": [
-        "ht-rookie"
+        "ht-rookie",
+        "ht-affiliate"
       ]
     },
     {
