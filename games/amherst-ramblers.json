@@ -7,19 +7,19 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-05T15:51:50.392Z",
+  "updated_at": "2026-12-06T15:54:18.639Z",
   "summary": {
-    "games_played": 24,
+    "games_played": 25,
     "wins": 9,
-    "losses": 11,
+    "losses": 12,
     "ot_losses": 4,
     "shootout_losses": 1,
     "points": 22,
-    "goals_for": 81,
-    "goals_against": 102,
+    "goals_for": 83,
+    "goals_against": 106,
     "home_record": {
       "wins": 5,
-      "losses": 4,
+      "losses": 5,
       "ot_losses": 2
     },
     "away_record": {
@@ -27,8 +27,8 @@
       "losses": 7,
       "ot_losses": 2
     },
-    "goal_differential": -21,
-    "record": "9-11-4"
+    "goal_differential": -23,
+    "record": "9-12-4"
   },
   "playoff_summary": {
     "games_played": 0,
@@ -53,6 +53,953 @@
     "record": "0-0-0"
   },
   "games": [
+    {
+      "game_id": "5148",
+      "season_id": 46,
+      "date": "2026-12-05",
+      "date_time": "2026-12-05T19:00:00-04:00",
+      "opponent": {
+        "team_id": 4,
+        "team_name": "Valley Wildcats",
+        "team_code": "VAL"
+      },
+      "home_game": true,
+      "playoff": false,
+      "schedule_notes": "",
+      "venue": "Amherst Stadium",
+      "result": {
+        "won": false,
+        "ramblers_score": 2,
+        "opponent_score": 4,
+        "overtime": false,
+        "shootout": false,
+        "final_score": "2-4"
+      },
+      "attendance": 595,
+      "scoring": [
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "3:10",
+          "team": "opponent",
+          "scorer": {
+            "name": "Drew Lutz",
+            "number": 20,
+            "position": "RW"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3756",
+              "name": "Jacob Pineau",
+              "number": 19
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "18:58",
+          "team": "amherst-ramblers",
+          "scorer": {
+            "player_id": "mhl-2794",
+            "name": "Coen Miller",
+            "number": 16,
+            "position": "LW"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3756",
+              "name": "Zach Wheeler",
+              "number": 19
+            },
+            {
+              "player_id": "mhl-3833",
+              "name": "Owen Dyke",
+              "number": 82
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "7:12",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-2794",
+            "name": "Etienne Dupere",
+            "number": 16,
+            "position": "C"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-2760",
+              "name": "Antoine Pilotte",
+              "number": 18
+            },
+            {
+              "name": "Aidan Bent",
+              "number": 22
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "7:53",
+          "team": "amherst-ramblers",
+          "scorer": {
+            "player_id": "mhl-3867",
+            "name": "Brock Lyons",
+            "number": 9,
+            "position": "LW"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3833",
+              "name": "Owen Dyke",
+              "number": 82
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "11:41",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-3243",
+            "name": "Felix Pronovost",
+            "number": 15,
+            "position": "C"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3647",
+              "name": "Sam Hope",
+              "number": 28
+            },
+            {
+              "player_id": "mhl-3322",
+              "name": "Colin Boulianne",
+              "number": 24
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": true,
+          "empty_net": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "19:20",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-3867",
+            "name": "Felix Belanger",
+            "number": 9,
+            "position": "LW"
+          },
+          "assists": [
+            {
+              "name": "Aidan Bent",
+              "number": 22
+            },
+            {
+              "player_id": "mhl-2794",
+              "name": "Etienne Dupere",
+              "number": 16
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": true
+        }
+      ],
+      "penalties": [
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "03:39",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3322",
+            "name": "Sawyer Harvey",
+            "number": 24,
+            "position": "D"
+          },
+          "infraction": "Interference - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "06:21",
+          "team": "opponent",
+          "player": {
+            "name": "Felix Belanger",
+            "number": 9,
+            "position": "LW"
+          },
+          "infraction": "Goaltender Interference - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "08:32",
+          "team": "opponent",
+          "player": {
+            "name": "Felix Pronovost",
+            "number": 15,
+            "position": "C"
+          },
+          "infraction": "Roughing - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "08:32",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-2760",
+            "name": "Darien Reynolds",
+            "number": 18,
+            "position": "RW"
+          },
+          "infraction": "Roughing - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "08:32",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-2760",
+            "name": "Darien Reynolds",
+            "number": 18,
+            "position": "RW"
+          },
+          "infraction": "10 Minute Misconduct",
+          "minutes": 10,
+          "duration": 10,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "00:27",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-4118",
+            "name": "Cohen McNeil",
+            "number": 17,
+            "position": "C"
+          },
+          "infraction": "Roughing - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "04:08",
+          "team": "opponent",
+          "player": {
+            "name": "Ryan Fletcher",
+            "number": 26,
+            "position": "D"
+          },
+          "infraction": "Holding - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "10:54",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3226",
+            "name": "Jeremie Richard",
+            "number": 77,
+            "position": "D"
+          },
+          "infraction": "Delay Of Game - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "14:18",
+          "team": "opponent",
+          "player": {
+            "name": "Felix Pronovost",
+            "number": 15,
+            "position": "C"
+          },
+          "infraction": "Roughing - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "14:18",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3545",
+            "name": "Christian White",
+            "number": 4,
+            "position": "D"
+          },
+          "infraction": "Roughing - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "03:40",
+          "team": "opponent",
+          "player": {
+            "name": "Aidan Bent",
+            "number": 22,
+            "position": "LW"
+          },
+          "infraction": "Cross Checking - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "03:40",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3226",
+            "name": "Jeremie Richard",
+            "number": 77,
+            "position": "D"
+          },
+          "infraction": "Roughing - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "13:10",
+          "team": "opponent",
+          "player": {
+            "name": "Aidan Bent",
+            "number": 22,
+            "position": "LW"
+          },
+          "infraction": "Checking To The Head - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "19:26",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-4118",
+            "name": "Cohen McNeil",
+            "number": 17,
+            "position": "C"
+          },
+          "infraction": "Instigator - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "19:26",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-4118",
+            "name": "Cohen McNeil",
+            "number": 17,
+            "position": "C"
+          },
+          "infraction": "Fighting - Major",
+          "minutes": 5,
+          "duration": 5,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "19:26",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-4118",
+            "name": "Cohen McNeil",
+            "number": 17,
+            "position": "C"
+          },
+          "infraction": "Fighting Game Misconduct - Game Misconduct",
+          "minutes": 10,
+          "duration": 10,
+          "is_bench": false
+        }
+      ],
+      "player_stats": {
+        "mhl-3545": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3848": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3867": {
+          "position": "LW",
+          "goals": 1,
+          "assists": 0,
+          "points": 1,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3192": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3433": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3562": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3243": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-2794": {
+          "position": "LW",
+          "goals": 1,
+          "assists": 0,
+          "points": 1,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4118": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 19,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-2760": {
+          "position": "RW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 12,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3756": {
+          "position": "C",
+          "goals": 0,
+          "assists": 1,
+          "points": 1,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3322": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4119": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3647": {
+          "position": "RW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4138": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3226": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 4,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3833": {
+          "position": "D",
+          "goals": 0,
+          "assists": 2,
+          "points": 2,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3903": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3766": {
+          "position": "G",
+          "saves": 0,
+          "shots_against": 0,
+          "goals_against": 0,
+          "save_percentage": "0.000",
+          "time_on_ice": "00:00"
+        },
+        "mhl-3187": {
+          "position": "G",
+          "saves": 36,
+          "shots_against": 39,
+          "goals_against": 3,
+          "save_percentage": "0.000",
+          "time_on_ice": "59:29"
+        }
+      },
+      "box_score": {
+        "shots_by_period": {
+          "ramblers": {
+            "period1": 16,
+            "period2": 17,
+            "period3": 19,
+            "total": 52
+          },
+          "opponent": {
+            "period1": 13,
+            "period2": 16,
+            "period3": 11,
+            "total": 40
+          }
+        },
+        "scoring_by_period": {
+          "opponent": {
+            "period1": 1,
+            "period2": 1,
+            "period3": 2,
+            "total": 4
+          },
+          "ramblers": {
+            "period1": 1,
+            "period2": 1,
+            "period3": 0,
+            "total": 2
+          }
+        },
+        "power_play_summary": {
+          "opponent": {
+            "power_play_goals": 0,
+            "power_play_opportunities": 5,
+            "penalty_minutes": 12,
+            "penalties": 6
+          },
+          "ramblers": {
+            "power_play_goals": 0,
+            "power_play_opportunities": 3,
+            "penalty_minutes": 39,
+            "penalties": 10
+          }
+        },
+        "goaltenders": {
+          "ramblers": [
+            {
+              "name": "Hudson Bradley",
+              "time_on_ice": "58:49",
+              "saves": 36,
+              "shots_against": 39,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/18:49",
+              "decision": "L"
+            },
+            {
+              "name": "Hudson Bradley",
+              "time_on_ice": "00:40",
+              "saves": 0,
+              "shots_against": 0,
+              "on_ice": "3rd/19:20",
+              "off_ice": "3rd/20:00",
+              "decision": "L"
+            }
+          ],
+          "opponent": [
+            {
+              "name": "Sean Hogan",
+              "time_on_ice": "60:00",
+              "saves": 50,
+              "shots_against": 52,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/20:00",
+              "decision": "W"
+            }
+          ]
+        },
+        "shootout": null,
+        "three_stars": null,
+        "penalties": [
+          {
+            "period": 1,
+            "time": "08:32",
+            "team": "opponent",
+            "player": {
+              "name": "Felix Pronovost",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "08:32",
+            "team": "ramblers",
+            "player": {
+              "name": "Darien Reynolds",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "06:21",
+            "team": "opponent",
+            "player": {
+              "name": "Felix Belanger",
+              "number": null
+            },
+            "infraction": "Goaltender Interference - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "03:39",
+            "team": "ramblers",
+            "player": {
+              "name": "Sawyer Harvey",
+              "number": null
+            },
+            "infraction": "Interference - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "14:18",
+            "team": "opponent",
+            "player": {
+              "name": "Felix Pronovost",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "14:18",
+            "team": "ramblers",
+            "player": {
+              "name": "Christian White",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "10:54",
+            "team": "ramblers",
+            "player": {
+              "name": "Jeremie Richard",
+              "number": null
+            },
+            "infraction": "Delay Of Game - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "04:08",
+            "team": "opponent",
+            "player": {
+              "name": "Ryan Fletcher",
+              "number": null
+            },
+            "infraction": "Holding - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "00:27",
+            "team": "ramblers",
+            "player": {
+              "name": "Cohen McNeil",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "19:26",
+            "team": "ramblers",
+            "player": {
+              "name": "Cohen McNeil",
+              "number": null
+            },
+            "infraction": "Instigator - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "19:26",
+            "team": "ramblers",
+            "player": {
+              "name": "Cohen McNeil",
+              "number": null
+            },
+            "infraction": "Fighting - Major",
+            "minutes": 5
+          },
+          {
+            "period": 3,
+            "time": "13:10",
+            "team": "opponent",
+            "player": {
+              "name": "Aidan Bent",
+              "number": null
+            },
+            "infraction": "Checking To The Head - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "03:40",
+            "team": "opponent",
+            "player": {
+              "name": "Aidan Bent",
+              "number": null
+            },
+            "infraction": "Cross Checking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "03:40",
+            "team": "ramblers",
+            "player": {
+              "name": "Jeremie Richard",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          }
+        ]
+      },
+      "game_info": {
+        "arena": "Amherst Stadium Attendance: 595 Start: 7:03 pm AST End: 9:23 pm AST Length: 2:20",
+        "attendance": 595,
+        "start_time": "7:03 pm AST",
+        "end_time": "9:23 pm AST",
+        "duration": "2:20",
+        "referees": [
+          {
+            "name": "Jared McIsaac",
+            "number": 0
+          },
+          {
+            "name": "Corey Hayne",
+            "number": 0
+          }
+        ],
+        "linesmen": [
+          {
+            "name": "Cole Thompson",
+            "number": 0
+          },
+          {
+            "name": "Thomas Devine",
+            "number": 0
+          }
+        ]
+      }
+    },
     {
       "game_id": "5146",
       "season_id": 46,
@@ -542,6 +1489,182 @@
           "save_percentage": "0.000",
           "time_on_ice": "00:00"
         }
+      },
+      "box_score": {
+        "shots_by_period": {
+          "ramblers": {
+            "period1": 13,
+            "period2": 11,
+            "period3": 15,
+            "total": 39
+          },
+          "opponent": {
+            "period1": 10,
+            "period2": 10,
+            "period3": 9,
+            "total": 29
+          }
+        },
+        "scoring_by_period": {
+          "ramblers": {
+            "period1": 1,
+            "period2": 0,
+            "period3": 0,
+            "total": 1
+          },
+          "opponent": {
+            "period1": 1,
+            "period2": 0,
+            "period3": 2,
+            "total": 3
+          }
+        },
+        "power_play_summary": {
+          "ramblers": {
+            "power_play_goals": 0,
+            "power_play_opportunities": 4,
+            "penalty_minutes": 6,
+            "penalties": 3
+          },
+          "opponent": {
+            "power_play_goals": 1,
+            "power_play_opportunities": 3,
+            "penalty_minutes": 8,
+            "penalties": 4
+          }
+        },
+        "goaltenders": {
+          "ramblers": [
+            {
+              "name": "Brandon Lavoie",
+              "time_on_ice": "58:17",
+              "saves": 26,
+              "shots_against": 29,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/18:17",
+              "decision": "L"
+            }
+          ],
+          "opponent": [
+            {
+              "name": "Brett Ruddy",
+              "time_on_ice": "60:00",
+              "saves": 38,
+              "shots_against": 39,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/20:00",
+              "decision": "W"
+            }
+          ]
+        },
+        "shootout": null,
+        "three_stars": null,
+        "penalties": [
+          {
+            "period": 1,
+            "time": "00:57",
+            "team": "opponent",
+            "player": {
+              "name": "Alexis Lambert",
+              "number": null
+            },
+            "infraction": "Checking From Behind - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "17:53",
+            "team": "opponent",
+            "player": {
+              "name": "Brett Ruddy",
+              "number": null
+            },
+            "infraction": "Tripping - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "10:45",
+            "team": "ramblers",
+            "player": {
+              "name": "Owen Dyke",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "08:19",
+            "team": "ramblers",
+            "player": {
+              "name": "Max Sheppard",
+              "number": null
+            },
+            "infraction": "Tripping - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "10:38",
+            "team": "opponent",
+            "player": {
+              "name": "Raphael Bergeron",
+              "number": null
+            },
+            "infraction": "Tripping - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "02:31",
+            "team": "opponent",
+            "player": {
+              "name": "Alexis Lambert",
+              "number": null
+            },
+            "infraction": "Holding - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "00:59",
+            "team": "ramblers",
+            "player": {
+              "name": "Zach Wheeler",
+              "number": null
+            },
+            "infraction": "Interference - Minor",
+            "minutes": 2
+          }
+        ]
+      },
+      "game_info": {
+        "arena": "Mariners Centre Attendance: 855 Start: 7:04 pm AST End: 9:10 pm AST Length: 2:06",
+        "attendance": 855,
+        "start_time": "7:04 pm AST",
+        "end_time": "9:10 pm AST",
+        "duration": "2:06",
+        "referees": [
+          {
+            "name": "Nolan MacDonald",
+            "number": 0
+          },
+          {
+            "name": "Chris Newell",
+            "number": 0
+          }
+        ],
+        "linesmen": [
+          {
+            "name": "Brock Emin",
+            "number": 0
+          },
+          {
+            "name": "Alex Dennis",
+            "number": 0
+          }
+        ]
       }
     },
     {

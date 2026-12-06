@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 2,
-  "updated_at": "2026-12-05T15:51:24.211Z",
+  "updated_at": "2026-12-06T15:52:17.440Z",
   "player_count": 29,
   "players": [
     {
@@ -29,7 +29,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/4-lucas-hannay.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3332.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 0,
         "assists": 13,
         "points": 13,
@@ -43,7 +43,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.54
+        "points_per_game": 0.52
       },
       "hockeytech_id": "3332",
       "person_id": "3894",
@@ -72,7 +72,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/6-colby-train.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2722.jpg",
       "stats": {
-        "games_played": 13,
+        "games_played": 14,
         "goals": 2,
         "assists": 3,
         "points": 5,
@@ -86,7 +86,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.38
+        "points_per_game": 0.36
       },
       "hockeytech_id": "2722",
       "person_id": "3149",
@@ -115,7 +115,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/7-robin-poitras.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4142.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 7,
         "assists": 5,
         "points": 12,
@@ -129,7 +129,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.55
+        "points_per_game": 0.52
       },
       "hockeytech_id": "4142",
       "person_id": "4827",
@@ -156,21 +156,21 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/8-justin-bouchard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4144.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 3,
-        "assists": 14,
-        "points": 17,
+        "assists": 15,
+        "points": 18,
         "plus_minus": 0,
         "penalty_minutes": 22,
         "power_play_goals": 0,
-        "power_play_assists": 5,
-        "power_play_points": 5,
+        "power_play_assists": 6,
+        "power_play_points": 6,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.74
+        "points_per_game": 0.75
       },
       "hockeytech_id": "4144",
       "person_id": "4829",
@@ -197,21 +197,21 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/9-darien-thomson.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3108.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 7,
-        "assists": 22,
-        "points": 29,
+        "assists": 23,
+        "points": 30,
         "plus_minus": 0,
         "penalty_minutes": 8,
         "power_play_goals": 1,
-        "power_play_assists": 3,
-        "power_play_points": 4,
+        "power_play_assists": 4,
+        "power_play_points": 5,
         "short_handed_goals": 0,
         "short_handed_assists": 1,
         "short_handed_points": 1,
         "game_winning_goals": 3,
         "overtime_goals": 0,
-        "points_per_game": 1.21
+        "points_per_game": 1.2
       },
       "hockeytech_id": "3108",
       "person_id": "3626",
@@ -238,7 +238,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/10-felix-sylvain-hache.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3720.jpg",
       "stats": {
-        "games_played": 21,
+        "games_played": 22,
         "goals": 8,
         "assists": 5,
         "points": 13,
@@ -252,7 +252,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.62
+        "points_per_game": 0.59
       },
       "hockeytech_id": "3720",
       "person_id": "4335",
@@ -308,12 +308,12 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/18-alexis-ch-nard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3483.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 0,
         "assists": 12,
         "points": 12,
         "plus_minus": 0,
-        "penalty_minutes": 8,
+        "penalty_minutes": 10,
         "power_play_goals": 0,
         "power_play_assists": 6,
         "power_play_points": 6,
@@ -322,7 +322,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.52
+        "points_per_game": 0.5
       },
       "hockeytech_id": "3483",
       "person_id": "4046",
@@ -349,7 +349,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/19-jonah-leard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3150.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 16,
         "assists": 10,
         "points": 26,
@@ -363,7 +363,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 1,
-        "points_per_game": 1.04
+        "points_per_game": 1
       },
       "hockeytech_id": "3150",
       "person_id": "3669",
@@ -390,12 +390,12 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/20-eliott-guenette.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3692.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 6,
-        "assists": 15,
-        "points": 21,
+        "assists": 16,
+        "points": 22,
         "plus_minus": 0,
-        "penalty_minutes": 10,
+        "penalty_minutes": 20,
         "power_play_goals": 2,
         "power_play_assists": 2,
         "power_play_points": 4,
@@ -433,7 +433,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/22-benjamin-damphousse.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3112.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 1,
         "assists": 6,
         "points": 7,
@@ -447,7 +447,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.3
+        "points_per_game": 0.29
       },
       "hockeytech_id": "3112",
       "person_id": "3630",
@@ -517,7 +517,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/27-fran-ois-xavier-mercier.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3697.jpg",
       "stats": {
-        "games_played": 21,
+        "games_played": 22,
         "goals": 6,
         "assists": 9,
         "points": 15,
@@ -531,7 +531,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.71
+        "points_per_game": 0.68
       },
       "hockeytech_id": "3697",
       "person_id": "4312",
@@ -558,21 +558,21 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/28-charles-ric-tremblay.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3839.jpg",
       "stats": {
-        "games_played": 24,
-        "goals": 17,
+        "games_played": 25,
+        "goals": 18,
         "assists": 16,
-        "points": 33,
+        "points": 34,
         "plus_minus": 0,
         "penalty_minutes": 10,
-        "power_play_goals": 4,
+        "power_play_goals": 5,
         "power_play_assists": 2,
-        "power_play_points": 6,
+        "power_play_points": 7,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 1,
-        "points_per_game": 1.38
+        "points_per_game": 1.36
       },
       "hockeytech_id": "3839",
       "person_id": "4457",
@@ -601,17 +601,17 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/31-william-stonehouse.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3842.jpg",
       "stats": {
-        "games_played": 13,
+        "games_played": 14,
         "wins": 11,
-        "losses": 1,
+        "losses": 2,
         "ot_losses": 0,
-        "minutes_played": 760,
-        "saves": 306,
-        "shots": 344,
-        "goals_against": 38,
+        "minutes_played": 818,
+        "saves": 327,
+        "shots": 369,
+        "goals_against": 42,
         "shutouts": 0,
-        "save_percentage": 0.89,
-        "goals_against_average": 3
+        "save_percentage": 0.886,
+        "goals_against_average": 3.08
       },
       "hockeytech_id": "3842",
       "person_id": "4466",
@@ -743,12 +743,12 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/77-lucas-fortin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3690.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 3,
         "assists": 21,
         "points": 24,
         "plus_minus": 0,
-        "penalty_minutes": 14,
+        "penalty_minutes": 16,
         "power_play_goals": 0,
         "power_play_assists": 4,
         "power_play_points": 4,
@@ -757,7 +757,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 1
+        "points_per_game": 0.96
       },
       "hockeytech_id": "3690",
       "person_id": "4305",
@@ -786,10 +786,10 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/79-william-labranche.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3569.jpg",
       "stats": {
-        "games_played": 24,
-        "goals": 19,
+        "games_played": 25,
+        "goals": 20,
         "assists": 23,
-        "points": 42,
+        "points": 43,
         "plus_minus": 0,
         "penalty_minutes": 20,
         "power_play_goals": 1,
@@ -800,7 +800,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 1.75
+        "points_per_game": 1.72
       },
       "hockeytech_id": "3569",
       "person_id": "4156",
@@ -829,10 +829,10 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/81-mile-fournier.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3468.jpg",
       "stats": {
-        "games_played": 23,
-        "goals": 16,
-        "assists": 10,
-        "points": 26,
+        "games_played": 24,
+        "goals": 17,
+        "assists": 11,
+        "points": 28,
         "plus_minus": 0,
         "penalty_minutes": 65,
         "power_play_goals": 3,
@@ -843,7 +843,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 3,
         "overtime_goals": 0,
-        "points_per_game": 1.13
+        "points_per_game": 1.17
       },
       "hockeytech_id": "3468",
       "person_id": "4031",
@@ -870,7 +870,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/93-brayden-waterhouse.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3704.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 1,
         "assists": 4,
         "points": 5,
@@ -884,7 +884,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.22
+        "points_per_game": 0.21
       },
       "hockeytech_id": "3704",
       "person_id": "4319",
