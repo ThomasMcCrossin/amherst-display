@@ -18,6 +18,87 @@ from tqdm import tqdm
 from pipeline_progress import progress
 
 _MOVIEPY_LOCK = threading.Lock()  # the MoviePy reader is shared and not thread-safe
+_AUDIO_PROBE_FALLBACK_LOCK = threading.Lock()
+_UNPROBED = object()
+
+
+def _parse_float(value) -> Optional[float]:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text or text.upper() == "N/A":
+        return None
+    try:
+        parsed = float(text)
+    except ValueError:
+        return None
+    return parsed if parsed == parsed else None  # reject NaN
+
+
+def probe_audio_stream_span(video_path: Path) -> Optional[Tuple[float, float]]:
+    """Return (start_s, end_s) covered by audio stream 0, (0.0, 0.0) when the file has no
+    audio stream, or None when ffprobe cannot determine the audio span."""
+    cmd = [
+        "ffprobe",
+        "-v",
+        "error",
+        "-select_streams",
+        "a:0",
+        "-show_entries",
+        "stream=start_time,duration:format=duration",
+        "-of",
+        "json",
+        str(video_path),
+    ]
+    try:
+        payload = json.loads(subprocess.check_output(cmd, text=True))
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        return None
+    streams = payload.get("streams") or []
+    if not streams:
+        return (0.0, 0.0)
+    stream = streams[0]
+    start = _parse_float(stream.get("start_time")) or 0.0
+    duration = _parse_float(stream.get("duration"))
+    if duration is None:
+        duration = _parse_float((payload.get("format") or {}).get("duration"))
+    if duration is None:
+        return None
+    return (start, max(start, start + duration))
+
+
+def audio_span_covers(
+    span: Optional[Tuple[float, float]],
+    start_time: float,
+    duration: float,
+    *,
+    tolerance: float = 0.05,
+) -> bool:
+    """True when the probed audio span covers [start_time, start_time + duration] (or span is unknown)."""
+    if span is None:
+        return True
+    a_start, a_end = span
+    if a_end <= a_start:
+        return False
+    clip_start = float(start_time)
+    clip_end = clip_start + float(duration)
+    return clip_start >= a_start - tolerance and clip_end <= a_end + tolerance
+
+
+def source_audio_covers(
+    video_path: Path,
+    start_time: float,
+    duration: float,
+    *,
+    tolerance: float = 0.05,
+) -> bool:
+    """True when video_path's audio stream covers the requested clip window (or cannot be probed)."""
+    return audio_span_covers(
+        probe_audio_stream_span(video_path),
+        start_time,
+        duration,
+        tolerance=tolerance,
+    )
 
 try:
     from moviepy import VideoFileClip, concatenate_videoclips, TextClip, CompositeVideoClip
@@ -91,6 +172,8 @@ class VideoProcessor:
         self.video_clip: Optional[VideoFileClip] = None
         self.duration: float = 0.0
         self.fps: float = 0.0
+        self._audio_span = _UNPROBED
+        self._audio_probe_lock = threading.Lock()
 
     def load_video(self) -> bool:
         """
@@ -210,6 +293,8 @@ class VideoProcessor:
                     logger.debug(f"Added overlay (ffmpeg): '{text}'")
                     return _WrittenClipHandle()
                 except Exception as exc:  # noqa: BLE001
+                    if isinstance(exc.__cause__, subprocess.CalledProcessError) and exc.__cause__.returncode < 0:
+                        raise
                     logger.warning(f"ffmpeg overlay path failed ({exc}); using MoviePy")
 
             with _MOVIEPY_LOCK:
@@ -230,6 +315,24 @@ class VideoProcessor:
             logger.error(f"Failed to create clip: {e}")
             return None
 
+    def _audio_stream_span(self) -> Optional[Tuple[float, float]]:
+        """Cached (start_s, end_s) for audio stream 0, (0.0, 0.0) if absent, or None if unknown."""
+        cached = getattr(self, "_audio_span", _UNPROBED)
+        if cached is not _UNPROBED:
+            return cached
+        lock = getattr(self, "_audio_probe_lock", _AUDIO_PROBE_FALLBACK_LOCK)
+        with lock:
+            cached = getattr(self, "_audio_span", _UNPROBED)
+            if cached is not _UNPROBED:
+                return cached
+            span = probe_audio_stream_span(self.video_path)
+            self._audio_span = span
+            return span
+
+    def _source_audio_covers(self, start_time: float, duration: float) -> bool:
+        """True when source audio stream 0 covers [start_time, start_time + duration]."""
+        return audio_span_covers(self._audio_stream_span(), start_time, duration)
+
     def _write_source_segment(self, start_time: float, end_time: float, output_path: Path,
                               overlay_png: Optional[Path] = None, overlay_seconds: float = 0.0) -> None:
         """Cut and encode a source segment directly with ffmpeg, optionally with the name overlay PNG
@@ -245,6 +348,8 @@ class VideoProcessor:
         pixel_format = getattr(self.config, 'OUTPUT_PIXEL_FORMAT', None)
         threads = getattr(self.config, 'OUTPUT_THREADS', None)
         crf = getattr(self.config, 'OUTPUT_CRF', None)
+        silence = not self._source_audio_covers(start_time, duration)
+        sample_rate = int(audio_fps or 48000)
 
         cmd = [
             'ffmpeg',
@@ -257,14 +362,31 @@ class VideoProcessor:
             str(self.video_path),
         ]
         if overlay_png is not None:
-            cmd += ['-i', str(overlay_png), '-filter_complex',
-                    f"[0:v:0][1:v]overlay=40:H-h-60:enable='lt(t,{float(overlay_seconds):.3f})'[v]",
-                    '-map', '[v]']
+            cmd += ['-i', str(overlay_png)]
+        if silence:
+            cmd += [
+                '-f',
+                'lavfi',
+                '-t',
+                f'{duration:.3f}',
+                '-i',
+                f'anullsrc=channel_layout=stereo:sample_rate={sample_rate}',
+            ]
+        if overlay_png is not None:
+            cmd += [
+                '-filter_complex',
+                f"[0:v:0][1:v]overlay=40:H-h-60:enable='lt(t,{float(overlay_seconds):.3f})'[v]",
+                '-map',
+                '[v]',
+            ]
         else:
             cmd += ['-map', '0:v:0']
+        if silence:
+            audio_index = 2 if overlay_png is not None else 1
+            cmd += ['-map', f'{audio_index}:a:0', '-shortest']
+        else:
+            cmd += ['-map', '0:a?']
         cmd += [
-            '-map',
-            '0:a?',
             '-c:v',
             str(codec),
             '-preset',
@@ -294,6 +416,7 @@ class VideoProcessor:
             subprocess.run(cmd, check=True, capture_output=True, text=True)
             logger.debug(f"Source segment written to {output_path}")
         except subprocess.CalledProcessError as exc:
+            output_path.unlink(missing_ok=True)
             stderr = (exc.stderr or '').strip()
             raise RuntimeError(stderr or f"ffmpeg failed for {output_path}") from exc
 
@@ -651,6 +774,8 @@ class VideoProcessor:
                 logger.info(f"✅ Highlights reel created: {output_path}")
                 return True
             except Exception as exc:
+                if isinstance(exc.__cause__, subprocess.CalledProcessError) and exc.__cause__.returncode < 0:
+                    raise
                 logger.warning(
                     "ffmpeg concat reel path failed for %s; falling back to MoviePy: %s",
                     output_path,

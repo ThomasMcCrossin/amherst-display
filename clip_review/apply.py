@@ -33,16 +33,37 @@ ENGINE_WINDOW_STATUSES = {"keep", "unsure", "rejected", "no_verdict", "held_for_
 
 def cut_clip(video: Path, start: float, end: float, dest: Path) -> None:
     """Same encode settings as the engine's clip cutter (libx264/aac, faststart)."""
-    sys.path.insert(0, str(REPO))
+    if str(REPO) not in sys.path:
+        sys.path.insert(0, str(REPO))
     import config  # noqa: WPS433
+    from highlight_extractor.video_processor import source_audio_covers
 
     dest.parent.mkdir(parents=True, exist_ok=True)
-    cmd = ["nice", "-n", "10", "ffmpeg", "-v", "error", "-nostdin", "-y", "-ss", f"{start:.3f}", "-t", f"{end - start:.3f}",
-           "-i", str(video), "-map", "0:v:0", "-map", "0:a?", "-c:v", config.OUTPUT_CODEC, "-preset", config.OUTPUT_PRESET,
-           "-crf", str(config.OUTPUT_CRF), "-c:a", config.OUTPUT_AUDIO_CODEC, "-b:a", config.OUTPUT_AUDIO_BITRATE,
-           "-ar", str(config.OUTPUT_AUDIO_SAMPLE_RATE), "-pix_fmt", config.OUTPUT_PIXEL_FORMAT, "-threads", "3",
-           "-movflags", "+faststart", "-avoid_negative_ts", "make_zero", str(dest)]
-    subprocess.run(cmd, check=True)
+    duration = max(0.05, float(end) - float(start))
+    silence = not source_audio_covers(video, start, duration)
+    sample_rate = int(getattr(config, "OUTPUT_AUDIO_SAMPLE_RATE", 48000) or 48000)
+    cmd = [
+        "nice", "-n", "10", "ffmpeg", "-v", "error", "-nostdin", "-y",
+        "-ss", f"{float(start):.3f}", "-t", f"{duration:.3f}", "-i", str(video),
+    ]
+    if silence:
+        cmd += ["-f", "lavfi", "-t", f"{duration:.3f}", "-i", f"anullsrc=channel_layout=stereo:sample_rate={sample_rate}"]
+    cmd += ["-map", "0:v:0"]
+    if silence:
+        cmd += ["-map", "1:a:0", "-shortest"]
+    else:
+        cmd += ["-map", "0:a?"]
+    cmd += [
+        "-c:v", config.OUTPUT_CODEC, "-preset", config.OUTPUT_PRESET,
+        "-crf", str(config.OUTPUT_CRF), "-c:a", config.OUTPUT_AUDIO_CODEC, "-b:a", config.OUTPUT_AUDIO_BITRATE,
+        "-ar", str(config.OUTPUT_AUDIO_SAMPLE_RATE), "-pix_fmt", config.OUTPUT_PIXEL_FORMAT, "-threads", "3",
+        "-movflags", "+faststart", "-avoid_negative_ts", "make_zero", str(dest),
+    ]
+    try:
+        subprocess.run(cmd, check=True)
+    except subprocess.CalledProcessError:
+        dest.unlink(missing_ok=True)
+        raise
 
 
 def _primary_event(inc: Dict[str, Any]) -> Dict[str, Any]:
