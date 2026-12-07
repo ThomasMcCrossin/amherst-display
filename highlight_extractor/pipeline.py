@@ -22,7 +22,13 @@ try:
     from .video_processor import VideoProcessor
 except ModuleNotFoundError:
     VideoProcessor = None  # type: ignore[assignment]
-from .ocr_engine import OCREngine, ROI_PINNED_BROADCAST_TYPES, _parallel_frame_grabber
+from .ocr_engine import (
+    OCREngine,
+    ROI_PINNED_BROADCAST_TYPES,
+    _capture_worker_count,
+    _parallel_frame_grabber,
+    recovery_broadcast,
+)
 from .event_matcher import EventMatcher
 from .time_utils import (
     game_clock_rules_from_context,
@@ -1065,6 +1071,7 @@ class HighlightPipeline:
                     pr,
                     ac,
                 )
+                probe_report = {}
                 try:
                     probe_report = ocr_engine.probe_video_scoreboard(
                         self.video_processor,
@@ -1077,7 +1084,21 @@ class HighlightPipeline:
                 except Exception as e:
                     logger.warning(f"OCR probe pass failed: {e}")
 
-                # Retry full sampling using the newly cached ROI/broadcast/backend/preprocess.
+                # The probe's layout replaces a pin that did not read. Reusing the pin
+                # (flo_corner_period_first on the 2026-12-04 Yarmouth feed) sampled the
+                # same empty crop a second time and still left one timestamp.
+                selected = str((probe_report.get("selected") or {}).get("broadcast_type") or "")
+                retry_broadcast = recovery_broadcast(
+                    str(self._pending_broadcast_type or "auto"),
+                    selected,
+                    success_rate=sr,
+                    min_success=min_success,
+                )
+                logger.info("Retrying OCR with broadcast_type=%s", retry_broadcast)
+                # Step 5 reads this pin. Leaving the failed layout here sends every
+                # clock-stop refinement back to the empty crop.
+                self._pending_broadcast_type = retry_broadcast
+                self._refinement_roi_cache = None
                 self.video_timestamps = ocr_engine.sample_video_times(
                     self.video_processor,
                     sample_interval=sample_interval,
@@ -1088,7 +1109,7 @@ class HighlightPipeline:
                     start_time=video_start_time,
                     output_dir=self.game_folders.get('data_dir'),
                     game_id=ocr_game_id,
-                    broadcast_type=str(self._pending_broadcast_type or "auto"),
+                    broadcast_type=retry_broadcast,
                 )
 
         if not self.video_timestamps:
@@ -1321,6 +1342,10 @@ class HighlightPipeline:
         roi = self._refinement_scorebug_roi(ocr_engine, broadcast)
         read_frame, parallel_capture = self._refinement_frame_reader()
         workers = max(1, int(os.environ.get("MATCH_OCR_WORKERS", "8") or 8))
+        if parallel_capture:
+            # Each worker is its own ffmpeg. The capture cap is what keeps this
+            # inside the postgame 4G cgroup; tesseract-only reads are not.
+            workers = min(workers, _capture_worker_count())
 
         def read(frame, t: float) -> Dict:
             result = self._ocr_clock_sample(

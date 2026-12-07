@@ -49,6 +49,40 @@ def test_close_ocr_vote_keeps_the_leader_without_vision(monkeypatch):
     assert report["method"] == "ocr_vote_close"
 
 
+def test_low_confidence_vision_with_no_ocr_hits_stays_undecided(monkeypatch):
+    # Game 5146: every layout read 0, and deepseek picked flo_corner_period_first at 0.65.
+    monkeypatch.setattr(scorebug_detect, "sample_frames", lambda *a, **k: [np.zeros((10, 10, 3), np.uint8)] * 8)
+    monkeypatch.setattr(scorebug_detect, "ocr_vote", lambda frames, profiles, engine=None: {
+        p.profile_id: 0 for p in profiles})
+
+    def fake_vision(frames, profiles):
+        return "flo_corner_period_first", {
+            "answer": {"choice": "flo_corner_period_first", "confidence": 0.65}}
+
+    monkeypatch.setattr(scorebug_detect, "vision_choose", fake_vision)
+    profile, report = scorebug_detect.detect_scorebug_profile("game.mp4")
+    assert profile is None
+    assert report["method"] == "undecided"
+    assert report["vision_rejected"]["choice"] == "flo_corner_period_first"
+    assert report["vision_rejected"]["confidence"] == 0.65
+
+
+def test_high_confidence_vision_is_kept_when_ocr_misses(monkeypatch):
+    monkeypatch.setattr(scorebug_detect, "sample_frames", lambda *a, **k: [np.zeros((10, 10, 3), np.uint8)] * 8)
+    monkeypatch.setattr(scorebug_detect, "ocr_vote", lambda frames, profiles, engine=None: {
+        p.profile_id: 0 for p in profiles})
+
+    def fake_vision(frames, profiles):
+        return "flo_corner_clock_right", {
+            "answer": {"choice": "flo_corner_clock_right", "confidence": 0.91}}
+
+    monkeypatch.setattr(scorebug_detect, "vision_choose", fake_vision)
+    profile, report = scorebug_detect.detect_scorebug_profile("game.mp4")
+    assert profile.profile_id == "flo_corner_clock_right"
+    assert report["method"] == "vision"
+    assert report["vision_confidence"] == 0.91
+
+
 def test_undecided_returns_none(monkeypatch):
     _patch(monkeypatch, {}, vision_choice=None)
     profile, report = scorebug_detect.detect_scorebug_profile("game.mp4")

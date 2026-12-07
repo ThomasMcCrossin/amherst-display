@@ -49,6 +49,12 @@ SCOREBUG_BOX_LAYOUTS: Dict[str, Tuple[Tuple[float, float, float, float], ...]] =
     "flo_corner_period_first": (
         (0.036, 0.039, 0.119, 0.053),  # period + clock
     ),
+    # Flo corner bar, top-left, period and clock on the RIGHT of the team scores.
+    # Measured on the 2026-12-04 Yarmouth feed (game 5146, 1920x1080): the old
+    # period-first box covers the SOG tab and the clock "2ND 2:13" starts at x=597.
+    "flo_corner_clock_right": (
+        (597 / 1920, 48 / 1080, 260 / 1920, 102 / 1080),
+    ),
 }
 
 ROI_PINNED_BROADCAST_TYPES = {
@@ -69,6 +75,36 @@ FLO_LIKE_BROADCAST_TYPES = {
 OCR_STYLE_BROADCAST_TYPES = FLO_LIKE_BROADCAST_TYPES | {"yarmouth"}
 
 
+def _capture_worker_count() -> int:
+    """How many ffmpeg frame grabs may run at once.
+
+    Default 2, hard cap 3. The previous default of 8 left several 1080p decoders
+    resident together and the postgame unit was OOM-killed on a 13Gi host.
+    """
+    raw = os.environ.get("OCR_CAPTURE_WORKERS", "2")
+    try:
+        requested = int(raw)
+    except (TypeError, ValueError):
+        requested = 2
+    return max(1, min(requested, 3))
+
+
+def recovery_broadcast(pinned: str, selected: str | None, *, success_rate: float, min_success: float) -> str:
+    """Choose the broadcast for a second OCR pass after a pinned layout failed to read.
+
+    A probe that found a different known layout wins. Otherwise a pin whose success
+    rate is below the floor is dropped so auto-detect can try every layout, including
+    ones the first vision guess never named.
+    """
+    pinned_name = str(pinned or "auto").lower()
+    chosen = str(selected or "").lower()
+    if chosen in OCR_STYLE_BROADCAST_TYPES and chosen != pinned_name:
+        return chosen
+    if success_rate < min_success and pinned_name != "auto":
+        return "auto"
+    return pinned_name
+
+
 def _parallel_frame_grabber(video_processor):
     """A thread-safe frame-at-time function backed by one ffmpeg seek per call, or None.
 
@@ -87,17 +123,24 @@ def _parallel_frame_grabber(video_processor):
 
     def grab(t: float):
         t = max(0.0, min(float(t), duration)) if duration else max(0.0, float(t))
+        expected = width * height * 3
+        # -threads 1 and a one-frame read cap: eight default-thread grabs of a 1080p60
+        # recording were the ffmpeg processes the host OOM killer reaped (Dec 5, RSS ~5GB).
+        cmd = [
+            "ffmpeg", "-v", "error", "-nostdin", "-threads", "1", "-an",
+            "-ss", f"{t:.3f}", "-i", str(path), "-frames:v", "1",
+            "-vf", f"scale={width}:{height}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+        ]
         try:
-            out = subprocess.run(
-                ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{t:.3f}", "-i", str(path), "-frames:v", "1",
-                 "-vf", f"scale={width}:{height}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                capture_output=True, timeout=60,
-            ).stdout
+            proc = subprocess.run(
+                cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60, check=False,
+            )
         except (OSError, subprocess.SubprocessError):
             return None
-        if len(out) != width * height * 3:
+        out = proc.stdout or b""
+        if len(out) != expected:
             return None
-        return np.frombuffer(out, np.uint8).reshape(height, width, 3)
+        return np.frombuffer(out, np.uint8).reshape(height, width, 3).copy()
 
     return grab
 
@@ -864,7 +907,7 @@ class OCREngine:
             sel_roi = None
             if len(parts) > 3:
                 roi_s = str(parts[3] or "")
-                nums = re.findall(r"-?\\d+", roi_s)
+                nums = re.findall(r"-?\d+", roi_s)
                 if len(nums) == 4:
                     try:
                         sel_roi = (int(nums[0]), int(nums[1]), int(nums[2]), int(nums[3]))
@@ -1909,7 +1952,9 @@ class OCREngine:
             def _capture(idx: int, sample_time: float, frame) -> Dict:
                 if frame is None:
                     return {"idx": idx, "sample_time": float(sample_time), "crop": None}
-                if pin["roi"] is None or requested_broadcast == "auto":
+                # Auto used to re-score every frame. One full-game pass of that is hours.
+                # The first readable frame pins the layout; the rest reuse it.
+                if pin["roi"] is None:
                     if requested_broadcast == "auto":
                         bt, roi_sel, style_sel, backend_sel = self._select_best_settings(frame)
                         self._broadcast_type = bt
@@ -1943,8 +1988,11 @@ class OCREngine:
             capture_bar.update(1)
             progress.tick()
             grab = _parallel_frame_grabber(video_processor)
-            capture_workers = int(os.environ.get("OCR_CAPTURE_WORKERS", "8") or 8)
-            if grab is not None and requested_broadcast != "auto" and pin["roi"] is not None and capture_workers > 1:
+            capture_workers = _capture_worker_count()
+            pinned_layout = pin["roi"] is not None and str(pin.get("broadcast") or requested_broadcast) not in {"", "auto"}
+            if grab is not None and pin["roi"] is not None and capture_workers > 1 and (
+                requested_broadcast != "auto" or pinned_layout
+            ):
                 def _fetch(item):
                     idx, sample_time = item
                     frame = grab(float(sample_time))

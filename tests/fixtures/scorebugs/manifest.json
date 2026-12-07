@@ -44,6 +44,21 @@
       "10:25"
     ]
   },
+  "flo_corner_clock_right_2nd_2-13.png": {
+    "frame_size": [
+      1920,
+      1080
+    ],
+    "offset": [
+      597,
+      48
+    ],
+    "layout": "flo_corner_clock_right",
+    "expect": [
+      2,
+      "2:13"
+    ]
+  },
   "flo_stacked_1st_13-03.png": {
     "frame_size": [
       1920,
