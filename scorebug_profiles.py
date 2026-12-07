@@ -132,6 +132,15 @@ SCOREBUG_PROFILES: tuple[ScorebugProfile, ...] = (
         notes="Seen on a Flo feed 2026-09-17. Not tied to a team; picked by vision or auto-probe.",
     ),
     ScorebugProfile(
+        profile_id="flo_corner_clock_right",
+        description="One row at the top-left: team logos and scores, then period and clock on the right of that same row",
+        execution_profile_name="flo_corner_clock_right_recording",
+        broadcast_type="flo_corner_clock_right",
+        roi_method="flo_corner_clock_right",
+        preprocess_family="flohockey",
+        notes="Yarmouth Mariners home-ice Flo feed on 2026-12-04 (game 5146). The period-first box covers the SOG tab and does not read the clock.",
+    ),
+    ScorebugProfile(
         profile_id="flo_legacy_right_banner",
         description="Older Flo banner across the top-right half",
         execution_profile_name="flohockey_recording",

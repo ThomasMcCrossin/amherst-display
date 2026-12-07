@@ -166,9 +166,22 @@ def detect_scorebug_profile(
     except Exception as exc:  # vision is best-effort; never block highlights on it
         choice, vision_report = None, {"error": str(exc)}
     report["vision"] = vision_report
-    if choice:
+    confidence = 0.0
+    answer = vision_report.get("answer") if isinstance(vision_report, dict) else None
+    if isinstance(answer, dict):
+        try:
+            confidence = float(answer.get("confidence") or 0)
+        except (TypeError, ValueError):
+            confidence = 0.0
+    # A vision guess that the OCR vote could not read at all, and that the model
+    # itself is unsure about, must not pin the full-game sample. Game 5146 took
+    # flo_corner_period_first at 0.65 with 0 hits and produced one timestamp.
+    if choice and (hits.get(choice, 0) > 0 or confidence >= 0.8):
         report["method"] = "vision"
+        report["vision_confidence"] = confidence
         return by_id[choice], report
+    if choice:
+        report["vision_rejected"] = {"choice": choice, "confidence": confidence, "ocr_hits": hits.get(choice, 0)}
     if best >= min_hits:
         report["method"] = "ocr_vote_close"
         return by_id[best_id], report

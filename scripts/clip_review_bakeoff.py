@@ -58,6 +58,8 @@ CONTESTANTS: Dict[str, Dict[str, str]] = {
                                "--tools Read,Bash --permission-mode bypassPermissions --no-session-persistence {prompt}"},
     # cheap variants: the same agent with thinking off and a tight budget, and api-first escalation
     "pi-deepseek-v4.1-flash-lean": {"kind": "agent", "cmd": PI.format(calls=20, extra=" --thinking off", model="ollama-cloud/deepseek-v4.1-flash")},
+    # watch-rams#170: the pre-1017 ids above are the October bakeoff. This is the tagged flash the overnight review uses.
+    "pi-deepseek-v4.1-flash-1017-low": {"kind": "agent", "cmd": PI.format(calls=20, extra=" --thinking low", model="ollama-cloud/deepseek-v4.1-flash:1017")},
     # derived, not run: the api-deepseek-flash verdict, or the lean agent's where should_escalate() hands off
     "escalate": {"kind": "derived", "cmd": "", "primary": "api-deepseek-flash", "fallback": "pi-deepseek-v4.1-flash-lean"},
 }

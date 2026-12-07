@@ -266,6 +266,18 @@ HIGHLIGHT_EXECUTION_PROFILES = {
         "auto_detect_start": True,
         "reel_mode": DEFAULT_REEL_MODE,
     },
+    # Flo top-left corner bar with period and clock after the scores (Yarmouth 2026-12-04).
+    "flo_corner_clock_right_recording": {
+        "sample_interval": 5,
+        "tolerance_seconds": 30,
+        "before_seconds": 8.0,
+        "after_seconds": 6.0,
+        "parallel_ocr": True,
+        "ocr_workers": 4,
+        "broadcast_type": "flo_corner_clock_right",
+        "auto_detect_start": True,
+        "reel_mode": DEFAULT_REEL_MODE,
+    },
     # Amherst home MHL layout: wide white Flo strip with right-side period/clock.
     "mhl_amherst_recording": {
         "sample_interval": 15,

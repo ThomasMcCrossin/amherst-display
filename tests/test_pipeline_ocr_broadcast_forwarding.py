@@ -56,6 +56,44 @@ def test_pipeline_forwards_broadcast_type_to_ocr_sampling(tmp_path: Path):
     assert ocr_engine.calls[0]["broadcast_type"] == "flohockey"
 
 
+def test_poor_pinned_ocr_retries_with_the_probe_layout(tmp_path: Path):
+    config = SimpleNamespace(
+        DEFAULT_REEL_MODE="goals_only",
+        OCR_MIN_SUCCESS_RATE=0.05,
+        OCR_MIN_PERIOD_RATE=0.20,
+        OCR_MIN_AVG_CONFIDENCE=55.0,
+    )
+
+    class PoorThenRecovered(RecordingOcrEngine):
+        def get_last_sampling_stats(self):
+            if len(self.calls) == 1:
+                return {"success_rate": 0.0005, "period_rate": 0.0, "avg_confidence": 83.0}
+            return {"success_rate": 0.4, "period_rate": 0.8, "avg_confidence": 80.0}
+
+        def probe_video_scoreboard(self, *args, **kwargs):
+            return {"selected": {"broadcast_type": "flo_corner_clock_right"}}
+
+    ocr_engine = PoorThenRecovered()
+    pipeline = HighlightPipeline(
+        config=config,
+        video_path=tmp_path / "dummy.mp4",
+        video_processor=DummyVideoProcessor(),
+        ocr_engine=ocr_engine,
+    )
+    pipeline.game_folders = {"data_dir": tmp_path, "game_dir": tmp_path}
+    pipeline._pending_broadcast_type = "flo_corner_period_first"
+
+    pipeline._step4_extract_timestamps(sample_interval=5, parallel=False, workers=1, start_time=0.0)
+
+    assert [call["broadcast_type"] for call in ocr_engine.calls] == [
+        "flo_corner_period_first",
+        "flo_corner_clock_right",
+    ]
+    assert pipeline._pending_broadcast_type == "flo_corner_clock_right"
+    assert pipeline._refinement_broadcast_type() == "flo_corner_clock_right"
+    assert pipeline._refinement_roi_cache is None
+
+
 class RefinementVideoProcessor:
     duration = 120.0
 
