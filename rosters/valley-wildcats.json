@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 4,
-  "updated_at": "2026-12-08T18:55:07.228Z",
+  "updated_at": "2026-12-09T21:30:10.025Z",
   "player_count": 23,
   "players": [
     {
@@ -156,6 +156,31 @@
       "flags": []
     },
     {
+      "player_id": "mhl-4121",
+      "number": "8",
+      "first_name": "Isaac",
+      "last_name": "Connolly",
+      "name": "Isaac Connolly",
+      "position": "LW",
+      "height": "6'00",
+      "height_inches": 72,
+      "weight": 163,
+      "shoots": "L",
+      "birthdate": "2009-04-21",
+      "birth_year": "'09",
+      "age": 17,
+      "hometown": "Windsor, NS, NS",
+      "birthplace": "Windsor, NS, NS",
+      "rookie": true,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "4121",
+      "person_id": "4795",
+      "flags": [
+        "ht-rookie"
+      ]
+    },
+    {
       "player_id": "mhl-3615",
       "number": "9",
       "first_name": "Felix",
@@ -261,49 +286,6 @@
       "hockeytech_id": "2656",
       "person_id": "3081",
       "flags": []
-    },
-    {
-      "player_id": "mhl-3728",
-      "number": "14",
-      "first_name": "Parker",
-      "last_name": "MacDonald",
-      "name": "Parker MacDonald",
-      "position": "LW",
-      "height": "6'00",
-      "height_inches": 72,
-      "weight": 160,
-      "shoots": "L",
-      "birthdate": "2008-10-03",
-      "birth_year": "'08",
-      "age": 18,
-      "hometown": "Sherwood, PE",
-      "birthplace": "Sherwood, PE, PE",
-      "rookie": true,
-      "veteran": false,
-      "headshot": "assets/headshots/Valley-Wildcats/14-parker-macdonald.jpg",
-      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3728.jpg",
-      "stats": {
-        "games_played": 25,
-        "goals": 12,
-        "assists": 9,
-        "points": 21,
-        "plus_minus": 0,
-        "penalty_minutes": 4,
-        "power_play_goals": 1,
-        "power_play_assists": 4,
-        "power_play_points": 5,
-        "short_handed_goals": 2,
-        "short_handed_assists": 0,
-        "short_handed_points": 2,
-        "game_winning_goals": 1,
-        "overtime_goals": 0,
-        "points_per_game": 0.84
-      },
-      "hockeytech_id": "3728",
-      "person_id": "4343",
-      "flags": [
-        "ht-rookie"
-      ]
     },
     {
       "player_id": "mhl-4128",

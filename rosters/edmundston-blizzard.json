@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 2,
-  "updated_at": "2026-12-08T18:55:05.473Z",
-  "player_count": 29,
+  "updated_at": "2026-12-09T21:30:09.102Z",
+  "player_count": 30,
   "players": [
     {
       "player_id": "mhl-3332",
@@ -286,6 +286,31 @@
       "flags": [
         "ht-rookie"
       ]
+    },
+    {
+      "player_id": "mhl-4171",
+      "number": "12",
+      "first_name": "Jérôme",
+      "last_name": "L'Heureux",
+      "name": "Jérôme L'Heureux",
+      "position": "D",
+      "height": "5'11",
+      "height_inches": 71,
+      "weight": 200,
+      "shoots": "R",
+      "birthdate": "2007-02-02",
+      "birth_year": "'07",
+      "age": 19,
+      "hometown": "St-Hyacinthe, QC",
+      "birthplace": "St-Hyacinthe, QC, ",
+      "rookie": false,
+      "veteran": false,
+      "headshot": "assets/headshots/Edmundston-Blizzard/12-j-r-me-l-heureux.jpg",
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4171.jpg",
+      "stats": {},
+      "hockeytech_id": "4171",
+      "person_id": "4872",
+      "flags": []
     },
     {
       "player_id": "mhl-3483",
