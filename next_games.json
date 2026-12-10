@@ -1,17 +1,10 @@
 {
-  "generated_at": "2026-12-09T21:30:07.860Z",
+  "generated_at": "2026-12-10T23:18:15.272Z",
   "timezone": "America/Halifax",
   "teams": [
     {
       "team_slug": "amherst-ramblers",
       "games": [
-        {
-          "opponent_slug": "pictou-county-weeks-crushers",
-          "home": false,
-          "start": "2026-12-10T19:00:00-04:00",
-          "venue": "Pictou County Wellness Centre",
-          "city": ""
-        },
         {
           "opponent_slug": "truro-bearcats",
           "home": false,
@@ -24,6 +17,13 @@
           "home": false,
           "start": "2026-12-15T11:00:00-04:00",
           "venue": "Credit Union Place",
+          "city": ""
+        },
+        {
+          "opponent_slug": "yarmouth-mariners",
+          "home": true,
+          "start": "2026-12-18T19:00:00-04:00",
+          "venue": "Amherst Stadium",
           "city": ""
         }
       ]

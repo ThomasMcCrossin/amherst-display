@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 12,
-  "updated_at": "2026-12-09T21:30:13.891Z",
-  "player_count": 24,
+  "updated_at": "2026-12-10T23:18:33.388Z",
+  "player_count": 26,
   "players": [
     {
       "player_id": "mhl-3738",
@@ -99,8 +99,8 @@
       "stats": {
         "games_played": 26,
         "goals": 0,
-        "assists": 6,
-        "points": 6,
+        "assists": 7,
+        "points": 7,
         "plus_minus": 0,
         "penalty_minutes": 4,
         "power_play_goals": 0,
@@ -111,7 +111,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.23
+        "points_per_game": 0.27
       },
       "hockeytech_id": "3411",
       "person_id": "3973",
@@ -358,6 +358,21 @@
       ]
     },
     {
+      "player_id": "mhl-3750",
+      "number": "19",
+      "first_name": "Hunter",
+      "last_name": "MacDonald",
+      "name": "Hunter MacDonald",
+      "position": "RW",
+      "shoots": "R",
+      "rookie": false,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "3750",
+      "person_id": "4366",
+      "flags": []
+    },
+    {
       "player_id": "mhl-4168",
       "number": "19",
       "first_name": "Evan",
@@ -402,12 +417,12 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/20-jayden-burtt-munn.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2937.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 10,
         "assists": 9,
         "points": 19,
         "plus_minus": 0,
-        "penalty_minutes": 10,
+        "penalty_minutes": 12,
         "power_play_goals": 1,
         "power_play_assists": 2,
         "power_play_points": 3,
@@ -416,7 +431,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 0.7
+        "points_per_game": 0.68
       },
       "hockeytech_id": "2937",
       "person_id": "3408",
@@ -577,8 +592,8 @@
         "losses": 6,
         "ot_losses": 2,
         "minutes_played": 896,
-        "saves": 520,
-        "shots": 589,
+        "saves": 519,
+        "shots": 588,
         "goals_against": 69,
         "shutouts": 0,
         "save_percentage": 0.883,
@@ -611,17 +626,17 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/31-dax-robichaud.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3732.jpg",
       "stats": {
-        "games_played": 14,
+        "games_played": 15,
         "wins": 4,
         "losses": 8,
         "ot_losses": 1,
-        "minutes_played": 733,
-        "saves": 365,
-        "shots": 416,
-        "goals_against": 51,
+        "minutes_played": 741,
+        "saves": 381,
+        "shots": 433,
+        "goals_against": 52,
         "shutouts": 0,
-        "save_percentage": 0.877,
-        "goals_against_average": 4.17
+        "save_percentage": 0.88,
+        "goals_against_average": 4.21
       },
       "hockeytech_id": "3732",
       "person_id": "4348",
@@ -911,6 +926,21 @@
       },
       "hockeytech_id": "4098",
       "person_id": "4772",
+      "flags": []
+    },
+    {
+      "player_id": "mhl-4084",
+      "number": "102",
+      "first_name": "Andrew",
+      "last_name": "Urquhart",
+      "name": "Andrew Urquhart",
+      "position": "RW",
+      "shoots": "R",
+      "rookie": false,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "4084",
+      "person_id": "4756",
       "flags": []
     }
   ]

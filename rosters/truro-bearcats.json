@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 3,
-  "updated_at": "2026-12-09T21:30:09.611Z",
+  "updated_at": "2026-12-10T23:18:20.225Z",
   "player_count": 29,
   "players": [
     {
@@ -29,12 +29,12 @@
       "headshot": "assets/headshots/Truro-Bearcats/5-jace-evans.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3593.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 10,
         "assists": 10,
         "points": 20,
         "plus_minus": 0,
-        "penalty_minutes": 4,
+        "penalty_minutes": 6,
         "power_play_goals": 1,
         "power_play_assists": 2,
         "power_play_points": 3,
@@ -43,7 +43,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.8
+        "points_per_game": 0.77
       },
       "hockeytech_id": "3593",
       "person_id": "4197",
@@ -72,10 +72,10 @@
       "headshot": "assets/headshots/Truro-Bearcats/9-c-drik-laberge.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4126.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 20,
-        "assists": 12,
-        "points": 32,
+        "assists": 13,
+        "points": 33,
         "plus_minus": 0,
         "penalty_minutes": 14,
         "power_play_goals": 10,
@@ -86,7 +86,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 3,
         "overtime_goals": 0,
-        "points_per_game": 1.28
+        "points_per_game": 1.27
       },
       "hockeytech_id": "4126",
       "person_id": "4800",
@@ -116,7 +116,7 @@
       "headshot": "assets/headshots/Truro-Bearcats/10-eric-halliday.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3288.jpg",
       "stats": {
-        "games_played": 20,
+        "games_played": 21,
         "goals": 2,
         "assists": 6,
         "points": 8,
@@ -130,7 +130,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.4
+        "points_per_game": 0.38
       },
       "hockeytech_id": "3288",
       "person_id": "3843",
@@ -159,10 +159,10 @@
       "headshot": "assets/headshots/Truro-Bearcats/11-callum-aucoin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3814.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 13,
-        "assists": 20,
-        "points": 33,
+        "assists": 21,
+        "points": 34,
         "plus_minus": 0,
         "penalty_minutes": 16,
         "power_play_goals": 6,
@@ -173,7 +173,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 4,
         "overtime_goals": 0,
-        "points_per_game": 1.32
+        "points_per_game": 1.31
       },
       "hockeytech_id": "3814",
       "person_id": "4432",
@@ -202,7 +202,7 @@
       "headshot": "assets/headshots/Truro-Bearcats/15-drew-keiver.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3834.jpg",
       "stats": {
-        "games_played": 10,
+        "games_played": 11,
         "goals": 1,
         "assists": 4,
         "points": 5,
@@ -216,7 +216,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.5
+        "points_per_game": 0.45
       },
       "hockeytech_id": "3834",
       "person_id": "4452",
@@ -327,7 +327,7 @@
       "headshot": "assets/headshots/Truro-Bearcats/19-matthew-merryweather.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3414.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 2,
         "assists": 6,
         "points": 8,
@@ -341,7 +341,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.32
+        "points_per_game": 0.31
       },
       "hockeytech_id": "3414",
       "person_id": "3976",
@@ -368,12 +368,12 @@
       "headshot": "assets/headshots/Truro-Bearcats/21-chace-munden.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3761.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 1,
         "assists": 2,
         "points": 3,
         "plus_minus": 0,
-        "penalty_minutes": 19,
+        "penalty_minutes": 21,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -411,7 +411,7 @@
       "headshot": "assets/headshots/Truro-Bearcats/24-seth-mackenzie.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3093.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 4,
         "assists": 5,
         "points": 9,
@@ -425,7 +425,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.39
+        "points_per_game": 0.38
       },
       "hockeytech_id": "3093",
       "person_id": "3611",
@@ -452,10 +452,10 @@
       "headshot": "assets/headshots/Truro-Bearcats/26-james-martin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3849.jpg",
       "stats": {
-        "games_played": 25,
-        "goals": 6,
+        "games_played": 26,
+        "goals": 7,
         "assists": 8,
-        "points": 14,
+        "points": 15,
         "plus_minus": 0,
         "penalty_minutes": 52,
         "power_play_goals": 0,
@@ -466,7 +466,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.56
+        "points_per_game": 0.58
       },
       "hockeytech_id": "3849",
       "person_id": "4477",
@@ -493,7 +493,7 @@
       "headshot": "assets/headshots/Truro-Bearcats/27-zach-gill.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4131.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 4,
         "assists": 2,
         "points": 6,
@@ -507,7 +507,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.26
+        "points_per_game": 0.25
       },
       "hockeytech_id": "4131",
       "person_id": "4814",
@@ -536,17 +536,17 @@
       "headshot": "assets/headshots/Truro-Bearcats/31-jordan-rittenberg.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4007.jpg",
       "stats": {
-        "games_played": 8,
+        "games_played": 9,
         "wins": 6,
         "losses": 1,
         "ot_losses": 1,
-        "minutes_played": 484,
-        "saves": 227,
-        "shots": 251,
+        "minutes_played": 491,
+        "saves": 228,
+        "shots": 252,
         "goals_against": 24,
         "shutouts": 1,
-        "save_percentage": 0.904,
-        "goals_against_average": 2.98
+        "save_percentage": 0.905,
+        "goals_against_average": 2.93
       },
       "hockeytech_id": "4007",
       "person_id": "4679",
@@ -575,16 +575,16 @@
       "headshot": "assets/headshots/Truro-Bearcats/35-louca-connolly.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3767.jpg",
       "stats": {
-        "games_played": 17,
+        "games_played": 18,
         "wins": 10,
-        "losses": 5,
+        "losses": 6,
         "ot_losses": 1,
-        "minutes_played": 1028,
-        "saves": 470,
-        "shots": 524,
-        "goals_against": 54,
+        "minutes_played": 1087,
+        "saves": 483,
+        "shots": 540,
+        "goals_against": 57,
         "shutouts": 0,
-        "save_percentage": 0.897,
+        "save_percentage": 0.894,
         "goals_against_average": 3.15
       },
       "hockeytech_id": "3767",
@@ -682,7 +682,7 @@
       "headshot": "assets/headshots/Truro-Bearcats/73-tristan-st-gelais.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3513.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 2,
         "assists": 25,
         "points": 27,
@@ -696,7 +696,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 1.08
+        "points_per_game": 1.04
       },
       "hockeytech_id": "3513",
       "person_id": "4079",
@@ -723,7 +723,7 @@
       "headshot": "assets/headshots/Truro-Bearcats/74-logan-trewin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3815.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 2,
         "assists": 5,
         "points": 7,
@@ -737,7 +737,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.3
+        "points_per_game": 0.29
       },
       "hockeytech_id": "3815",
       "person_id": "4433",
@@ -794,10 +794,10 @@
       "headshot": "assets/headshots/Truro-Bearcats/89-ryan-small.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2832.jpg",
       "stats": {
-        "games_played": 31,
+        "games_played": 32,
         "goals": 10,
-        "assists": 13,
-        "points": 23,
+        "assists": 14,
+        "points": 24,
         "plus_minus": 0,
         "penalty_minutes": 75,
         "power_play_goals": 5,
@@ -808,7 +808,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.74
+        "points_per_game": 0.75
       },
       "hockeytech_id": "2832",
       "person_id": "3259",
@@ -835,10 +835,10 @@
       "headshot": "assets/headshots/Truro-Bearcats/91-antoine-fontaine.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3924.jpg",
       "stats": {
-        "games_played": 25,
-        "goals": 11,
+        "games_played": 26,
+        "goals": 12,
         "assists": 25,
-        "points": 36,
+        "points": 37,
         "plus_minus": 0,
         "penalty_minutes": 4,
         "power_play_goals": 3,
@@ -849,7 +849,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 1.44
+        "points_per_game": 1.42
       },
       "hockeytech_id": "3924",
       "person_id": "4587",
@@ -894,7 +894,7 @@
       "headshot": "assets/headshots/Truro-Bearcats/96-rylan-sutherland.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3547.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 13,
         "assists": 9,
         "points": 22,
@@ -908,7 +908,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.88
+        "points_per_game": 0.85
       },
       "hockeytech_id": "3547",
       "person_id": "4128",

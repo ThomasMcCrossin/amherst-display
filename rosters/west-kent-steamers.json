@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 6,
-  "updated_at": "2026-12-09T21:30:11.084Z",
+  "updated_at": "2026-12-10T23:18:24.893Z",
   "player_count": 26,
   "players": [
     {
@@ -665,17 +665,17 @@
       "headshot": "assets/headshots/West-Kent-Steamers/31-niko-boudreau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3231.jpg",
       "stats": {
-        "games_played": 21,
+        "games_played": 22,
         "wins": 13,
         "losses": 5,
         "ot_losses": 1,
-        "minutes_played": 1270,
-        "saves": 711,
-        "shots": 773,
+        "minutes_played": 1278,
+        "saves": 718,
+        "shots": 780,
         "goals_against": 62,
         "shutouts": 0,
-        "save_percentage": 0.92,
-        "goals_against_average": 2.93
+        "save_percentage": 0.921,
+        "goals_against_average": 2.91
       },
       "hockeytech_id": "3231",
       "person_id": "3764",
