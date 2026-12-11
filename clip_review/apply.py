@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import subprocess
 import sys
 import time
@@ -86,7 +87,9 @@ OFFICIAL_GOAL_MAX_ANCHOR_OFFSET_S = 15.0
 
 
 def _num(value: Any) -> Optional[float]:
-    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value):
+        return None
+    return float(value)
 
 
 def _official_goal_proof(result: dict, incident: dict, target: Dict[str, str]) -> dict | None:
