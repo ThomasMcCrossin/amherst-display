@@ -6,6 +6,7 @@
   "description": "Builders for Amherst GameBoard JSON feeds + standings snapshots",
   "scripts": {
     "build": "node scripts/build_all.mjs",
+    "gazette": "node scripts/build_gazette.mjs",
     "snap": "node scripts/snap_standings.mjs"
   },
   "dependencies": {

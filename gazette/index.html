@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="The Ramblers Gazette — Amherst Ramblers per-game stories, box scores, player streaks, standings, and upcoming MHL schedule.">
+  <meta name="theme-color" content="#F5F0E6">
+  <title>The Ramblers Gazette · Amherst Ramblers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="gazette.css">
+</head>
+<body>
+  <a class="skip-link" href="#front-page">Skip to front page</a>
+
+  <header class="masthead content-grid">
+    <div class="masthead-bar breakout">
+      <div class="edition-meta">
+        <span id="meta-edition">Amherst Ramblers · MHL</span>
+        <span class="meta-dateline" id="meta-dateline">Amherst, N.S.</span>
+      </div>
+      <div class="edition-updated" id="meta-updated"></div>
+    </div>
+
+    <div class="masthead-brand-slot breakout">
+      <div class="masthead-brand">
+        <div class="crest-disc" id="mast-crest" hidden>
+          <img id="mast-logo" alt="Amherst Ramblers crest" width="72" height="72">
+        </div>
+        <div class="masthead-titles">
+          <p class="masthead-eyebrow">Amherst Stadium Sports Desk</p>
+          <p class="masthead-name" aria-label="The Ramblers Gazette">The Ramblers Gazette</p>
+        </div>
+        <div class="masthead-record" id="mast-record" hidden>
+          <span class="record-val num" id="mast-record-val"></span>
+          <span class="record-lbl" id="mast-record-lbl">Season Record</span>
+        </div>
+      </div>
+    </div>
+
+    <nav class="section-nav breakout" aria-label="Gazette sections">
+      <ul class="nav-list">
+        <li><a href="#front-page">Front Page</a></li>
+        <li><a href="#storylines">Storylines</a></li>
+        <li><a href="#leaders">Leaders &amp; Crease</a></li>
+        <li><a href="#standings">Standings</a></li>
+        <li><a href="#schedule">Form &amp; Schedule</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="front-page" class="gazette-main content-grid">
+    <div class="status-banner breakout" id="status-banner" role="status" hidden></div>
+
+    <!-- FRONT PAGE: LEAD STORY + NEXT UP RAIL -->
+    <section class="front-slot breakout" aria-labelledby="lead-headline">
+      <div class="front-grid">
+        <article class="lead-story">
+          <div class="kicker" id="lead-kicker">Front Page</div>
+          <h1 class="lead-headline" id="lead-headline">Loading latest edition…</h1>
+          <p class="lead-deck" id="lead-deck"></p>
+
+          <div class="lead-feature" id="lead-feature" hidden>
+            <div class="hero-card" id="lead-hero">
+              <div class="hero-media" id="lead-hero-media">
+                <img id="lead-hero-img" alt="" width="180" height="180">
+              </div>
+              <div class="hero-copy">
+                <span class="hero-kicker" id="lead-hero-kicker"></span>
+                <strong class="hero-title" id="lead-hero-title"></strong>
+                <span class="hero-sub" id="lead-hero-sub"></span>
+              </div>
+            </div>
+
+            <dl class="lead-stats" id="lead-stats"></dl>
+          </div>
+
+          <p class="editorial-note" id="lead-note" hidden></p>
+
+          <!-- Compact scoring summary & three stars from the latest game -->
+          <div class="recap-details" id="recap-details" hidden>
+            <div class="recap-col">
+              <h2 class="subhead">Scoring Summary</h2>
+              <ol class="scoring-list" id="scoring-list"></ol>
+            </div>
+            <div class="recap-col">
+              <h2 class="subhead">Three Stars</h2>
+              <ol class="stars-list" id="stars-list"></ol>
+            </div>
+          </div>
+        </article>
+
+        <!-- NEXT UP & FRONT-PAGE BRIEF RAIL -->
+        <aside class="front-rail" aria-label="Next game and top brief">
+          <section class="rail-card matchup-card" id="next-game-card" hidden>
+            <div class="rail-head">
+              <span class="kicker compact" id="next-kicker">Next Up</span>
+              <span class="gameday-pill" id="next-pill" hidden>Game Day</span>
+            </div>
+            <h2 class="rail-title" id="next-headline"></h2>
+            <p class="rail-when" id="next-when"></p>
+
+            <div class="crest-matchup">
+              <div class="team-badge">
+                <div class="disc-sm"><img id="next-logo-me" alt="Amherst Ramblers" width="56" height="56"></div>
+                <span class="team-abbr" id="next-abbr-me">AMH</span>
+              </div>
+              <span class="vs-mark" id="next-vs">VS</span>
+              <div class="team-badge">
+                <div class="disc-sm"><img id="next-logo-opp" alt="" width="56" height="56"></div>
+                <span class="team-abbr" id="next-abbr-opp"></span>
+              </div>
+            </div>
+
+            <dl class="rail-facts" id="next-facts"></dl>
+
+            <div class="starters-box" id="next-starters-box">
+              <span class="starters-kicker">Goaltenders</span>
+              <p class="starters-line" id="next-starters-line">Starter TBA</p>
+              <p class="starters-history" id="next-opp-goalie-history" hidden></p>
+            </div>
+
+            <div class="rail-actions" id="next-actions" hidden>
+              <a class="action-btn primary" id="next-tickets" target="_blank" rel="noopener noreferrer" hidden>Tickets</a>
+              <a class="action-btn" id="next-flo" target="_blank" rel="noopener noreferrer" hidden>Watch on FloHockey</a>
+            </div>
+          </section>
+
+          <section class="rail-card brief-card" id="top-story-rail" hidden>
+            <span class="kicker compact" id="rail-story-kicker">Notebook Lead</span>
+            <h2 class="rail-title" id="rail-story-hl"></h2>
+            <p class="rail-deck" id="rail-story-deck"></p>
+            <div class="rail-stat" id="rail-story-stat" hidden>
+              <strong class="num" id="rail-story-val"></strong>
+              <span id="rail-story-lbl"></span>
+            </div>
+            <a class="rail-jump" href="#storylines">Read full notebook &darr;</a>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- STORYLINES & NOTEBOOK -->
+    <section id="storylines" class="gazette-section breakout" aria-labelledby="storylines-heading">
+      <div class="section-head">
+        <div>
+          <span class="kicker compact">Around the Room &amp; League</span>
+          <h2 id="storylines-heading" class="section-title">Ramblers Notebook</h2>
+        </div>
+        <div class="filter-bar" role="group" aria-label="Filter storylines by topic" id="story-filters">
+          <button type="button" class="filter-chip" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-chip" data-filter="streaks" aria-pressed="false">Streaks &amp; Milestones</button>
+          <button type="button" class="filter-chip" data-filter="matchup" aria-pressed="false">Game &amp; Matchup</button>
+          <button type="button" class="filter-chip" data-filter="team" aria-pressed="false">Team &amp; Rookies</button>
+          <button type="button" class="filter-chip" data-filter="league" aria-pressed="false">League</button>
+        </div>
+      </div>
+
+      <p class="filter-status" id="story-count" aria-live="polite"></p>
+      <div class="story-grid" id="story-grid"></div>
+    </section>
+
+    <!-- LEADERS, MILESTONES & CREASE WATCH -->
+    <section id="leaders" class="gazette-section breakout" aria-labelledby="leaders-heading">
+      <div class="section-head">
+        <div>
+          <span class="kicker compact" id="leaders-season-kicker">Season Leaders</span>
+          <h2 id="leaders-heading" class="section-title">Scoring Leaders &amp; Crease Watch</h2>
+        </div>
+      </div>
+
+      <div class="leaders-layout">
+        <div class="leaders-main">
+          <article class="spotlight-card" id="leader-spotlight" hidden>
+            <div class="spotlight-photo" id="spotlight-photo">
+              <img id="spotlight-img" alt="" width="144" height="144">
+            </div>
+            <div class="spotlight-body">
+              <span class="kicker compact">Team Scoring Leader</span>
+              <h3 class="spotlight-name" id="spotlight-name"></h3>
+              <p class="spotlight-meta" id="spotlight-meta"></p>
+              <p class="spotlight-rank" id="spotlight-rank" hidden></p>
+            </div>
+            <dl class="spotlight-stats" id="spotlight-stats"></dl>
+          </article>
+
+          <div class="table-wrap" tabindex="0" aria-label="Ramblers scoring leaders table">
+            <table class="data-table" id="skaters-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="col-num">#</th>
+                  <th scope="col" class="col-text">Player</th>
+                  <th scope="col">Pos</th>
+                  <th scope="col" class="col-num">GP</th>
+                  <th scope="col" class="col-num">G</th>
+                  <th scope="col" class="col-num">A</th>
+                  <th scope="col" class="col-num">PTS</th>
+                  <th scope="col" class="col-num">P/G</th>
+                  <th scope="col" class="col-text">Last 5</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="leaders-side">
+          <section class="side-block" aria-labelledby="crease-heading">
+            <h3 id="crease-heading" class="subhead">Crease Watch</h3>
+            <p class="crease-disclaimer" id="crease-disclaimer"></p>
+            <div class="goalie-stack" id="goalie-stack"></div>
+          </section>
+
+          <section class="side-block" id="milestones-block" aria-labelledby="milestones-heading" hidden>
+            <h3 id="milestones-heading" class="subhead">Milestone Watch</h3>
+            <ul class="milestone-list" id="milestone-list"></ul>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <!-- STANDINGS & TEAM NUMBERS -->
+    <section id="standings" class="gazette-section breakout" aria-labelledby="standings-heading">
+      <div class="section-head">
+        <div>
+          <span class="kicker compact" id="standings-kicker">Division Race</span>
+          <h2 id="standings-heading" class="section-title">Standings</h2>
+        </div>
+      </div>
+
+      <div class="standings-layout">
+        <div class="standings-main">
+          <div class="table-wrap" tabindex="0" aria-label="Division standings table">
+            <table class="data-table standings-table" id="standings-table">
+              <thead>
+                <tr>
+                  <th scope="col">Rk</th>
+                  <th scope="col" class="col-text">Team</th>
+                  <th scope="col" class="col-num">GP</th>
+                  <th scope="col" class="col-num">W</th>
+                  <th scope="col" class="col-num">L</th>
+                  <th scope="col" class="col-num">OT</th>
+                  <th scope="col" class="col-num">GD</th>
+                  <th scope="col" class="col-num">PTS</th>
+                  <th scope="col">L10</th>
+                  <th scope="col">STRK</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p class="table-footnote" id="playoff-note"></p>
+        </div>
+
+        <aside class="numbers-panel" aria-labelledby="numbers-heading">
+          <h3 id="numbers-heading" class="subhead">By the Numbers</h3>
+          <dl class="numbers-grid" id="team-numbers"></dl>
+        </aside>
+      </div>
+    </section>
+
+    <!-- RECENT FORM & UPCOMING SCHEDULE -->
+    <section id="schedule" class="gazette-section breakout" aria-labelledby="schedule-heading">
+      <div class="section-head">
+        <div>
+          <span class="kicker compact">Results &amp; Slate</span>
+          <h2 id="schedule-heading" class="section-title">Recent Form &amp; Coming Up</h2>
+        </div>
+      </div>
+
+      <div class="schedule-layout">
+        <section class="schedule-col" aria-labelledby="recent-heading">
+          <h3 id="recent-heading" class="subhead">Recent Games</h3>
+          <ol class="results-list" id="recent-list"></ol>
+        </section>
+
+        <section class="schedule-col" aria-labelledby="upcoming-heading">
+          <h3 id="upcoming-heading" class="subhead">Upcoming Schedule</h3>
+          <ol class="upcoming-list" id="upcoming-list"></ol>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="colophon content-grid">
+    <div class="colophon-inner breakout">
+      <div class="colophon-links">
+        <a href="../">Live GameBoard</a>
+        <span aria-hidden="true">·</span>
+        <a href="../ccmha.html">Minor Hockey (CCMHA)</a>
+      </div>
+      <p class="colophon-credit" id="foot-copyright">Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com</p>
+      <p class="colophon-stamp" id="foot-stamp"></p>
+    </div>
+  </footer>
+
+  <script src="gazette.js" defer></script>
+</body>
+</html>
