@@ -1,0 +1,346 @@
+"""Team and organization branding: logos, colours, and the export Game TV reads.
+
+A brand row describes one subject (an organization or a season team). Resolving a
+team layers its own brand over its organization's brand field by field. Colours
+that were set by hand (colours_from = 'manual') are never replaced by extraction
+or by a re-seed.
+"""
+
+import colorsys
+import json
+import re
+import shutil
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import catalog
+from .model import InputError, division_key, normalized, required_text, slug, team_alias
+
+HEX = re.compile(r"#[0-9A-Fa-f]{6}")
+KINDS = ("organization", "team")
+TEXT = ("logo_path", "logo_source_url", "wordmark", "short_name", "home_rink")
+COLOURS = ("primary", "secondary", "accent")
+COLOUR_GROUP = ("primary", "secondary", "accent", "colours_from", "logo_clusters")
+COLUMNS = ("logo_path", "logo_source_url", "primary", "secondary", "accent", "wordmark",
+           "short_name", "home_rink", "colours_from", "logo_clusters", "provenance")
+NEUTRAL_SATURATION = 0.25
+DISTINCT_HUE_DEGREES = 30
+
+
+def colour(value, field="colour"):
+    if value is None:
+        return None
+    if not isinstance(value, str) or not HEX.fullmatch(value.strip()):
+        raise InputError(f"{field} must be a #RRGGBB hex colour")
+    return value.strip().upper()
+
+
+# --- extraction -------------------------------------------------------------------------
+
+def _hsv(hex_colour):
+    r, g, b = (int(hex_colour[i:i + 2], 16) / 255 for i in (1, 3, 5))
+    return colorsys.rgb_to_hsv(r, g, b)
+
+
+def _neutral(hex_colour):
+    _, s, v = _hsv(hex_colour)
+    return s < NEUTRAL_SATURATION or v < 0.15 or (v > 0.92 and s < 0.35)
+
+
+def _hue_gap(a, b):
+    gap = abs(_hsv(a)[0] - _hsv(b)[0]) * 360
+    return min(gap, 360 - gap)
+
+
+def extract_colours(path, clusters=10):
+    """Cluster a logo's opaque pixels and pick its two most prominent distinct brand hues.
+
+    Transparent pixels are ignored; white, black and grey clusters stay in logo_clusters
+    but never become primary or secondary while a saturated colour exists.
+    """
+    from PIL import Image
+
+    image = Image.open(path).convert("RGBA")
+    image.thumbnail((256, 256))
+    pixels = [p[:3] for p in image.getdata() if p[3] >= 128]
+    if not pixels:
+        return None
+    flat = Image.new("RGB", (len(pixels), 1))
+    flat.putdata(pixels)
+    quantized = flat.quantize(colors=clusters, method=Image.Quantize.MEDIANCUT)
+    palette = quantized.getpalette()
+    found = sorted(quantized.getcolors(), reverse=True)
+    total = sum(count for count, _ in found)
+    ranked = [["#%02X%02X%02X" % tuple(palette[3 * i:3 * i + 3]), round(100 * count / total, 1)]
+              for count, i in found]
+
+    colourful = [(h, share) for h, share in ranked if not _neutral(h)]
+    groups = []  # [lead hex, summed share]; clusters arrive most prominent first
+    for hex_colour, share in colourful:
+        for group in groups:
+            if _hue_gap(group[0], hex_colour) < DISTINCT_HUE_DEGREES:
+                group[1] += share
+                break
+        else:
+            groups.append([hex_colour, share])
+    groups.sort(key=lambda g: -g[1])
+    if groups:
+        primary = groups[0][0]
+        # Second brand colour: the most prominent cluster of a clearly different hue, else none.
+        secondary = next((h for h, _ in colourful if _hue_gap(primary, h) >= DISTINCT_HUE_DEGREES), None)
+    else:
+        shades = [h for h, _ in ranked if _hsv(h)[2] < 0.92]
+        primary, secondary = (shades[0] if shades else ranked[0][0]), None
+    return {"primary": primary, "secondary": secondary, "logo_clusters": ranked}
+
+
+# --- storage ----------------------------------------------------------------------------
+
+def _check_subject(db, kind, subject):
+    if kind not in KINDS:
+        raise InputError(f"subject kind must be one of {KINDS}")
+    table, column = ("organizations", "slug") if kind == "organization" else ("teams", "id")
+    if db.execute(f"SELECT 1 FROM {table} WHERE {column} = ?", (subject,)).fetchone() is None:
+        raise InputError(f"unknown {kind} {subject!r}")
+
+
+def get_brand(db, kind, subject):
+    row = db.execute("SELECT * FROM brands WHERE subject_kind = ? AND subject = ?", (kind, subject)).fetchone()
+    return dict(row) if row else None
+
+
+def upsert_brand(db, kind, subject, **fields):
+    """Insert or merge a brand; fields left out keep their stored value.
+
+    A stored manual colour set (primary, secondary, accent, colours_from, logo_clusters)
+    is kept unless the caller itself passes colours_from='manual'.
+    """
+    unknown = set(fields) - set(COLUMNS)
+    if unknown:
+        raise InputError(f"unknown brand fields: {sorted(unknown)}")
+    _check_subject(db, kind, subject)
+    for name in COLOURS:
+        if name in fields:
+            fields[name] = colour(fields[name], name)
+    if fields.get("colours_from") not in (None, "logo", "manual"):
+        raise InputError("colours_from must be 'logo' or 'manual'")
+    for name in ("logo_clusters", "provenance"):
+        if name in fields and not isinstance(fields[name], (str, type(None))):
+            fields[name] = json.dumps(fields[name], sort_keys=True)
+    row = get_brand(db, kind, subject) or dict.fromkeys(COLUMNS)
+    if row["colours_from"] == "manual" and fields.get("colours_from") != "manual":
+        for name in COLOUR_GROUP:
+            fields.pop(name, None)
+    row.update(fields)
+    db.execute(f"""
+        INSERT INTO brands (subject_kind, subject, {", ".join(f'"{c}"' for c in COLUMNS)})
+        VALUES (?, ?, {", ".join("?" for _ in COLUMNS)})
+        ON CONFLICT (subject_kind, subject) DO UPDATE SET
+            {", ".join(f'"{c}" = excluded."{c}"' for c in COLUMNS)}
+    """, (kind, subject, *(row[c] for c in COLUMNS)))
+
+
+def set_manual_colours(db, kind, subject, *, primary=None, secondary=None, accent=None, note=None):
+    if not (primary or secondary or accent):
+        raise InputError("give at least one of primary, secondary or accent")
+    existing = get_brand(db, kind, subject) or {}
+    values = {name: value if value is not None else existing.get(name)
+              for name, value in (("primary", primary), ("secondary", secondary), ("accent", accent))}
+    provenance = {"source": "manual", "captured_at": _now(), "note": note}
+    upsert_brand(db, kind, subject, colours_from="manual", provenance=provenance, **values)
+
+
+def extract_brands(db, asset_root, *, redo=False):
+    """Fill colours from logo files for brands whose colours come from the logo (or are unset)."""
+    report = {"extracted": [], "no_logo_file": [], "kept_manual": 0}
+    for row in db.execute("SELECT * FROM brands ORDER BY subject_kind, subject").fetchall():
+        key = (row["subject_kind"], row["subject"])
+        if row["colours_from"] == "manual":
+            report["kept_manual"] += 1
+            continue
+        if row["primary"] is not None and not redo:
+            continue
+        path = Path(asset_root) / row["logo_path"] if row["logo_path"] else None
+        if path is None or not path.is_file():
+            report["no_logo_file"].append("/".join(key))
+            continue
+        try:
+            found = extract_colours(path)
+        except OSError as err:
+            raise InputError(f"cannot read logo {path}: {err}") from err
+        if found is None:
+            report["no_logo_file"].append("/".join(key))
+            continue
+        provenance = json.loads(row["provenance"] or "{}")
+        provenance["extracted_at"] = _now()
+        upsert_brand(db, *key, colours_from="logo", provenance=provenance, **found)
+        report["extracted"].append("/".join(key))
+    return report
+
+
+def _now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+# --- seeding from saved GrayJay data ----------------------------------------------------
+
+def _org_for(db, *texts):
+    """Longest leading-words match of any text against organization aliases (unique only)."""
+    for text in texts:
+        if not text:
+            continue
+        words = normalized(text).split()
+        for size in range(len(words), 0, -1):
+            rows = db.execute("SELECT DISTINCT organization FROM organization_aliases WHERE alias = ?",
+                              (" ".join(words[:size]),)).fetchall()
+            if len(rows) == 1:
+                return rows[0][0]
+    return None
+
+
+def place_team(db, *, source, season, ext_id, name, division, association, tag):
+    """Return (team id, how). Reuse the catalog's identity rules; create a team only when nothing matches.
+
+    how is 'linked' (already bound), 'catalog' (exact alias match in the division) or 'created'.
+    New teams hang off the best matching organization, or a new one slugged from the
+    association (else the team name), and get id <org>-<division>-<tag><external id>.
+    """
+    linked = db.execute("SELECT team FROM external_teams WHERE source = ? AND season = ? AND external_id = ?",
+                        (source, season, ext_id)).fetchone()
+    if linked:
+        return linked["team"], "linked"
+    matches = catalog.exact_teams(db, team_alias(name, division), season, division)
+    if len(matches) == 1:
+        catalog.bind_team(db, source, season, ext_id, matches[0])
+        return matches[0], "catalog"
+    org = _org_for(db, association, name)
+    payload = {"organizations": [], "teams": []}
+    if org is None:
+        org = slug(association or name)
+        payload["organizations"].append({"slug": org, "name": (association or name).strip()})
+    team = f"{org}-{division.lower()}-{tag}{ext_id}"
+    payload["teams"].append({"id": team, "season": season, "division": division, "organization": org,
+                             "name": name, "external_ids": {source: [ext_id]}})
+    catalog.load_catalog(db, payload)
+    return team, "created"
+
+
+def _copy_logo(src, asset_root, relative):
+    src = Path(src)
+    if not src.is_file():
+        return None
+    dest = Path(asset_root) / relative
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not dest.is_file() or dest.read_bytes() != src.read_bytes():
+        shutil.copyfile(src, dest)
+    return relative
+
+
+def seed_bluenose(db, teams_json, asset_root, *, source="ccmhatournaments.grayjayleagues.com",
+                  season="2026-27"):
+    """Seed brands from the saved Bluenose tournament team list and its logos directory."""
+    teams_json = Path(teams_json)
+    data = json.loads(teams_json.read_text())
+    captured = datetime.fromtimestamp(teams_json.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+    report = {"source": source, "teams": 0, "linked": 0, "catalog": 0, "created": 0, "logos": 0, "skipped": []}
+    for row in sorted(data["teams"], key=lambda r: len(r["display_name"])):
+        ext_id = str(row["grayjay_team_id"])
+        try:
+            division = division_key(row["divisions"][0])
+            team, how = place_team(db, source=source, season=season, ext_id=ext_id,
+                                   name=row["display_name"], division=division,
+                                   association=row.get("home_association"), tag="bn")
+        except (InputError, KeyError, IndexError) as err:
+            report["skipped"].append({"id": ext_id, "error": str(err)})
+            continue
+        report["teams"] += 1
+        report[how] += 1
+        logo = row.get("logo") or {}
+        relative = _copy_logo(teams_json.parent / logo["file"], asset_root, f"logos/{source}/{ext_id}.png") \
+            if logo.get("file") else None
+        report["logos"] += relative is not None
+        fields = dict(logo_path=relative, logo_source_url=logo.get("source_url"),
+                      short_name=row.get("ticker_short_name") or row.get("grayjay_short_name"),
+                      wordmark=row.get("ticker_short_name") or row.get("grayjay_short_name"))
+        colours = row.get("colours") or {}
+        if colours.get("primary"):
+            fields.update(primary=colours["primary"], secondary=colours.get("secondary"),
+                          colours_from="logo", logo_clusters=colours.get("logo_clusters"))
+        fields["provenance"] = {"source": "bluenose-teams.json", "captured_at": captured,
+                                "note": colours.get("source")}
+        upsert_brand(db, "team", team, **fields)
+    return report
+
+
+def seed_ccmha(db, cache_json, logos_dir, asset_root, *, source="ccmha.grayjayleagues.com", season="2026-27"):
+    """Seed brands from the saved Amherst Stadium schedule cache (GrayJay main workspace)."""
+    cache = json.loads(Path(cache_json).read_text())
+    captured = datetime.fromtimestamp(cache["fetched_at"], timezone.utc).isoformat(timespec="seconds")
+    seen = {}
+    for game in cache["raw"]:
+        for side in "ab":
+            ext_id = game.get(f"team_{side}_id")
+            if ext_id is None:
+                continue
+            seen.setdefault(str(ext_id), dict(
+                name=(game[f"team_{side}_name"] or "").strip(),
+                short=(game.get(f"team_{side}_short_name") or "").strip() or None,
+                image=game.get(f"team_{side}_logo_image_id"), division=game["league_short_name"]))
+    report = {"source": source, "teams": 0, "linked": 0, "catalog": 0, "created": 0, "logos": 0, "skipped": []}
+    for ext_id, row in sorted(seen.items(), key=lambda kv: len(kv[1]["name"])):
+        try:
+            team, how = place_team(db, source=source, season=season, ext_id=ext_id, name=row["name"],
+                                   division=division_key(row["division"]), association=None, tag="gj")
+        except InputError as err:
+            report["skipped"].append({"id": ext_id, "error": str(err)})
+            continue
+        report["teams"] += 1
+        report[how] += 1
+        relative = url = None
+        if row["image"] is not None:
+            url = f"https://{source}/img/{row['image']}"
+            relative = _copy_logo(Path(logos_dir) / f"{row['image']}.png", asset_root,
+                                  f"logos/{source}/{row['image']}.png")
+            report["logos"] += relative is not None
+        fields = dict(logo_path=relative, logo_source_url=url, short_name=row["short"],
+                      wordmark=row["short"] or row["name"], colours_from="logo")
+        existing = get_brand(db, "team", team)
+        if existing is None or existing["primary"] is None:  # else keep the provenance of the colours
+            fields["provenance"] = {"source": "schedule-cache.json", "captured_at": captured,
+                                    "note": f"GrayJay workspace 226, image {row['image']}"}
+        upsert_brand(db, "team", team, **fields)
+    return report
+
+
+# --- export -----------------------------------------------------------------------------
+
+def resolve_brand(db, team):
+    """Team brand over organization brand, field by field; org logo_path is the last logo fallback."""
+    row = db.execute("SELECT t.name, t.organization, o.logo_path AS org_logo FROM teams t "
+                     "JOIN organizations o ON o.slug = t.organization WHERE t.id = ?", (team,)).fetchone()
+    layers = [get_brand(db, "team", team), get_brand(db, "organization", row["organization"])]
+    layers = [layer for layer in layers if layer]
+
+    def pick(field):
+        return next((layer[field] for layer in layers if layer[field] is not None), None)
+
+    own = layers[0] if layers else {}
+    colour_layer = next((layer for layer in layers if layer["primary"] is not None), {})
+    return {
+        "name": row["name"], "short_name": pick("short_name"), "wordmark": pick("wordmark"),
+        "primary": pick("primary"), "secondary": pick("secondary"), "accent": pick("accent"),
+        "logo": pick("logo_path") or row["org_logo"], "logo_source_url": pick("logo_source_url"),
+        "home_rink": pick("home_rink"), "colours_from": colour_layer.get("colours_from"),
+        "provenance": json.loads(own["provenance"]) if own and own.get("provenance") else None,
+    }
+
+
+def export_brands(db, source):
+    """The Game TV contract: every team the GrayJay source knows, keyed by its GrayJay team id."""
+    source = required_text(source, "source")
+    rows = db.execute("""
+        SELECT e.external_id, e.team FROM external_teams e JOIN teams t ON t.id = e.team
+        WHERE e.source = ? ORDER BY e.season, e.external_id
+    """, (source,)).fetchall()
+    return {"generated_at": _now(), "source": source,
+            "teams": {row["external_id"]: resolve_brand(db, row["team"]) for row in rows}}

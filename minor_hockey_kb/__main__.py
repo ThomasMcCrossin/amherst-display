@@ -5,7 +5,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from . import KnowledgeBase, fetch, player_stats, snapshot, storylines
+from . import KnowledgeBase, brands, fetch, player_stats, snapshot, storylines
 from .sync import sync_feed
 
 
@@ -80,6 +80,26 @@ def main(argv=None):
     subject.add_argument("--team")
     subject.add_argument("--organization")
     logo.add_argument("--asset-root", type=Path)
+
+    share = Path.home() / ".local/share/watch-rams"
+    seed = commands.add_parser("brand-seed", help="seed brands from saved GrayJay data (offline)")
+    seed.add_argument("--asset-root", required=True, type=Path, help="logo files are copied under here")
+    seed.add_argument("--bluenose-teams", type=Path, default=share / "bluenose/teams.json")
+    seed.add_argument("--ccmha-cache", type=Path, default=share / "localgame/schedule-cache.json")
+    seed.add_argument("--ccmha-logos", type=Path, default=share / "localgame/logos")
+    extract = commands.add_parser("brand-extract", help="extract colours from logos (logo or unset brands only)")
+    extract.add_argument("--asset-root", required=True, type=Path)
+    extract.add_argument("--redo", action="store_true", help="also recompute brands that already have colours")
+    manual = commands.add_parser("brand-set", help="set colours by hand; extraction never overwrites them")
+    manual.add_argument("--kind", required=True, choices=brands.KINDS)
+    manual.add_argument("--subject", required=True, help="organization slug or team id")
+    manual.add_argument("--primary")
+    manual.add_argument("--secondary")
+    manual.add_argument("--accent")
+    manual.add_argument("--note")
+    brand_export = commands.add_parser("brand-export", help="write the Game TV brands file")
+    brand_export.add_argument("--source", required=True, help="GrayJay host, e.g. ccmha.grayjayleagues.com")
+    brand_export.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
 
     if args.command == "sync":
@@ -88,6 +108,9 @@ def main(argv=None):
                            asset_root=args.asset_root)
         print(json.dumps(result, indent=2))
         return 2 if result["errors"] else 0
+
+    if args.command.startswith("brand-"):
+        return _brands(args, parser)
 
     read_only = args.command in (
         "export", "validate-logos", "scoring-leaders", "player-totals", "player-streaks", "storylines",
@@ -142,6 +165,32 @@ def main(argv=None):
         parser.exit(2, f"minor_hockey_kb: {err}\n")
     print(json.dumps(result, indent=2, sort_keys=args.command == "export"))
     return 2 if args.command in ("ingest", "validate-logos") and result["errors"] else 0
+
+
+def _brands(args, parser):
+    try:
+        if args.command == "brand-export":
+            with KnowledgeBase(args.db, read_only=True) as kb:
+                result = brands.export_brands(kb.db, args.source)
+            args.out.parent.mkdir(parents=True, exist_ok=True)
+            args.out.write_text(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+            print(json.dumps({"out": str(args.out), "teams": len(result["teams"])}))
+            return 0
+        with KnowledgeBase(args.db) as kb, kb._write():
+            if args.command == "brand-seed":
+                result = {"bluenose": brands.seed_bluenose(kb.db, args.bluenose_teams, args.asset_root),
+                          "ccmha": brands.seed_ccmha(kb.db, args.ccmha_cache, args.ccmha_logos, args.asset_root)}
+                result["extract"] = brands.extract_brands(kb.db, args.asset_root)
+            elif args.command == "brand-extract":
+                result = brands.extract_brands(kb.db, args.asset_root, redo=args.redo)
+            else:
+                brands.set_manual_colours(kb.db, args.kind, args.subject, primary=args.primary,
+                                          secondary=args.secondary, accent=args.accent, note=args.note)
+                result = brands.get_brand(kb.db, args.kind, args.subject)
+    except (OSError, ValueError, KeyError, sqlite3.Error, RuntimeError) as err:
+        parser.exit(2, f"minor_hockey_kb: {err}\n")
+    print(json.dumps(result, indent=2))
+    return 0
 
 
 if __name__ == "__main__":
