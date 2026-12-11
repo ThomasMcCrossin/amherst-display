@@ -83,10 +83,11 @@ private. Raw payloads may carry fields beyond scores and team names.
 
 ## SQLite upgrades
 
-The first writable open upgrades unversioned and v1 databases in place to
-`PRAGMA user_version = 2`. The migration adds the player and ScoreSight
-tables in a transaction and preserves the existing captures and schedule
-tables. Reopening a v2 database skips the migration. Writable commands such
+The first writable open upgrades unversioned, v1 and v2 databases in place to
+`PRAGMA user_version = 3`. The v2 migration adds the player and ScoreSight
+tables; v3 adds `brands` (see Brands). Each runs in a transaction and
+preserves the existing captures and schedule tables. Reopening a current
+database skips the migrations. Writable commands such
 as `catalog` trigger the upgrade. A detail import into a legacy file
 commits the upgrade with the validated capture. Read-only export can
 still use a v1 file, with empty optional detail fields when requested.
@@ -373,10 +374,71 @@ envelope's as-of and raises `InputError` for tampered text, citations,
 timestamps, duplicates or expired cards. The optional validator
 `as_of_utc` is the time at which to check expiry and defaults to now.
 
+## Brands
+
+`brands` holds one row per subject (`subject_kind` is `organization` or `team`;
+`subject` is the organization slug or team id): `logo_path` (relative to an asset
+root), `logo_source_url`, `primary`/`secondary`/`accent` (`#RRGGBB`, nullable),
+`wordmark`, `short_name`, `home_rink`, `colours_from` (`logo` or `manual`),
+`logo_clusters` (JSON `[[hex, pct], ...]`) and `provenance` (JSON
+`{source, captured_at, note}`). A team brand overrides its organization's brand
+field by field; the organization's catalog `logo_path` is the last logo fallback.
+
+Colours extracted from a logo (`brand-extract`) ignore transparent pixels,
+cluster the rest (10 median-cut clusters), skip near-white, near-black and grey
+clusters, and take the most prominent hue as `primary` and the most prominent
+cluster at least 30 degrees away as `secondary` (null for one-colour logos).
+White and grey stay in `logo_clusters`. `brand-extract` fills only brands whose
+`colours_from` is `logo` or unset and that have no `primary` yet; `--redo`
+recomputes those too. `brand-set` writes colours by hand and marks
+`colours_from = manual`; extraction and re-seeding never overwrite a manual
+colour set.
+
+```sh
+DB=~/.local/share/amherst-display/minor-hockey-kb/kb.sqlite
+python -m minor_hockey_kb --db $DB catalog minor_hockey_kb/catalog/2026-27.json
+python -m minor_hockey_kb --db $DB brand-seed --asset-root "$(dirname $DB)/assets"
+python -m minor_hockey_kb --db $DB brand-set --kind team --subject cumberland-u18-a-2026 --primary '#5A4594'
+python -m minor_hockey_kb --db $DB brand-export --source ccmha.grayjayleagues.com \
+  --out "$(dirname $DB)/brands-ccmha.json"
+```
+
+`brand-seed` is offline and repeatable. It reads the saved Bluenose
+`teams.json` (source `ccmhatournaments.grayjayleagues.com`, with its `logos/`)
+and the GrayJay schedule cache `schedule-cache.json` (source
+`ccmha.grayjayleagues.com`, logos `<image id>.png`; the logo URL
+`https://<host>/img/<image id>` is recorded, never fetched), season 2026-27.
+Defaults point at `~/.local/share/watch-rams/`; override with
+`--bluenose-teams`, `--ccmha-cache` and `--ccmha-logos`. Each GrayJay team is
+bound through `external_teams` using the catalog's matching: an exact alias in
+the same division reuses the curated team; otherwise a team is created under the
+organization whose alias matches the leading words of its name or association
+(else a new organization), with id `<org>-<division>-gj<id>` (`bn` for
+Bluenose). Logo files are copied to `<asset root>/logos/<host>/<file>.png`
+outside Git, and `logo_path` is relative to that root. Bluenose colours are kept
+as `colours_from = logo`, provenance source `bluenose-teams.json`; logos without
+colours are extracted at the end of the seed.
+
+`brand-export --source <host> --out brands.json` writes the only contract with
+watch-rams Game TV:
+
+```json
+{"generated_at": "...", "source": "ccmha.grayjayleagues.com",
+ "teams": {"9574": {"name": "...", "short_name": "...", "wordmark": "...",
+   "primary": "#RRGGBB", "secondary": null, "accent": null,
+   "logo": "logos/ccmha.grayjayleagues.com/45844.png", "logo_source_url": "...",
+   "home_rink": null, "colours_from": "logo",
+   "provenance": {"source": "...", "captured_at": "...", "note": "..."}}}}
+```
+
+Keys are GrayJay team ids; every team bound to that source appears, with null
+fields where nothing is known. `logo` is relative to the asset root.
+
 ## Verification
 
 ```sh
 flock -n -E 75 -o ~/.local/state/curlys-agent-stack/focused-test.lock \
   python -m pytest -q tests/test_minor_hockey_kb.py tests/test_minor_hockey_kb_sync.py \
-    tests/test_minor_hockey_kb_game_details.py tests/test_minor_hockey_kb_storylines.py
+    tests/test_minor_hockey_kb_game_details.py tests/test_minor_hockey_kb_storylines.py \
+    tests/test_minor_hockey_kb_brands.py
 ```
