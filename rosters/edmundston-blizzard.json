@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 2,
-  "updated_at": "2026-12-11T02:28:10.838Z",
+  "updated_at": "2026-12-11T23:49:13.363Z",
   "player_count": 30,
   "players": [
     {
@@ -115,7 +115,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/7-robin-poitras.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4142.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 7,
         "assists": 5,
         "points": 12,
@@ -129,7 +129,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.52
+        "points_per_game": 0.5
       },
       "hockeytech_id": "4142",
       "person_id": "4827",
@@ -156,7 +156,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/8-justin-bouchard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4144.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 3,
         "assists": 15,
         "points": 18,
@@ -170,7 +170,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.75
+        "points_per_game": 0.72
       },
       "hockeytech_id": "4144",
       "person_id": "4829",
@@ -197,10 +197,10 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/9-darien-thomson.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3108.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 7,
-        "assists": 22,
-        "points": 29,
+        "assists": 23,
+        "points": 30,
         "plus_minus": 0,
         "penalty_minutes": 8,
         "power_play_goals": 1,
@@ -211,7 +211,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 3,
         "overtime_goals": 0,
-        "points_per_game": 1.16
+        "points_per_game": 1.15
       },
       "hockeytech_id": "3108",
       "person_id": "3626",
@@ -333,7 +333,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/18-alexis-ch-nard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3483.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 0,
         "assists": 12,
         "points": 12,
@@ -347,7 +347,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.5
+        "points_per_game": 0.48
       },
       "hockeytech_id": "3483",
       "person_id": "4046",
@@ -374,10 +374,10 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/19-jonah-leard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3150.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 16,
-        "assists": 10,
-        "points": 26,
+        "assists": 12,
+        "points": 28,
         "plus_minus": 0,
         "penalty_minutes": 14,
         "power_play_goals": 4,
@@ -388,7 +388,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 1,
-        "points_per_game": 1
+        "points_per_game": 1.04
       },
       "hockeytech_id": "3150",
       "person_id": "3669",
@@ -415,21 +415,21 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/20-eliott-guenette.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3692.jpg",
       "stats": {
-        "games_played": 25,
-        "goals": 6,
-        "assists": 17,
-        "points": 23,
+        "games_played": 26,
+        "goals": 8,
+        "assists": 19,
+        "points": 27,
         "plus_minus": 0,
         "penalty_minutes": 20,
         "power_play_goals": 2,
-        "power_play_assists": 3,
-        "power_play_points": 5,
+        "power_play_assists": 4,
+        "power_play_points": 6,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.92
+        "points_per_game": 1.04
       },
       "hockeytech_id": "3692",
       "person_id": "4307",
@@ -458,7 +458,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/22-benjamin-damphousse.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3112.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 1,
         "assists": 6,
         "points": 7,
@@ -472,7 +472,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.29
+        "points_per_game": 0.28
       },
       "hockeytech_id": "3112",
       "person_id": "3630",
@@ -499,10 +499,10 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/24-noah-larochelle.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3597.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 23,
-        "assists": 21,
-        "points": 44,
+        "assists": 22,
+        "points": 45,
         "plus_minus": 0,
         "penalty_minutes": 25,
         "power_play_goals": 5,
@@ -513,7 +513,7 @@
         "short_handed_points": 3,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 2
+        "points_per_game": 1.96
       },
       "hockeytech_id": "3597",
       "person_id": "4212",
@@ -583,10 +583,10 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/28-charles-ric-tremblay.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3839.jpg",
       "stats": {
-        "games_played": 25,
-        "goals": 18,
-        "assists": 16,
-        "points": 34,
+        "games_played": 26,
+        "goals": 19,
+        "assists": 17,
+        "points": 36,
         "plus_minus": 0,
         "penalty_minutes": 10,
         "power_play_goals": 5,
@@ -597,7 +597,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 1,
-        "points_per_game": 1.36
+        "points_per_game": 1.38
       },
       "hockeytech_id": "3839",
       "person_id": "4457",
@@ -629,14 +629,14 @@
         "games_played": 15,
         "wins": 11,
         "losses": 2,
-        "ot_losses": 0,
+        "ot_losses": 1,
         "minutes_played": 879,
         "saves": 353,
-        "shots": 401,
-        "goals_against": 48,
+        "shots": 402,
+        "goals_against": 49,
         "shutouts": 0,
-        "save_percentage": 0.88,
-        "goals_against_average": 3.28
+        "save_percentage": 0.878,
+        "goals_against_average": 3.34
       },
       "hockeytech_id": "3842",
       "person_id": "4466",
@@ -663,17 +663,17 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/33-olivier-st-onge.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3114.jpg",
       "stats": {
-        "games_played": 13,
+        "games_played": 14,
         "wins": 8,
         "losses": 4,
         "ot_losses": 0,
-        "minutes_played": 672,
-        "saves": 259,
-        "shots": 296,
+        "minutes_played": 692,
+        "saves": 269,
+        "shots": 306,
         "goals_against": 37,
         "shutouts": 1,
-        "save_percentage": 0.875,
-        "goals_against_average": 3.3
+        "save_percentage": 0.879,
+        "goals_against_average": 3.21
       },
       "hockeytech_id": "3114",
       "person_id": "3632",
@@ -895,7 +895,7 @@
       "headshot": "assets/headshots/Edmundston-Blizzard/93-brayden-waterhouse.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3704.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 1,
         "assists": 4,
         "points": 5,
@@ -909,7 +909,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.21
+        "points_per_game": 0.2
       },
       "hockeytech_id": "3704",
       "person_id": "4319",

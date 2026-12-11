@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 1,
-  "updated_at": "2026-12-11T02:28:10.184Z",
+  "updated_at": "2026-12-11T23:49:10.873Z",
   "player_count": 22,
   "players": [
     {
@@ -70,10 +70,10 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3848.jpg",
       "stats": {
-        "games_played": 22,
-        "goals": 4,
+        "games_played": 23,
+        "goals": 5,
         "assists": 13,
-        "points": 17,
+        "points": 18,
         "plus_minus": 0,
         "penalty_minutes": 6,
         "power_play_goals": 2,
@@ -82,9 +82,9 @@
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
-        "game_winning_goals": 0,
+        "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.77
+        "points_per_game": 0.78
       },
       "hockeytech_id": "3848",
       "person_id": "4476",
@@ -112,7 +112,7 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3867.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 9,
         "assists": 9,
         "points": 18,
@@ -126,7 +126,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.75
+        "points_per_game": 0.72
       },
       "hockeytech_id": "3867",
       "person_id": "4505",
@@ -154,7 +154,7 @@
       "veteran": true,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3192.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 0,
         "assists": 8,
         "points": 8,
@@ -168,7 +168,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.32
+        "points_per_game": 0.31
       },
       "hockeytech_id": "3192",
       "person_id": "3713",
@@ -194,7 +194,7 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3433.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 2,
         "assists": 7,
         "points": 9,
@@ -208,7 +208,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.36
+        "points_per_game": 0.35
       },
       "hockeytech_id": "3433",
       "person_id": "3996",
@@ -234,7 +234,7 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3562.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 13,
         "assists": 10,
         "points": 23,
@@ -248,7 +248,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.92
+        "points_per_game": 0.88
       },
       "hockeytech_id": "3562",
       "person_id": "4147",
@@ -276,7 +276,7 @@
       "veteran": true,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3243.jpg",
       "stats": {
-        "games_played": 21,
+        "games_played": 22,
         "goals": 1,
         "assists": 0,
         "points": 1,
@@ -316,10 +316,10 @@
       "veteran": true,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
       "stats": {
-        "games_played": 25,
-        "goals": 15,
+        "games_played": 26,
+        "goals": 16,
         "assists": 18,
-        "points": 33,
+        "points": 34,
         "plus_minus": 0,
         "penalty_minutes": 51,
         "power_play_goals": 4,
@@ -330,7 +330,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 1.32
+        "points_per_game": 1.31
       },
       "hockeytech_id": "2794",
       "person_id": "3221",
@@ -400,7 +400,7 @@
       "veteran": true,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2760.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 3,
         "assists": 4,
         "points": 7,
@@ -414,7 +414,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.32
+        "points_per_game": 0.3
       },
       "hockeytech_id": "2760",
       "person_id": "3187",
@@ -442,10 +442,10 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3756.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 12,
-        "assists": 16,
-        "points": 28,
+        "assists": 17,
+        "points": 29,
         "plus_minus": 0,
         "penalty_minutes": 28,
         "power_play_goals": 5,
@@ -456,7 +456,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 3,
         "overtime_goals": 1,
-        "points_per_game": 1.17
+        "points_per_game": 1.16
       },
       "hockeytech_id": "3756",
       "person_id": "4372",
@@ -592,16 +592,16 @@
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3766.jpg",
       "stats": {
         "games_played": 21,
-        "wins": 7,
+        "wins": 8,
         "losses": 10,
         "ot_losses": 0,
-        "minutes_played": 1184,
+        "minutes_played": 1185,
         "saves": 680,
         "shots": 750,
         "goals_against": 70,
         "shutouts": 0,
         "save_percentage": 0.907,
-        "goals_against_average": 3.55
+        "goals_against_average": 3.54
       },
       "hockeytech_id": "3766",
       "person_id": "4382",
@@ -667,10 +667,10 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3399.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 4,
-        "assists": 7,
-        "points": 11,
+        "assists": 8,
+        "points": 12,
         "plus_minus": 0,
         "penalty_minutes": 16,
         "power_play_goals": 0,
@@ -681,7 +681,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.48
+        "points_per_game": 0.5
       },
       "hockeytech_id": "3399",
       "person_id": "3961",
@@ -856,7 +856,7 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3903.jpg",
       "stats": {
-        "games_played": 8,
+        "games_played": 9,
         "goals": 4,
         "assists": 4,
         "points": 8,
@@ -870,7 +870,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 1
+        "points_per_game": 0.89
       },
       "hockeytech_id": "3903",
       "person_id": "4549",

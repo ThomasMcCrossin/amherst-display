@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 12,
-  "updated_at": "2026-12-11T02:28:15.070Z",
-  "player_count": 26,
+  "updated_at": "2026-12-11T23:49:30.011Z",
+  "player_count": 27,
   "players": [
     {
       "player_id": "mhl-3738",
@@ -97,7 +97,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/6-nathan-dubreuil.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3411.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 0,
         "assists": 7,
         "points": 7,
@@ -111,7 +111,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.27
+        "points_per_game": 0.26
       },
       "hockeytech_id": "3411",
       "person_id": "3973",
@@ -140,7 +140,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/8-vincent-desmarais.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4087.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 0,
         "assists": 6,
         "points": 6,
@@ -154,7 +154,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.23
+        "points_per_game": 0.22
       },
       "hockeytech_id": "4087",
       "person_id": "4759",
@@ -183,21 +183,21 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/9-zackarie-michaud.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3149.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 9,
-        "assists": 21,
-        "points": 30,
+        "assists": 22,
+        "points": 31,
         "plus_minus": 0,
         "penalty_minutes": 26,
         "power_play_goals": 2,
-        "power_play_assists": 5,
-        "power_play_points": 7,
+        "power_play_assists": 6,
+        "power_play_points": 8,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 1.25
+        "points_per_game": 1.24
       },
       "hockeytech_id": "3149",
       "person_id": "3668",
@@ -225,21 +225,21 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/10-thomas-morin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3871.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 2,
-        "assists": 10,
-        "points": 12,
+        "assists": 11,
+        "points": 13,
         "plus_minus": 0,
         "penalty_minutes": 10,
         "power_play_goals": 0,
-        "power_play_assists": 8,
-        "power_play_points": 8,
+        "power_play_assists": 9,
+        "power_play_points": 9,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.44
+        "points_per_game": 0.46
       },
       "hockeytech_id": "3871",
       "person_id": "4510",
@@ -335,7 +335,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/18-carter-mcillwraith.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3451.jpg",
       "stats": {
-        "games_played": 19,
+        "games_played": 20,
         "goals": 8,
         "assists": 2,
         "points": 10,
@@ -349,13 +349,29 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.53
+        "points_per_game": 0.5
       },
       "hockeytech_id": "3451",
       "person_id": "4014",
       "flags": [
         "ht-rookie"
       ]
+    },
+    {
+      "player_id": "mhl-3742",
+      "number": "19",
+      "first_name": "Grady",
+      "last_name": "Betts",
+      "name": "Grady Betts",
+      "position": "LW",
+      "weight": 0,
+      "shoots": "R",
+      "rookie": false,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "3742",
+      "person_id": "4358",
+      "flags": []
     },
     {
       "player_id": "mhl-3750",
@@ -501,7 +517,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/26-brayden-watson.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4089.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 9,
         "assists": 9,
         "points": 18,
@@ -515,7 +531,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.67
+        "points_per_game": 0.64
       },
       "hockeytech_id": "4089",
       "person_id": "4761",
@@ -544,7 +560,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/27-hudson-adams.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4083.jpg",
       "stats": {
-        "games_played": 15,
+        "games_played": 16,
         "goals": 2,
         "assists": 2,
         "points": 4,
@@ -558,7 +574,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.27
+        "points_per_game": 0.25
       },
       "hockeytech_id": "4083",
       "person_id": "4755",
@@ -587,17 +603,17 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/30-noah-preston-moore.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4100.jpg",
       "stats": {
-        "games_played": 16,
+        "games_played": 17,
         "wins": 5,
         "losses": 6,
         "ot_losses": 2,
-        "minutes_played": 896,
-        "saves": 519,
-        "shots": 588,
-        "goals_against": 69,
+        "minutes_played": 916,
+        "saves": 534,
+        "shots": 604,
+        "goals_against": 70,
         "shutouts": 0,
-        "save_percentage": 0.883,
-        "goals_against_average": 4.62
+        "save_percentage": 0.884,
+        "goals_against_average": 4.59
       },
       "hockeytech_id": "4100",
       "person_id": "4774",
@@ -628,15 +644,15 @@
       "stats": {
         "games_played": 15,
         "wins": 4,
-        "losses": 8,
+        "losses": 9,
         "ot_losses": 1,
-        "minutes_played": 791,
+        "minutes_played": 793,
         "saves": 400,
         "shots": 456,
         "goals_against": 56,
         "shutouts": 0,
         "save_percentage": 0.877,
-        "goals_against_average": 4.25
+        "goals_against_average": 4.24
       },
       "hockeytech_id": "3732",
       "person_id": "4348",
@@ -689,7 +705,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/44-xavier-normand.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4099.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 2,
         "assists": 6,
         "points": 8,
@@ -703,7 +719,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.31
+        "points_per_game": 0.3
       },
       "hockeytech_id": "4099",
       "person_id": "4773",
@@ -756,7 +772,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/66-declan-kennedy.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3151.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 5,
         "assists": 9,
         "points": 14,
@@ -770,7 +786,7 @@
         "short_handed_points": 3,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.52
+        "points_per_game": 0.5
       },
       "hockeytech_id": "3151",
       "person_id": "3670",
@@ -797,7 +813,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/77-gabriel-boivin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4016.jpg",
       "stats": {
-        "games_played": 13,
+        "games_played": 14,
         "goals": 3,
         "assists": 2,
         "points": 5,
@@ -811,7 +827,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.38
+        "points_per_game": 0.36
       },
       "hockeytech_id": "4016",
       "person_id": "4688",
@@ -865,7 +881,7 @@
       "headshot": "assets/headshots/Grand-Falls-Rapids/88-kaden-bell.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3635.jpg",
       "stats": {
-        "games_played": 19,
+        "games_played": 20,
         "goals": 2,
         "assists": 8,
         "points": 10,
@@ -879,7 +895,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.53
+        "points_per_game": 0.5
       },
       "hockeytech_id": "3635",
       "person_id": "4250",

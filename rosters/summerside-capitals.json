@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 10,
-  "updated_at": "2026-12-11T02:28:14.633Z",
+  "updated_at": "2026-12-11T23:49:28.232Z",
   "player_count": 24,
   "players": [
     {
@@ -481,12 +481,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/19-gavin-smith.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3610.jpg",
       "stats": {
-        "games_played": 21,
+        "games_played": 22,
         "goals": 1,
         "assists": 2,
         "points": 3,
         "plus_minus": 0,
-        "penalty_minutes": 78,
+        "penalty_minutes": 80,
         "power_play_goals": 1,
         "power_play_assists": 0,
         "power_play_points": 1,
@@ -564,17 +564,17 @@
       "headshot": "assets/headshots/Summerside-Capitals/29-vincent-gladu.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4125.jpg",
       "stats": {
-        "games_played": 6,
+        "games_played": 7,
         "wins": 3,
         "losses": 2,
         "ot_losses": 0,
-        "minutes_played": 314,
-        "saves": 117,
-        "shots": 137,
-        "goals_against": 20,
+        "minutes_played": 334,
+        "saves": 127,
+        "shots": 148,
+        "goals_against": 21,
         "shutouts": 0,
-        "save_percentage": 0.854,
-        "goals_against_average": 3.82
+        "save_percentage": 0.858,
+        "goals_against_average": 3.77
       },
       "hockeytech_id": "4125",
       "person_id": "4799",

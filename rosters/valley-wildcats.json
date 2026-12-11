@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 4,
-  "updated_at": "2026-12-11T02:28:11.772Z",
-  "player_count": 23,
+  "updated_at": "2026-12-11T23:49:16.848Z",
+  "player_count": 24,
   "players": [
     {
       "player_id": "mhl-4145",
@@ -177,7 +177,8 @@
       "hockeytech_id": "4121",
       "person_id": "4795",
       "flags": [
-        "ht-rookie"
+        "ht-rookie",
+        "ht-affiliate"
       ]
     },
     {
@@ -521,6 +522,32 @@
       "flags": []
     },
     {
+      "player_id": "mhl-4172",
+      "number": "21",
+      "first_name": "Jeremy",
+      "last_name": "Wilson",
+      "name": "Jeremy Wilson",
+      "position": "D",
+      "height": "6'01",
+      "height_inches": 73,
+      "weight": 187,
+      "shoots": "L",
+      "birthdate": "2010-04-24",
+      "birth_year": "'10",
+      "age": 16,
+      "hometown": "Kentville, NS, NS",
+      "birthplace": "Kentville, NS, NS",
+      "rookie": true,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "4172",
+      "person_id": "4873",
+      "flags": [
+        "ht-rookie",
+        "ht-affiliate"
+      ]
+    },
+    {
       "player_id": "mhl-3043",
       "number": "22",
       "first_name": "Aidan",
@@ -794,12 +821,12 @@
       "headshot": "assets/headshots/Valley-Wildcats/28-sam-hope.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2655.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 7,
         "assists": 12,
         "points": 19,
         "plus_minus": 0,
-        "penalty_minutes": 33,
+        "penalty_minutes": 35,
         "power_play_goals": 4,
         "power_play_assists": 2,
         "power_play_points": 6,
@@ -808,7 +835,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.83
+        "points_per_game": 0.79
       },
       "hockeytech_id": "2655",
       "person_id": "3080",
@@ -835,17 +862,17 @@
       "headshot": "assets/headshots/Valley-Wildcats/29-jack-bell.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3859.jpg",
       "stats": {
-        "games_played": 13,
+        "games_played": 14,
         "wins": 9,
         "losses": 2,
         "ot_losses": 0,
-        "minutes_played": 758,
-        "saves": 368,
-        "shots": 409,
-        "goals_against": 41,
+        "minutes_played": 778,
+        "saves": 382,
+        "shots": 424,
+        "goals_against": 42,
         "shutouts": 0,
-        "save_percentage": 0.9,
-        "goals_against_average": 3.25
+        "save_percentage": 0.901,
+        "goals_against_average": 3.24
       },
       "hockeytech_id": "3859",
       "person_id": "4493",

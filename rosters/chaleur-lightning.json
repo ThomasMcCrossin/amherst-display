@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 21,
-  "updated_at": "2026-12-11T02:28:15.451Z",
-  "player_count": 23,
+  "updated_at": "2026-12-11T23:49:31.887Z",
+  "player_count": 24,
   "players": [
     {
       "player_id": "mhl-3495",
@@ -324,12 +324,12 @@
       "headshot": "assets/headshots/Chaleur-Lightning/14-maxime-poirier.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4117.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 10,
         "assists": 13,
         "points": 23,
         "plus_minus": 0,
-        "penalty_minutes": 36,
+        "penalty_minutes": 38,
         "power_play_goals": 2,
         "power_play_assists": 4,
         "power_play_points": 6,
@@ -338,7 +338,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.88
+        "points_per_game": 0.85
       },
       "hockeytech_id": "4117",
       "person_id": "4791",
@@ -676,18 +676,20 @@
       "birthplace": "Quebec, QC, QC",
       "rookie": false,
       "veteran": true,
+      "headshot": "assets/headshots/Chaleur-Lightning/34-edouard-lord.jpg",
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4157.jpg",
       "stats": {
-        "games_played": 6,
+        "games_played": 7,
         "wins": 6,
         "losses": 0,
         "ot_losses": 0,
-        "minutes_played": 370,
-        "saves": 170,
-        "shots": 186,
-        "goals_against": 16,
+        "minutes_played": 388,
+        "saves": 177,
+        "shots": 194,
+        "goals_against": 17,
         "shutouts": 0,
-        "save_percentage": 0.914,
-        "goals_against_average": 2.6
+        "save_percentage": 0.912,
+        "goals_against_average": 2.63
       },
       "hockeytech_id": "4157",
       "person_id": "4852",
@@ -778,6 +780,33 @@
       },
       "hockeytech_id": "2853",
       "person_id": "3280",
+      "flags": [
+        "ht-played-major-junior"
+      ]
+    },
+    {
+      "player_id": "mhl-3545",
+      "number": "77",
+      "first_name": "Christian",
+      "last_name": "White",
+      "name": "Christian White",
+      "position": "D",
+      "height": "6'02",
+      "height_inches": 74,
+      "weight": 200,
+      "shoots": "L",
+      "birthdate": "2006-10-26",
+      "birth_year": "'06",
+      "age": 20,
+      "hometown": "Ottawa, ON",
+      "birthplace": "Ottawa, ON, ",
+      "rookie": false,
+      "veteran": true,
+      "headshot": "assets/headshots/Chaleur-Lightning/77-christian-white.jpg",
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3545.jpg",
+      "stats": {},
+      "hockeytech_id": "3545",
+      "person_id": "4126",
       "flags": [
         "ht-played-major-junior"
       ]
