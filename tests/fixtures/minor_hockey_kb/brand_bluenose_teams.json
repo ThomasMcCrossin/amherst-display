@@ -1,0 +1,11 @@
+{
+  "tournament": {"id": 69, "slug": "bluenose"},
+  "teams": [
+    {"grayjay_team_id": 15000, "display_name": "Truro Bearcats", "grayjay_short_name": "Truro Bearcats",
+     "ticker_short_name": "Truro", "home_association": "Truro Minor Hockey Association",
+     "divisions": ["U13-AA"],
+     "colours": {"primary": "#112233", "secondary": "#AABBCC", "source": "logo (logos/15000.png)",
+                 "logo_clusters": [["#112233", 60.0], ["#AABBCC", 40.0]]},
+     "logo": {"file": "logos/15000.png", "source_url": "https://ccmhatournaments.grayjayleagues.com/img/9"}}
+  ]
+}

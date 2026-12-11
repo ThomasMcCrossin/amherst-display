@@ -1,0 +1,15 @@
+{
+  "fetched_at": 1797000000,
+  "raw": [
+    {"team_a_id": 7001, "team_b_id": 7002,
+     "team_a_name": "Cumberland Ramblers", "team_b_name": "Truro Bearcats",
+     "team_a_short_name": "Cumberland", "team_b_short_name": "Truro",
+     "team_a_logo_image_id": 501, "team_b_logo_image_id": 502,
+     "league_short_name": "U13-AA", "workspace_id": 226},
+    {"team_a_id": 7003, "team_b_id": null,
+     "team_a_name": "Antigonish Bulldogs", "team_b_name": "TBD",
+     "team_a_short_name": "Antigonish", "team_b_short_name": null,
+     "team_a_logo_image_id": 503, "team_b_logo_image_id": null,
+     "league_short_name": "U13-AA", "workspace_id": 226}
+  ]
+}

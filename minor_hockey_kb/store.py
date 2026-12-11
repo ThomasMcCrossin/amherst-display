@@ -15,7 +15,9 @@ def _invalid_json_constant(value):
     raise InputError(f"{value} is not valid JSON")
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+# (first version that no longer needs the file, file); schema.sql is idempotent and also covers v1.
+MIGRATIONS = ((2, "schema.sql"), (2, "migration_v2.sql"), (3, "migration_v3.sql"))
 
 
 class KnowledgeBase:
@@ -59,7 +61,10 @@ class KnowledgeBase:
             self.db.execute("BEGIN IMMEDIATE")
             if initialize and self._schema_version() < SCHEMA_VERSION:
                 # executescript implicitly commits before running DDL.
-                for filename in ("schema.sql", "migration_v2.sql"):
+                version = self._schema_version()
+                for target, filename in MIGRATIONS:
+                    if version >= target:
+                        continue
                     statement = ""
                     for line in Path(__file__).with_name(filename).read_text().splitlines(keepends=True):
                         statement += line
