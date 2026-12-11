@@ -466,6 +466,10 @@ export async function runOvernight({
       if (!existsSync(event)) save(event, { game_id: id, snapshot: snapshotFile, source_generated_at: board.generated_at });
       runAttendance(state, id, clock(), false, callAttendance, board);
     }
+    // Prove the Pi is on Game TV before buying inference: a tuned-away kiosk defers the tick, so
+    // hours on another channel never pay for a generation and review nobody can see.
+    progress('kiosk');
+    await (await connect()).close();
     const facts = factBank(board, approvedAt);
     progress('generation');
     const generation = agent(run, 'generation', { snapshot: board, facts });
@@ -513,6 +517,11 @@ export async function runOvernight({
   }
 }
 
+// EX_TEMPFAIL is the unit's SuccessExitStatus: a Pi on another channel defers the tick (the
+// retryable failure is still recorded), while every other failure stays a failed run.
+// browser.mjs is matched by name so this module never loads Playwright for it.
+export const exitCode = error => (error?.name === 'KioskTunedAway' ? 75 : 1);
+
 function parseArgs(args) {
   if (!args.length) return {};
   if (args.length === 3 && args[0] === '--force' && args[1] === '--game-id' && /^\d+$/.test(args[2])) {
@@ -532,6 +541,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     });
   } catch (error) {
     console.error(error.message);
-    process.exitCode = 1;
+    process.exitCode = exitCode(error);
   }
 }

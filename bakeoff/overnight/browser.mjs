@@ -68,6 +68,15 @@ async function frameIsOnScreen(page, frame) {
   });
 }
 
+// The Pi showing another channel (a live stream, a promo) is an operator choice, not a fault:
+// the run cannot prove the cards on screen, so it defers to the next tick instead of failing.
+export class KioskTunedAway extends Error {
+  constructor() {
+    super('Pi is tuned away from Game TV rotation');
+    this.name = 'KioskTunedAway';
+  }
+}
+
 export async function openKiosk(endpoint) {
   const browser = await chromium.connectOverCDP(endpoint, { timeout: 10_000 });
   const context = browser.contexts()[0];
@@ -81,7 +90,7 @@ export async function openKiosk(endpoint) {
     });
   };
   try {
-    assert.ok(context?.pages().some(page => isRotation(page.url()) || isBoard(page.url())), 'Pi is tuned away from Game TV rotation');
+    if (!context?.pages().some(page => isRotation(page.url()) || isBoard(page.url()))) throw new KioskTunedAway();
     context.on('page', watch);
     for (const page of context.pages()) watch(page);
   } catch (error) {

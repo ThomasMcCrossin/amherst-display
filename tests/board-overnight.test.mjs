@@ -8,7 +8,7 @@ import {
 } from '../bakeoff/overnight/agent.mjs';
 import { registerWire } from '../bakeoff/overnight/wire.mjs';
 import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure, InvalidAgentPayload } from '../bakeoff/overnight/cards.mjs';
-import { runOvernight, selectGame } from '../bakeoff/overnight/run.mjs';
+import { exitCode, runOvernight, selectGame } from '../bakeoff/overnight/run.mjs';
 
 const generatedAt = '2026-12-01T05:20:00.000Z';
 const now = Date.parse(generatedAt) + 1000;
@@ -259,6 +259,23 @@ test('fails closed on a render rejection and writes the fresh home-final event',
   const [run] = readdirSync(path.join(state, String(gameId)));
   assert.equal(JSON.parse(readFileSync(path.join(state, String(gameId), run, 'failure.json'))).stage, 'render');
   assert.equal(JSON.parse(readFileSync(path.join(state, 'home-finals', `${gameId}.json`))).game_id, gameId);
+});
+
+test('defers a tuned-away Pi before buying inference and exits with the unit success code', async t => {
+  const { args, live, original, seen, state } = setup(t);
+  const tunedAway = Object.assign(new Error('Pi is tuned away from Game TV rotation'), { name: 'KioskTunedAway' });
+  const error = await runOvernight({ ...args, connect: async () => { throw tunedAway; } }).catch(caught => caught);
+  assert.equal(error, tunedAway);
+  assert.deepEqual(seen, [], 'No generation or review is bought while the Pi shows another channel');
+  assert.equal(readFileSync(live, 'utf8'), original);
+  const [run] = readdirSync(path.join(state, String(gameId)));
+  const failure = JSON.parse(readFileSync(path.join(state, String(gameId), run, 'failure.json')));
+  assert.deepEqual([failure.stage, failure.retryable], ['kiosk', true]);
+  assert.equal(exitCode(error), 75);
+  assert.equal(exitCode(new Error('Pi did not show candidate')), 1);
+  // The next tick on rotation reuses the same run and publishes.
+  assert.equal((await runOvernight(args)).status, 'published');
+  assert.deepEqual(readdirSync(path.join(state, String(gameId))).filter(name => name.startsWith('run-')), [run]);
 });
 
 test('rolls back byte-for-byte if the real-kiosk gate fails after atomic replacement', async t => {
