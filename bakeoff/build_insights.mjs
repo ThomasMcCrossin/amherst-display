@@ -584,19 +584,30 @@ export function buildItems(board, opts = {}) {
       const s = byId.get(id);
       const biggest = [...ms].sort((a, b) => b.milestone - a.milestone)[0];
       if (!(biggest.milestone >= 50 || ms.length >= 2)) continue;
-      const lines = ms.sort((a, b) => a.needs - b.needs).map(m => `${m.needs} ${m.stat.includes('goals') ? plural(m.needs, 'goal') : plural(m.needs, 'point')} from ${m.milestone}`);
+      const unitOf = stat => stat.includes('goals') ? 'goal' : stat.includes('games') ? 'game' : 'point';
+      const lines = ms.sort((a, b) => a.needs - b.needs).map(m => `${m.needs} ${plural(m.needs, unitOf(m.stat))} from ${m.milestone}`);
       used.add(id);
+      const bigUnit = unitOf(biggest.stat);
       playerItem(s, { id: `milestone-${s.id}`, kind: 'milestone', priority: 2,
-        headline: ms.length === 1 ? `${surname(s.name)} is ${lines[0].replace(' from ', ' shy of ')} career MHL ${biggest.stat.includes('goals') ? 'goals' : 'points'}`.slice(0, 60) : `${surname(s.name)}: ${lines.map(l => l.replace(' from ', ' shy of ')).join(', ')} (career)`.slice(0, 60),
+        headline: ms.length === 1 ? `${surname(s.name)} is ${lines[0].replace(' from ', ' shy of ')} career MHL ${bigUnit}s`.slice(0, 60) : `${surname(s.name)}: ${lines.map(l => l.replace(' from ', ' shy of ')).join(', ')} (career)`.slice(0, 60),
         detail: `${s.name} (#${s.number}, ${s.hometown}) has ${ms.map(m => `${m.current} career MHL ${m.stat.replace('career MHL ', '')}`).join(' and ')}${ms.length === 1 && s.career.pts ? `, ${s.career.pts} points in ${s.career.gp} games` : ''}.`.slice(0, 140),
-        stat: { value: String(Math.min(...ms.map(m => m.needs))), label: ms.length === 1 ? `${biggest.stat.includes('goals') ? 'goals' : 'points'} to ${biggest.milestone}` : 'to the next mark' },
+        stat: { value: String(Math.min(...ms.map(m => m.needs))), label: ms.length === 1 ? `${bigUnit}s to ${biggest.milestone}` : 'to the next mark' },
         confidence: 'derived', sources: ['board.json:milestones_near', `board.json:skaters[id=${s.id}].career`] });
     }
     const others = near.filter(m => !used.has(m.id)).sort((a, b) => a.needs - b.needs);
     if (others.length >= 2) {
+      const unitOf = stat => stat.includes('goals') ? 'goal' : stat.includes('games') ? 'game' : 'point';
+      const parts = others.map(m => `${byId.get(m.id).name}: ${m.needs} ${plural(m.needs, unitOf(m.stat))} from ${m.milestone}.`);
+      let detail = '';
+      for (const p of parts) {
+        const next = detail ? `${detail} ${p}` : p;
+        if (next.length <= 140) detail = next;
+        else break;
+      }
+      if (!detail) detail = parts[0].slice(0, 140);
       add({ id: 'milestones-more', kind: 'milestone', priority: 4, team_id: me.id, confidence: 'derived',
         headline: 'More career milestones within reach',
-        detail: others.map(m => `${byId.get(m.id).name}: ${m.needs} ${m.stat.includes('goals') ? plural(m.needs, 'goal') : plural(m.needs, 'point')} from ${m.milestone}`).join('. ').slice(0, 139) + '.',
+        detail,
         stat: { value: String(others.length), label: 'players near a milestone' }, sources: ['board.json:milestones_near'] });
     }
     // a milestone passed this season
@@ -698,13 +709,14 @@ export function validate(items, board) {
 }
 
 // ------------------------------------------------------------------ CLI
-function loadRaw() {
+export function loadRaw(rawDir = RAW) {
+  const fromDir = name => { try { return readJson(path.join(rawDir, name)); } catch { return null; } };
   const raw = {};
-  const sp = readRaw('schedule_prev.json'); if (sp?.SiteKit?.Schedule) raw.schedule_prev = sp.SiteKit.Schedule;
-  const sc = readRaw('schedule.json'); if (sc?.SiteKit?.Schedule) raw.schedule_total = sc.SiteKit.Schedule.length;
+  const sp = fromDir('schedule_prev.json'); if (sp?.SiteKit?.Schedule) raw.schedule_prev = sp.SiteKit.Schedule;
+  const sc = fromDir('schedule.json'); if (sc?.SiteKit?.Schedule) raw.schedule_total = sc.SiteKit.Schedule.length;
   const rows = j => j?.[0]?.sections?.[0]?.data?.map(x => x.row);
-  const ls = rows(readRaw('league_skaters.json')); if (ls) raw.league_skaters = ls;
-  const lg = rows(readRaw('league_goalies.json')); if (lg) raw.league_goalies = lg;
+  const ls = rows(fromDir('league_skaters.json')); if (ls) raw.league_skaters = ls;
+  const lg = rows(fromDir('league_goalies.json')); if (lg) raw.league_goalies = lg;
   return raw;
 }
 

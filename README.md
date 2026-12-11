@@ -93,6 +93,14 @@ A modern, automated sports display system for showcasing Amherst Ramblers (MHL) 
    # Visit: http://localhost:8080
    ```
 
+## The Ramblers Gazette (`gazette/`)
+
+Separate fan-facing editorial web page published at `https://thomasmccrossin.github.io/amherst-display/gazette/` (tracked in `#24`). It pairs a story-first front page (latest game recap, hero card, three headline stats, scoring summary, Three Stars, and Next Up rail) with topic-filterable storylines from `bakeoff/build_insights.mjs`, Ramblers scoring leaders, Crease Watch, Eastlink South standings, recent form, and upcoming schedule.
+
+- **Per-game data refresh:** `scripts/build_gazette.mjs` (`npm run gazette`) builds and validates `gazette/data/edition.json` from `bakeoff/build_board_data.mjs` and `bakeoff/build_insights.mjs`, and skips rewriting when the content hash is unchanged. `.github/workflows/build-jsons.yml` runs it after each game day alongside the nightly metadata build (and on `workflow_dispatch`).
+- **Offline build from an existing board snapshot:** `node scripts/build_gazette.mjs --board <path/to/board.json>` (add `--check` to validate without writing).
+- **Editorial guards:** enforces the goalie rule (never projects a starter; shows official starters only when `next_game.official_starters` is present, otherwise `Starter TBA` plus plainly labelled historical stats), the notability gate (only impressive ranks), and no negative wording about individual Ramblers. Game TV rotation and a printable sheet remain deferred until the fan web page has been used.
+
 ## Live game observations (opt-in)
 
 The persistent Ramblers game panel consumes the read-only `canteen.live-game.v1`

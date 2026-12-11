@@ -11,6 +11,8 @@ on:
   push:
     paths:
       - 'scripts/**'
+      - 'bakeoff/build_board_data.mjs'
+      - 'bakeoff/build_insights.mjs'
       - 'tests/browser-stable-chrome.test.mjs'
       - 'tests/fixtures/browser/**'
       - 'teams.json'
@@ -60,12 +62,30 @@ jobs:
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
 
+      - name: Cache Gazette raw HockeyTech feeds
+        uses: actions/cache@v4
+        with:
+          path: bakeoff/data/raw
+          key: gazette-raw-${{ runner.os }}-${{ hashFiles('config/hockeytech.json') }}-${{ github.run_id }}
+          restore-keys: |
+            gazette-raw-${{ runner.os }}-${{ hashFiles('config/hockeytech.json') }}-
+            gazette-raw-${{ runner.os }}-
+
       - name: Build and validate metadata, plan and snapshot (tee logs)
         id: metadata
         shell: bash
         run: |
           set -euo pipefail
           node scripts/build_all.mjs 2>&1 | tee build.log
+
+      - name: Build Ramblers Gazette edition
+        id: gazette
+        if: success() && steps.metadata.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build_gazette.mjs 2>&1 | tee -a build.log
 
       - name: Upload build log
         if: always()
@@ -81,7 +101,7 @@ jobs:
           set -euo pipefail
           git config --global user.name "github-actions"
           git config --global user.email "actions@users.noreply.github.com"
-          git add ramblers.ics data/ramblers.ics games.json next_games.json monitor_plan.json metadata_build.json standings_mhl.json ccmha_games.json league_stats.json games/ rosters/ assets/headshots/ assets/standings/
+          git add ramblers.ics data/ramblers.ics games.json next_games.json monitor_plan.json metadata_build.json standings_mhl.json ccmha_games.json league_stats.json games/ rosters/ assets/headshots/ assets/standings/ gazette/data/edition.json
           if git diff --cached --quiet; then
             echo "No changes"
           else
