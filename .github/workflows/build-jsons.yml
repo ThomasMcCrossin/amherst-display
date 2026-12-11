@@ -95,7 +95,7 @@ jobs:
           path: build.log
 
       - name: Commit & push if changed
-        if: success() && steps.metadata.outcome == 'success'
+        if: success() && steps.metadata.outcome == 'success' && github.ref == 'refs/heads/main'
         shell: bash
         run: |
           set -euo pipefail

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-11T02:14:18.292Z",
-  "source_generated_at": "2026-12-11T02:13:49.100Z",
+  "built_at": "2026-12-11T02:22:12.727Z",
+  "source_generated_at": "2026-12-11T02:22:12.689Z",
   "edition": {
     "number": 25,
     "season": "2026-27",
@@ -47,7 +47,7 @@
     "deck": "Home final on Dec 5 at Amherst Stadium. Ramblers goals from Miller, Lyons.",
     "stats": [
       {
-        "value": "52⁠–⁠40",
+        "value": "46⁠–⁠36",
         "label": "Shots (AMH–VAL)"
       },
       {
@@ -55,7 +55,7 @@
         "label": "Ramblers Power Play"
       },
       {
-        "value": "36",
+        "value": "32",
         "label": "Saves (Bradley)"
       }
     ],
@@ -90,8 +90,8 @@
     "headline": "Ramblers fall 4⁠–⁠2 to Valley Wildcats",
     "deck": "Home final on Dec 5 at Amherst Stadium. Ramblers goals from Miller, Lyons.",
     "shots": {
-      "for": 52,
-      "against": 40
+      "for": 46,
+      "against": 36
     },
     "pp": {
       "for": "0/3",
@@ -254,17 +254,17 @@
       "for": {
         "id": 3187,
         "name": "Hudson Bradley",
-        "sa": 39,
+        "sa": 35,
         "ga": 3,
-        "sv": 36,
+        "sv": 32,
         "toi": "59:29"
       },
       "against": {
         "id": 3618,
         "name": "Sean Hogan",
-        "sa": 52,
+        "sa": 46,
         "ga": 2,
-        "sv": 50,
+        "sv": 44,
         "toi": "60:00"
       }
     }
@@ -1387,5 +1387,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "30b1d3ac2feae93f3e0be5c4f04e8e27bf657b260046e3fdb15fdd6a1b64f326"
+  "content_hash": "e55c3a8741cb44f5cb0e9cf3fe805f9e501cfee17c5b83c2f85aa4e6a54f7d97"
 }
