@@ -89,8 +89,7 @@ def extract_colours(path, clusters=10):
         # Second brand colour: the most prominent cluster of a clearly different hue, else none.
         secondary = next((h for h, _ in colourful if _hue_gap(primary, h) >= DISTINCT_HUE_DEGREES), None)
     else:
-        shades = [h for h, _ in ranked if _hsv(h)[2] < 0.92]
-        primary, secondary = (shades[0] if shades else ranked[0][0]), None
+        primary = secondary = None  # an all white/black/grey logo has no brand colour to pick
     return {"primary": primary, "secondary": secondary, "logo_clusters": ranked}
 
 
@@ -109,11 +108,13 @@ def get_brand(db, kind, subject):
     return dict(row) if row else None
 
 
-def upsert_brand(db, kind, subject, **fields):
+def upsert_brand(db, kind, subject, *, manual=False, **fields):
     """Insert or merge a brand; fields left out keep their stored value.
 
     A stored manual colour set (primary, secondary, accent, colours_from, logo_clusters)
-    is kept unless the caller itself passes colours_from='manual'.
+    is kept unless the caller itself passes colours_from='manual'. Hand-set text fields
+    (provenance.manual_fields) are kept too, and a seed's provenance is then stored under
+    provenance.seed so the manual note and date stay. manual=True is for `brand-set` only.
     """
     unknown = set(fields) - set(COLUMNS)
     if unknown:
@@ -128,13 +129,15 @@ def upsert_brand(db, kind, subject, **fields):
         if name in fields and not isinstance(fields[name], (str, type(None))):
             fields[name] = json.dumps(fields[name], sort_keys=True)
     row = get_brand(db, kind, subject) or dict.fromkeys(COLUMNS)
-    kept = json.loads(row["provenance"] or "{}").get("manual_fields", [])
+    stored = json.loads(row["provenance"] or "{}")
+    kept = [] if manual else stored.get("manual_fields", [])
     for name in kept:  # hand-set text survives every seed and extraction
         fields.pop(name, None)
     if kept and fields.get("provenance"):
-        merged = json.loads(fields["provenance"])
-        merged["manual_fields"] = kept
-        fields["provenance"] = json.dumps(merged, sort_keys=True)
+        incoming = json.loads(fields["provenance"])
+        incoming.pop("manual_fields", None)
+        incoming.pop("seed", None)
+        fields["provenance"] = json.dumps({**stored, "seed": incoming}, sort_keys=True)
     if row["colours_from"] == "manual" and fields.get("colours_from") != "manual":
         for name in COLOUR_GROUP:
             fields.pop(name, None)
@@ -165,16 +168,13 @@ def set_manual(db, kind, subject, *, primary=None, secondary=None, accent=None,
     if note is not None:
         provenance["note"] = note
     extra = {"colours_from": "manual", **colours} if colours else {}
-    # Clear the guard first so the new manual text is written, then it protects them.
-    provenance_in = json.dumps({**provenance, "manual_fields": [
-        f for f in provenance["manual_fields"] if f not in text]}, sort_keys=True)
-    upsert_brand(db, kind, subject, provenance=provenance_in, **text, **extra)
-    upsert_brand(db, kind, subject, provenance=json.dumps(provenance, sort_keys=True))
+    upsert_brand(db, kind, subject, manual=True, provenance=json.dumps(provenance, sort_keys=True),
+                 **text, **extra)
 
 
 def extract_brands(db, asset_root, *, redo=False):
     """Fill colours from logo files for brands whose colours come from the logo (or are unset)."""
-    report = {"extracted": [], "no_logo_file": [], "kept_manual": 0}
+    report = {"extracted": [], "no_brand_colour": [], "no_logo_file": [], "kept_manual": 0}
     for row in db.execute("SELECT * FROM brands ORDER BY subject_kind, subject").fetchall():
         key = (row["subject_kind"], row["subject"])
         if row["colours_from"] == "manual":
@@ -194,9 +194,12 @@ def extract_brands(db, asset_root, *, redo=False):
             report["no_logo_file"].append("/".join(key))
             continue
         provenance = json.loads(row["provenance"] or "{}")
-        provenance["extracted_at"] = _now()
-        upsert_brand(db, *key, colours_from="logo", provenance=provenance, **found)
-        report["extracted"].append("/".join(key))
+        extra = {}
+        if not provenance.get("manual_fields"):
+            provenance["extracted_at"] = _now()
+            extra["provenance"] = provenance
+        upsert_brand(db, *key, colours_from="logo", **extra, **found)
+        report["extracted" if found["primary"] else "no_brand_colour"].append("/".join(key))
     return report
 
 
@@ -247,11 +250,16 @@ def place_team(db, *, source, season, ext_id, name, division, association, tag):
     return team, "created"
 
 
+def _present(fields):
+    """A seed never clears a stored value: drop fields the source left empty."""
+    return {k: v for k, v in fields.items() if v is not None}
+
+
 def _copy_logo(src, asset_root, relative):
     src = Path(src)
-    if not src.is_file():
-        return None
     dest = Path(asset_root) / relative
+    if not src.is_file():
+        return relative if dest.is_file() else None  # keep an asset copied by an earlier seed
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not dest.is_file() or dest.read_bytes() != src.read_bytes():
         shutil.copyfile(src, dest)
@@ -278,12 +286,12 @@ def seed_bluenose(db, teams_json, asset_root, *, source="ccmhatournaments.grayja
         report["teams"] += 1
         report[how] += 1
         logo = row.get("logo") or {}
-        relative = _copy_logo(teams_json.parent / logo["file"], asset_root, f"logos/{source}/{ext_id}.png") \
-            if logo.get("file") else None
+        relative = _copy_logo(teams_json.parent / (logo.get("file") or ""), asset_root,
+                              f"logos/{source}/{ext_id}.png")
         report["logos"] += relative is not None
-        fields = dict(logo_path=relative, logo_source_url=logo.get("source_url"),
-                      short_name=row.get("ticker_short_name") or row.get("grayjay_short_name"),
-                      wordmark=row.get("ticker_short_name") or row.get("grayjay_short_name"))
+        fields = _present(dict(logo_path=relative, logo_source_url=logo.get("source_url"),
+                               short_name=row.get("ticker_short_name") or row.get("grayjay_short_name"),
+                               wordmark=row.get("ticker_short_name") or row.get("grayjay_short_name")))
         colours = row.get("colours") or {}
         if colours.get("primary"):
             fields.update(primary=colours["primary"], secondary=colours.get("secondary"),
@@ -299,20 +307,32 @@ def seed_ccmha(db, cache_json, logos_dir, asset_root, *, source="ccmha.grayjayle
     cache = json.loads(Path(cache_json).read_text())
     captured = datetime.fromtimestamp(cache["fetched_at"], timezone.utc).isoformat(timespec="seconds")
     seen = {}
+    report = {"source": source, "teams": 0, "linked": 0, "catalog": 0, "created": 0, "logos": 0, "skipped": []}
     for game in cache["raw"]:
+        if not isinstance(game, dict):  # the cache can hold odd rows; one bad row never aborts the seed
+            continue
+        league = game.get("league_short_name") or game.get("league_name")
+        try:
+            division = division_key(league)
+        except InputError:
+            division = None
         for side in "ab":
             ext_id = game.get(f"team_{side}_id")
-            if ext_id is None:
+            name = game.get(f"team_{side}_name")
+            if ext_id is None or not isinstance(name, str) or not name.strip():
                 continue
-            seen.setdefault(str(ext_id), dict(
-                name=(game[f"team_{side}_name"] or "").strip(),
-                short=(game.get(f"team_{side}_short_name") or "").strip() or None,
-                image=game.get(f"team_{side}_logo_image_id"), division=game["league_short_name"]))
-    report = {"source": source, "teams": 0, "linked": 0, "catalog": 0, "created": 0, "logos": 0, "skipped": []}
+            row = dict(name=name.strip(), short=(game.get(f"team_{side}_short_name") or "").strip() or None,
+                       image=game.get(f"team_{side}_logo_image_id"), division=division, league=league)
+            kept = seen.get(str(ext_id))
+            if kept is None or (kept["division"] is None and division is not None):
+                seen[str(ext_id)] = row  # first valid division wins over an earlier invalid one
     for ext_id, row in sorted(seen.items(), key=lambda kv: len(kv[1]["name"])):
+        if row["division"] is None:
+            report["skipped"].append({"id": ext_id, "error": f"no usable division in {row['league']!r}"})
+            continue
         try:
             team, how = place_team(db, source=source, season=season, ext_id=ext_id, name=row["name"],
-                                   division=division_key(row["division"]), association=None, tag="gj")
+                                   division=row["division"], association=None, tag="gj")
         except InputError as err:
             report["skipped"].append({"id": ext_id, "error": str(err)})
             continue
@@ -324,8 +344,9 @@ def seed_ccmha(db, cache_json, logos_dir, asset_root, *, source="ccmha.grayjayle
             relative = _copy_logo(Path(logos_dir) / f"{row['image']}.png", asset_root,
                                   f"logos/{source}/{row['image']}.png")
             report["logos"] += relative is not None
-        fields = dict(logo_path=relative, logo_source_url=url, short_name=row["short"],
-                      wordmark=row["short"] or row["name"], colours_from="logo")
+        fields = _present(dict(logo_path=relative, logo_source_url=url, short_name=row["short"],
+                               wordmark=row["short"] or row["name"]))
+        fields["colours_from"] = "logo"
         existing = get_brand(db, "team", team)
         if existing is None or existing["primary"] is None:  # else keep the provenance of the colours
             fields["provenance"] = {"source": "schedule-cache.json", "captured_at": captured,
@@ -338,7 +359,7 @@ def seed_ccmha(db, cache_json, logos_dir, asset_root, *, source="ccmha.grayjayle
 
 def resolve_brand(db, team):
     """Team brand over organization brand, field by field; org logo_path is the last logo fallback."""
-    row = db.execute("SELECT t.name, t.organization, o.logo_path AS org_logo FROM teams t "
+    row = db.execute("SELECT t.name, t.organization, o.logo_path AS org_logo, o.logo_url AS org_logo_url FROM teams t "
                      "JOIN organizations o ON o.slug = t.organization WHERE t.id = ?", (team,)).fetchone()
     layers = [get_brand(db, "team", team), get_brand(db, "organization", row["organization"])]
     layers = [layer for layer in layers if layer]
@@ -346,23 +367,36 @@ def resolve_brand(db, team):
     def pick(field):
         return next((layer[field] for layer in layers if layer[field] is not None), None)
 
+    # A logo file and its source URL always come from the same layer (team first, then organization);
+    # the organization's catalog logo is the fallback only when no brand layer has logo data.
+    logo_layer = next((l for l in layers if l["logo_path"] is not None or l["logo_source_url"] is not None), None)
+    if logo_layer is not None:
+        logo, logo_url = logo_layer["logo_path"], logo_layer["logo_source_url"]
+    else:
+        logo, logo_url = row["org_logo"], row["org_logo_url"]
     own = layers[0] if layers else {}
     colour_layer = next((layer for layer in layers if layer["primary"] is not None), {})
     return {
         "name": row["name"], "short_name": pick("short_name"), "wordmark": pick("wordmark"),
         "primary": pick("primary"), "secondary": pick("secondary"), "accent": pick("accent"),
-        "logo": pick("logo_path") or row["org_logo"], "logo_source_url": pick("logo_source_url"),
+        "logo": logo, "logo_source_url": logo_url,
         "home_rink": pick("home_rink"), "colours_from": colour_layer.get("colours_from"),
         "provenance": json.loads(own["provenance"]) if own and own.get("provenance") else None,
     }
 
 
-def export_brands(db, source):
-    """The Game TV contract: every team the GrayJay source knows, keyed by its GrayJay team id."""
+def export_brands(db, source, season=None):
+    """The Game TV contract: every team the GrayJay source knows, keyed by its GrayJay team id.
+
+    GrayJay ids repeat across seasons, so one season is exported: the newest the source has
+    unless a season is named.
+    """
     source = required_text(source, "source")
+    if season is None:
+        season = db.execute("SELECT max(season) FROM external_teams WHERE source = ?", (source,)).fetchone()[0]
     rows = db.execute("""
         SELECT e.external_id, e.team FROM external_teams e JOIN teams t ON t.id = e.team
-        WHERE e.source = ? ORDER BY e.season, e.external_id
-    """, (source,)).fetchall()
-    return {"generated_at": _now(), "source": source,
+        WHERE e.source = ? AND e.season = ? ORDER BY e.external_id
+    """, (source, season)).fetchall()
+    return {"generated_at": _now(), "source": source, "season": season,
             "teams": {row["external_id"]: resolve_brand(db, row["team"]) for row in rows}}

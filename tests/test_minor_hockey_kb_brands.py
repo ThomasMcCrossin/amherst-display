@@ -150,7 +150,7 @@ def test_seed_and_export_shape(kb, tmp_path):
     assert extracted["extracted"] == ["team/cumberland-u13-aa-2026"]
 
     out = brands.export_brands(kb.db, CCMHA)
-    assert set(out) == {"generated_at", "source", "teams"} and out["source"] == CCMHA
+    assert set(out) == {"generated_at", "source", "season", "teams"} and out["source"] == CCMHA
     assert set(out["teams"]) == {"7001", "7002", "7003"}
     ramblers = out["teams"]["7001"]
     assert set(ramblers) == {"name", "short_name", "wordmark", "primary", "secondary", "accent", "logo",
@@ -211,3 +211,98 @@ def test_manual_short_name_and_wordmark_survive_seed_and_extraction(tmp_path):
         assert (brand["short_name"], brand["wordmark"]) == ("Ramblers", "RAMBLERS")
         # Other fields still follow the seed.
         assert brand["logo"] == f"logos/{CCMHA}/501.png"
+
+
+def cache(tmp_path, rows):
+    path = tmp_path / "cache.json"
+    path.write_text(json.dumps({"fetched_at": 1797000000, "raw": rows}))
+    return path
+
+
+def game(a, name, league="U13-AA", image=None, short=None, **extra):
+    return {"team_a_id": a, "team_a_name": name, "team_a_short_name": short,
+            "team_a_logo_image_id": image, "league_short_name": league, **extra}
+
+
+def test_seed_skips_odd_cache_rows_instead_of_aborting(kb, tmp_path):
+    rows = [{"game_id": 1, "detail": "per-game detail row"}, "junk", {"team_a_id": 5, "team_a_name": None},
+            game(7001, "Cumberland Ramblers", league=None, league_name="U13-AA")]
+    del rows[-1]["league_short_name"]
+    report = write(kb, lambda db: brands.seed_ccmha(db, cache(tmp_path, rows), tmp_path, tmp_path / "a"))
+    assert report["teams"] == 1 and report["skipped"] == []  # league_name stood in for league_short_name
+
+
+def test_a_valid_division_beats_an_earlier_invalid_one(kb, tmp_path):
+    rows = [game(7001, "Cumberland Ramblers", league="Exhibition"), game(7001, "Cumberland Ramblers"),
+            game(7009, "Nowhere Nobodies", league="Exhibition")]
+    report = write(kb, lambda db: brands.seed_ccmha(db, cache(tmp_path, rows), tmp_path, tmp_path / "a"))
+    assert report["teams"] == 1 and report["catalog"] == 1
+    assert [row["id"] for row in report["skipped"]] == ["7009"]
+    assert set(brands.export_brands(kb.db, CCMHA)["teams"]) == {"7001"}
+
+
+def test_export_never_pairs_an_org_logo_file_with_a_team_logo_url(kb):
+    write(kb, lambda db: brands.upsert_brand(db, "organization", "cumberland", logo_path="org.png",
+                                             logo_source_url="https://example.test/org"))
+    write(kb, lambda db: brands.upsert_brand(db, "team", RAMBLERS, logo_source_url="https://example.test/team"))
+    brand = brands.resolve_brand(kb.db, RAMBLERS)
+    assert (brand["logo"], brand["logo_source_url"]) == (None, "https://example.test/team")
+    write(kb, lambda db: brands.upsert_brand(db, "team", RAMBLERS, logo_path="team.png"))
+    brand = brands.resolve_brand(kb.db, RAMBLERS)
+    assert (brand["logo"], brand["logo_source_url"]) == ("team.png", "https://example.test/team")
+    other = brands.resolve_brand(kb.db, "cumberland-u18-a-2026")
+    assert (other["logo"], other["logo_source_url"]) == ("org.png", "https://example.test/org")
+
+
+def test_reseed_never_clears_a_stored_logo_or_name(kb, tmp_path):
+    logos, root = tmp_path / "logos", tmp_path / "assets"
+    logo(logos / "501.png", (200, 30, 40, 255))
+    first = cache(tmp_path, [game(7001, "Cumberland Ramblers", image=501, short="Cumberland")])
+    write(kb, lambda db: brands.seed_ccmha(db, first, logos, root))
+    (logos / "501.png").unlink()  # source file gone, copy under the asset root remains
+    second = cache(tmp_path, [game(7001, "Cumberland Ramblers", image=None, short="")])
+    write(kb, lambda db: brands.seed_ccmha(db, second, logos, root))
+    third = cache(tmp_path, [game(7001, "Cumberland Ramblers", image=501, short=None)])
+    write(kb, lambda db: brands.seed_ccmha(db, third, logos, root))
+    row = brands.get_brand(kb.db, "team", RAMBLERS)
+    assert row["logo_path"] == f"logos/{CCMHA}/501.png" and (root / row["logo_path"]).is_file()
+    assert row["short_name"] == "Cumberland" and row["logo_source_url"] == f"https://{CCMHA}/img/501"
+
+
+def test_export_is_one_season_newest_by_default(kb):
+    def add(db):
+        db.execute("INSERT INTO teams VALUES ('old-team', '2025-26', 'U13-AA', 'cumberland', 'Old Ramblers', NULL, NULL)")
+        db.execute("INSERT INTO external_teams VALUES (?, '2025-26', '7001', 'old-team')", (CCMHA,))
+        db.execute("INSERT INTO external_teams VALUES (?, '2026-27', '7001', ?)", (CCMHA, RAMBLERS))
+    write(kb, add)
+    newest = brands.export_brands(kb.db, CCMHA)
+    assert newest["season"] == "2026-27" and newest["teams"]["7001"]["name"] == "Cumberland Ramblers"
+    assert brands.export_brands(kb.db, CCMHA, "2025-26")["teams"]["7001"]["name"] == "Old Ramblers"
+
+
+def test_export_file_is_replaced_whole_and_leaves_no_temporary(tmp_path):
+    db, out = tmp_path / "kb.sqlite", tmp_path / "brands.json"
+    assert main(["--db", str(db), "catalog", str(FIXTURES / "catalog.json")]) == 0
+    out.write_text("previous good file")
+    assert main(["--db", str(db), "brand-export", "--source", CCMHA, "--out", str(out)]) == 0
+    assert json.loads(out.read_text())["source"] == CCMHA
+    assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_seed_keeps_manual_provenance_and_records_its_own_beside_it(kb, tmp_path):
+    write(kb, lambda db: brands.set_manual(db, "team", RAMBLERS, short_name="Ramblers", note="captain call"))
+    manual = json.loads(brands.get_brand(kb.db, "team", RAMBLERS)["provenance"])
+    seeded = cache(tmp_path, [game(7001, "Cumberland Ramblers", short="Cumberland")])
+    write(kb, lambda db: brands.seed_ccmha(db, seeded, tmp_path, tmp_path / "a"))
+    after = json.loads(brands.get_brand(kb.db, "team", RAMBLERS)["provenance"])
+    assert {k: after[k] for k in manual} == manual
+    assert after["note"] == "captain call" and after["manual_fields"] == ["short_name"]
+    assert after["seed"]["source"] == "schedule-cache.json"
+    assert brands.resolve_brand(kb.db, RAMBLERS)["short_name"] == "Ramblers"
+
+
+def test_an_all_neutral_logo_has_no_brand_colour(tmp_path):
+    path = tmp_path / "grey.png"
+    logo(path, (30, 30, 30, 255), background=(255, 255, 255, 255))
+    found = brands.extract_colours(path)
+    assert found["primary"] is None and found["secondary"] is None and found["logo_clusters"]

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sqlite3
 from pathlib import Path
 
@@ -101,6 +102,7 @@ def main(argv=None):
     manual.add_argument("--note")
     brand_export = commands.add_parser("brand-export", help="write the Game TV brands file")
     brand_export.add_argument("--source", required=True, help="GrayJay host, e.g. ccmha.grayjayleagues.com")
+    brand_export.add_argument("--season", help="season to export (default: the newest for the source)")
     brand_export.add_argument("--out", required=True, type=Path)
     args = parser.parse_args(argv)
 
@@ -173,9 +175,11 @@ def _brands(args, parser):
     try:
         if args.command == "brand-export":
             with KnowledgeBase(args.db, read_only=True) as kb:
-                result = brands.export_brands(kb.db, args.source)
+                result = brands.export_brands(kb.db, args.source, args.season)
             args.out.parent.mkdir(parents=True, exist_ok=True)
-            args.out.write_text(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+            temporary = args.out.with_name(args.out.name + ".tmp")
+            temporary.write_text(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False) + "\n")
+            os.replace(temporary, args.out)
             print(json.dumps({"out": str(args.out), "teams": len(result["teams"])}))
             return 0
         with KnowledgeBase(args.db) as kb, kb._write():

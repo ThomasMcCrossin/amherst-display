@@ -388,7 +388,7 @@ Colours extracted from a logo (`brand-extract`) ignore transparent pixels,
 cluster the rest (10 median-cut clusters), skip near-white, near-black and grey
 clusters, and take the most prominent hue as `primary` and the most prominent
 cluster at least 30 degrees away as `secondary` (null for one-colour logos).
-White and grey stay in `logo_clusters`. `brand-extract` fills only brands whose
+White and grey stay in `logo_clusters`; an all-neutral logo gets a null `primary`. `brand-extract` fills only brands whose
 `colours_from` is `logo` or unset and that have no `primary` yet; `--redo`
 recomputes those too. `brand-set` writes colours by hand and marks
 `colours_from = manual` for colours; extraction and re-seeding never overwrite a manual
@@ -431,8 +431,13 @@ watch-rams Game TV:
    "provenance": {"source": "...", "captured_at": "...", "note": "..."}}}}
 ```
 
-Keys are GrayJay team ids; every team bound to that source appears, with null
-fields where nothing is known. `logo` is relative to the asset root.
+Keys are GrayJay team ids; every team bound to that source for one season appears
+(`--season`, default the newest; the file also records `season`), written via a
+temporary file and `os.replace`, with null
+fields where nothing is known. `logo` is relative to the asset root, and `logo` and
+`logo_source_url` always come from the same brand layer. Seeds never clear a stored
+value with an empty one, and when a row has manual fields the seed's provenance is
+stored under `provenance.seed` beside the manual note.
 
 ## Verification
 
