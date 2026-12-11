@@ -7,7 +7,7 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-10T23:18:45.756Z",
+  "updated_at": "2026-12-11T02:29:45.301Z",
   "summary": {
     "games_played": 25,
     "wins": 9,
@@ -741,15 +741,15 @@
         "shots_by_period": {
           "ramblers": {
             "period1": 16,
-            "period2": 17,
-            "period3": 19,
-            "total": 52
+            "period2": 14,
+            "period3": 16,
+            "total": 46
           },
           "opponent": {
-            "period1": 13,
-            "period2": 16,
-            "period3": 11,
-            "total": 40
+            "period1": 11,
+            "period2": 13,
+            "period3": 12,
+            "total": 36
           }
         },
         "scoring_by_period": {
@@ -785,8 +785,8 @@
             {
               "name": "Hudson Bradley",
               "time_on_ice": "58:49",
-              "saves": 36,
-              "shots_against": 39,
+              "saves": 32,
+              "shots_against": 35,
               "on_ice": "1st/0:00",
               "off_ice": "3rd/18:49",
               "decision": "L"
@@ -805,8 +805,8 @@
             {
               "name": "Sean Hogan",
               "time_on_ice": "60:00",
-              "saves": 50,
-              "shots_against": 52,
+              "saves": 44,
+              "shots_against": 46,
               "on_ice": "1st/0:00",
               "off_ice": "3rd/20:00",
               "decision": "W"
@@ -1493,16 +1493,16 @@
       "box_score": {
         "shots_by_period": {
           "ramblers": {
-            "period1": 13,
-            "period2": 11,
-            "period3": 15,
-            "total": 39
+            "period1": 16,
+            "period2": 15,
+            "period3": 13,
+            "total": 44
           },
           "opponent": {
-            "period1": 10,
-            "period2": 10,
-            "period3": 9,
-            "total": 29
+            "period1": 8,
+            "period2": 7,
+            "period3": 11,
+            "total": 26
           }
         },
         "scoring_by_period": {
@@ -1538,8 +1538,8 @@
             {
               "name": "Brandon Lavoie",
               "time_on_ice": "58:17",
-              "saves": 26,
-              "shots_against": 29,
+              "saves": 23,
+              "shots_against": 26,
               "on_ice": "1st/0:00",
               "off_ice": "3rd/18:17",
               "decision": "L"
@@ -1549,8 +1549,8 @@
             {
               "name": "Brett Ruddy",
               "time_on_ice": "60:00",
-              "saves": 38,
-              "shots_against": 39,
+              "saves": 43,
+              "shots_against": 44,
               "on_ice": "1st/0:00",
               "off_ice": "3rd/20:00",
               "decision": "W"

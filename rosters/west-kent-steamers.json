@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 6,
-  "updated_at": "2026-12-10T23:18:24.893Z",
+  "updated_at": "2026-12-11T02:28:12.651Z",
   "player_count": 26,
   "players": [
     {
@@ -135,12 +135,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/8-tyler-wood.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3923.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 8,
         "assists": 14,
         "points": 22,
         "plus_minus": 0,
-        "penalty_minutes": 41,
+        "penalty_minutes": 43,
         "power_play_goals": 2,
         "power_play_assists": 6,
         "power_play_points": 8,
@@ -149,7 +149,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 1
+        "points_per_game": 0.96
       },
       "hockeytech_id": "3923",
       "person_id": "4586",
@@ -478,12 +478,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/19-zachary-paulhus.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3602.jpg",
       "stats": {
-        "games_played": 26,
-        "goals": 11,
-        "assists": 9,
-        "points": 20,
+        "games_played": 27,
+        "goals": 12,
+        "assists": 10,
+        "points": 22,
         "plus_minus": 0,
-        "penalty_minutes": 42,
+        "penalty_minutes": 54,
         "power_play_goals": 2,
         "power_play_assists": 1,
         "power_play_points": 3,
@@ -492,7 +492,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.77
+        "points_per_game": 0.81
       },
       "hockeytech_id": "3602",
       "person_id": "4217",
@@ -587,12 +587,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/27-olivier-leblanc.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3049.jpg",
       "stats": {
-        "games_played": 26,
-        "goals": 9,
+        "games_played": 27,
+        "goals": 10,
         "assists": 15,
-        "points": 24,
+        "points": 25,
         "plus_minus": 0,
-        "penalty_minutes": 2,
+        "penalty_minutes": 4,
         "power_play_goals": 4,
         "power_play_assists": 5,
         "power_play_points": 9,
@@ -601,7 +601,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 0.92
+        "points_per_game": 0.93
       },
       "hockeytech_id": "3049",
       "person_id": "3567",
@@ -669,13 +669,13 @@
         "wins": 13,
         "losses": 5,
         "ot_losses": 1,
-        "minutes_played": 1278,
-        "saves": 718,
-        "shots": 780,
-        "goals_against": 62,
+        "minutes_played": 1331,
+        "saves": 746,
+        "shots": 814,
+        "goals_against": 68,
         "shutouts": 0,
-        "save_percentage": 0.921,
-        "goals_against_average": 2.91
+        "save_percentage": 0.916,
+        "goals_against_average": 3.07
       },
       "hockeytech_id": "3231",
       "person_id": "3764",
@@ -786,12 +786,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/61-zachary-boudreau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3042.jpg",
       "stats": {
-        "games_played": 21,
+        "games_played": 22,
         "goals": 8,
         "assists": 8,
         "points": 16,
         "plus_minus": 0,
-        "penalty_minutes": 78,
+        "penalty_minutes": 92,
         "power_play_goals": 3,
         "power_play_assists": 1,
         "power_play_points": 4,
@@ -800,7 +800,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 3,
         "overtime_goals": 1,
-        "points_per_game": 0.76
+        "points_per_game": 0.73
       },
       "hockeytech_id": "3042",
       "person_id": "3560",
@@ -909,12 +909,12 @@
       "headshot": "assets/headshots/West-Kent-Steamers/88-noah-breau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2818.jpg",
       "stats": {
-        "games_played": 26,
-        "goals": 11,
-        "assists": 12,
-        "points": 23,
+        "games_played": 27,
+        "goals": 12,
+        "assists": 13,
+        "points": 25,
         "plus_minus": 0,
-        "penalty_minutes": 20,
+        "penalty_minutes": 22,
         "power_play_goals": 2,
         "power_play_assists": 5,
         "power_play_points": 7,
@@ -923,7 +923,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.88
+        "points_per_game": 0.93
       },
       "hockeytech_id": "2818",
       "person_id": "3245",
