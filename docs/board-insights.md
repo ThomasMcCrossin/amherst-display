@@ -181,7 +181,11 @@ acceptance, and that refusal is terminal. A transient agent, render, kiosk, publ
 archive failure is recorded as a retryable failed attempt (never a publication) and the
 next tick retries the same final, reusing any completed inference receipt. A spent
 snapshot or a card that expired while the agents ran is retryable too, with no terminal
-refusal: only the factual gate refusing the reviewed content settles a game's archive.
+refusal: only the factual gate refusing the reviewed content settles a game's archive. Before any
+inference the run checks that the Pi is on Game TV rotation; when someone has tuned it to
+another channel (a live stream, for example) the tick records a retryable `kiosk` failure,
+buys no generation or review, and exits 75 (the unit's `SuccessExitStatus`) so the next
+tick retries without the unit entering failed.
 
 A new run refetches HockeyTech schedules, standings, skater and goalie stats and every
 completed Ramblers game sheet in an isolated directory. The generation agent
