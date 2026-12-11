@@ -233,7 +233,7 @@ def test_penalty_adversary_gets_the_live_claim_frame_inside_the_kept_window(inci
         assert image.size == (960, 540)
     assert game_tv_proof(result, {"id": incident_id, "kind": "penalty", "class": "fight"}) == {
         "id": "fight_p1_8-06", "kind": "other", "status": "proven", "confidence": 0.90,
-        "escalated": False, "evidence": "visible_incident",
+        "escalated": False, "evidence": "visible_incident", "basis": "visual",
     }
 
 
