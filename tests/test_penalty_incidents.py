@@ -263,7 +263,7 @@ def test_game_tv_reel_uses_official_elapsed_clock_and_hashes_the_proven_cut(tmp_
     assert (proven_entry["period"], proven_entry["time"], proven_entry["infraction"]) == (1, "3:00", "Fighting")
     assert proven_entry["tv_proof"] == {
         "id": "fight_p1_3-00", "kind": "other", "evidence": "visible_incident",
-        "status": "proven", "confidence": 0.90, "escalated": False,
+        "status": "proven", "confidence": 0.90, "escalated": False, "basis": "visual",
     }
     tv_clip = tmp_path / proven_entry["tv_clip_path"]
     assert tv_clip.read_bytes() == b"video.mp4 270 345"

@@ -75,11 +75,73 @@ def _primary_event(inc: Dict[str, Any]) -> Dict[str, Any]:
     )))
 
 
+# official_goal basis (watch-rams#170): a goal HockeyTech placed on the scorebug clock does not
+# need the reviewer to keep the engine window unchanged. It needs a reviewer that saw the goal,
+# an adversary that checked the same final window, and an event time near the clock-stop anchor.
+OFFICIAL_GOAL_MIN_MATCH = 0.9
+OFFICIAL_GOAL_MIN_CONFIDENCE = 0.7
+OFFICIAL_GOAL_MIN_LEAD_S = 3.0
+OFFICIAL_GOAL_MIN_TAIL_S = 1.5
+OFFICIAL_GOAL_MAX_ANCHOR_OFFSET_S = 15.0
+
+
+def _num(value: Any) -> Optional[float]:
+    return float(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def _official_goal_proof(result: dict, incident: dict, target: Dict[str, str]) -> dict | None:
+    match = incident.get("match") or {}
+    match_confidence = _num(match.get("confidence"))
+    if (target["kind"] != "goal" or match_confidence is None or match_confidence < OFFICIAL_GOAL_MIN_MATCH
+            or match.get("unreliable") or incident.get("video_time", True) is None
+            or not result.get("source_sha256")):
+        return None
+    final = result.get("final") or {}
+    verdict = result.get("verdict") or {}
+    escalated = result.get("dispute") == "resolved_by_escalation"
+    if (final.get("status") not in ("keep", "override") or verdict.get("decision") not in ("keep", "adjust")
+            or verdict.get("event_visible") is not True or bool(final.get("escalated")) != escalated
+            or bool(result.get("escalated_to")) != escalated):
+        return None
+    valid = {s["step"] for s in result.get("steps", []) if s.get("valid") and not s.get("cache_override")}
+    in_t, out_t, event_t = _num(final.get("in_t")), _num(final.get("out_t")), _num(verdict.get("event_t"))
+    confidence = _num(verdict.get("confidence"))
+    if None in (in_t, out_t, event_t, confidence) or confidence < OFFICIAL_GOAL_MIN_CONFIDENCE or confidence > 1:
+        return None
+    if (event_t - in_t < OFFICIAL_GOAL_MIN_LEAD_S or out_t - event_t < OFFICIAL_GOAL_MIN_TAIL_S
+            or abs(event_t) > OFFICIAL_GOAL_MAX_ANCHOR_OFFSET_S):
+        return None
+    if escalated:
+        if "r3" not in valid:
+            return None
+    else:
+        round_ = "2" if result.get("dispute") == "resolved_by_second_review" else "1" if result.get("dispute") == "none" else None
+        if round_ is None:
+            return None
+        adversary = "a" + round_
+        checked = result.get(adversary) or {}
+        reviewed = result.get("r" + round_ + "_final") or {}
+        adv_confidence = _num(checked.get("confidence"))
+        if (checked.get("agree") is not True or checked.get("objections") or not {"r" + round_, adversary} <= valid
+                or adv_confidence is None or adv_confidence < OFFICIAL_GOAL_MIN_CONFIDENCE
+                or any(reviewed.get(k) is None or reviewed[k] != final.get(k) for k in ("in_t", "out_t"))):
+            return None
+        confidence = min(confidence, adv_confidence)
+    return {"id": incident["id"].split("_", 1)[1], **target, "status": "proven", "confidence": confidence,
+            "escalated": escalated, "basis": "official_goal"}
+
+
 def game_tv_proof(result: dict, incident: dict) -> dict | None:
-    """Only a validated, corroborated visual verdict on the kept engine window qualifies."""
+    """A visual proof of the kept engine window, else (goals only) the official_goal basis."""
     target = tv_proof_target(incident)
     if target is None:
         return None
+    visual = _visual_proof(result, incident, target)
+    return visual or _official_goal_proof(result, incident, target)
+
+
+def _visual_proof(result: dict, incident: dict, target: Dict[str, str]) -> dict | None:
+    """Only a validated, corroborated visual verdict on the kept engine window qualifies."""
     final = result.get("final") or {}
     verdict = result.get("verdict") or {}
     evidence = verdict.get("visible_evidence") or {}
@@ -106,7 +168,7 @@ def game_tv_proof(result: dict, incident: dict) -> dict | None:
     if not any(e["t"] == t and e["what"].strip() for e in verdict.get("evidence", [])):
         return None
     return {"id": incident["id"].split("_", 1)[1], **target,
-            "status": "proven", "confidence": confidence, "escalated": False}
+            "status": "proven", "confidence": confidence, "escalated": False, "basis": "visual"}
 
 
 def write_overrides(game_dir: Path, out_dir: Path, video: Path, incidents: List[Dict[str, Any]],

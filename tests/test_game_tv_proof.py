@@ -44,7 +44,7 @@ def incident_review(review):
 def test_game_tv_proof_requires_a_cited_live_incident_and_valid_corroboration(review):
     assert game_tv_proof(review, INCIDENT) == {
         "id": "goal_p1_8-06", "kind": "goal", "status": "proven",
-        "confidence": 0.94, "escalated": False, "evidence": "visible_goal",
+        "confidence": 0.94, "escalated": False, "evidence": "visible_goal", "basis": "visual",
     }
 
 
@@ -84,7 +84,7 @@ def test_game_tv_emits_other_for_proven_notable_penalties(incident_review, incid
     incident = dict(FIGHT, id=f"08_{incident_class}_p2_3-00", **{"class": incident_class})
     assert game_tv_proof(incident_review, incident) == {
         "id": f"{incident_class}_p2_3-00", "kind": "other", "status": "proven",
-        "confidence": 0.90, "escalated": False, "evidence": "visible_incident",
+        "confidence": 0.90, "escalated": False, "evidence": "visible_incident", "basis": "visual",
     }
 
 
@@ -167,7 +167,7 @@ def test_reviewed_reel_manifest_only_exports_proven_engine_windows(
     if proven:
         assert clip["tv_proof"] == {
             "id": "goal_p1_8-06", "kind": "goal", "evidence": "visible_goal",
-            "status": "proven", "confidence": 0.90, "escalated": False,
+            "status": "proven", "confidence": 0.90, "escalated": False, "basis": "visual",
         }
         assert clip["tv_clip_path"] == "review/clips/04_goal_p1_8-06.tv.mp4"
         tv_clip = tmp_path / clip["tv_clip_path"]
