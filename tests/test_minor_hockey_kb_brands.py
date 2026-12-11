@@ -94,7 +94,7 @@ def test_manual_override_survives_extraction_and_reseed(kb, tmp_path):
     root = tmp_path / "assets"
     logo(root / "a.png", (10, 160, 60, 255))
     write(kb, lambda db: brands.upsert_brand(db, "team", RAMBLERS, logo_path="a.png", colours_from="logo"))
-    write(kb, lambda db: brands.set_manual_colours(db, "team", RAMBLERS, primary="#ff00aa", accent="#010203"))
+    write(kb, lambda db: brands.set_manual(db, "team", RAMBLERS, primary="#ff00aa", accent="#010203"))
     report = write(kb, lambda db: brands.extract_brands(db, root, redo=True))
     assert report["kept_manual"] == 1 and report["extracted"] == []
     write(kb, lambda db: brands.upsert_brand(db, "team", RAMBLERS, primary="#00FF00", colours_from="logo"))
@@ -188,3 +188,26 @@ def test_seed_is_repeatable_and_cli_round_trip(tmp_path, capsys):
     exported = json.loads(out.read_text())["teams"]
     assert len(exported) == 3 and exported["7001"]["primary"] == "#123456"
     assert exported["7001"]["colours_from"] == "manual"
+
+
+def test_manual_short_name_and_wordmark_survive_seed_and_extraction(tmp_path):
+    db, root, logos = tmp_path / "kb.sqlite", tmp_path / "assets", tmp_path / "logos"
+    logo(logos / "501.png", (200, 30, 40, 255))
+    seed = ["--db", str(db), "brand-seed", "--asset-root", str(root),
+            "--bluenose-teams", str(FIXTURES / "brand_bluenose_teams.json"),
+            "--ccmha-cache", str(FIXTURES / "brand_schedule_cache.json"), "--ccmha-logos", str(logos)]
+    assert main(["--db", str(db), "catalog", str(FIXTURES / "catalog.json")]) == 0
+    assert main(seed) == 0
+    assert main(["--db", str(db), "brand-set", "--kind", "team", "--subject", RAMBLERS,
+                 "--short-name", "Ramblers", "--wordmark", "RAMBLERS", "--note", "captain"]) == 0
+    assert main(seed) == 0
+    assert main(["--db", str(db), "brand-extract", "--asset-root", str(root), "--redo"]) == 0
+    with KnowledgeBase(db) as store:
+        row = brands.get_brand(store.db, "team", RAMBLERS)
+        assert (row["short_name"], row["wordmark"]) == ("Ramblers", "RAMBLERS")
+        assert row["colours_from"] == "logo"          # text-only override leaves colours to extraction
+        assert json.loads(row["provenance"])["note"] == "captain"
+        brand = brands.resolve_brand(store.db, RAMBLERS)
+        assert (brand["short_name"], brand["wordmark"]) == ("Ramblers", "RAMBLERS")
+        # Other fields still follow the seed.
+        assert brand["logo"] == f"logos/{CCMHA}/501.png"

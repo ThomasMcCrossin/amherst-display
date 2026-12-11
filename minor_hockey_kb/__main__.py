@@ -90,12 +90,14 @@ def main(argv=None):
     extract = commands.add_parser("brand-extract", help="extract colours from logos (logo or unset brands only)")
     extract.add_argument("--asset-root", required=True, type=Path)
     extract.add_argument("--redo", action="store_true", help="also recompute brands that already have colours")
-    manual = commands.add_parser("brand-set", help="set colours by hand; extraction never overwrites them")
+    manual = commands.add_parser("brand-set", help="set colours, short name or wordmark by hand; seeds and extraction never overwrite them")
     manual.add_argument("--kind", required=True, choices=brands.KINDS)
     manual.add_argument("--subject", required=True, help="organization slug or team id")
     manual.add_argument("--primary")
     manual.add_argument("--secondary")
     manual.add_argument("--accent")
+    manual.add_argument("--short-name")
+    manual.add_argument("--wordmark")
     manual.add_argument("--note")
     brand_export = commands.add_parser("brand-export", help="write the Game TV brands file")
     brand_export.add_argument("--source", required=True, help="GrayJay host, e.g. ccmha.grayjayleagues.com")
@@ -184,8 +186,9 @@ def _brands(args, parser):
             elif args.command == "brand-extract":
                 result = brands.extract_brands(kb.db, args.asset_root, redo=args.redo)
             else:
-                brands.set_manual_colours(kb.db, args.kind, args.subject, primary=args.primary,
-                                          secondary=args.secondary, accent=args.accent, note=args.note)
+                brands.set_manual(kb.db, args.kind, args.subject, primary=args.primary,
+                                  secondary=args.secondary, accent=args.accent, short_name=args.short_name,
+                                  wordmark=args.wordmark, note=args.note)
                 result = brands.get_brand(kb.db, args.kind, args.subject)
     except (OSError, ValueError, KeyError, sqlite3.Error, RuntimeError) as err:
         parser.exit(2, f"minor_hockey_kb: {err}\n")

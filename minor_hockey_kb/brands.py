@@ -128,6 +128,13 @@ def upsert_brand(db, kind, subject, **fields):
         if name in fields and not isinstance(fields[name], (str, type(None))):
             fields[name] = json.dumps(fields[name], sort_keys=True)
     row = get_brand(db, kind, subject) or dict.fromkeys(COLUMNS)
+    kept = json.loads(row["provenance"] or "{}").get("manual_fields", [])
+    for name in kept:  # hand-set text survives every seed and extraction
+        fields.pop(name, None)
+    if kept and fields.get("provenance"):
+        merged = json.loads(fields["provenance"])
+        merged["manual_fields"] = kept
+        fields["provenance"] = json.dumps(merged, sort_keys=True)
     if row["colours_from"] == "manual" and fields.get("colours_from") != "manual":
         for name in COLOUR_GROUP:
             fields.pop(name, None)
@@ -140,14 +147,29 @@ def upsert_brand(db, kind, subject, **fields):
     """, (kind, subject, *(row[c] for c in COLUMNS)))
 
 
-def set_manual_colours(db, kind, subject, *, primary=None, secondary=None, accent=None, note=None):
-    if not (primary or secondary or accent):
-        raise InputError("give at least one of primary, secondary or accent")
+def set_manual(db, kind, subject, *, primary=None, secondary=None, accent=None,
+               short_name=None, wordmark=None, note=None):
+    """Set colours and/or short_name and wordmark by hand; seeds and extraction never overwrite them."""
+    text = {"short_name": short_name, "wordmark": wordmark}
+    text = {k: required_text(v, k) for k, v in text.items() if v is not None}
+    colours = {k: v for k, v in (("primary", primary), ("secondary", secondary), ("accent", accent))
+               if v is not None}
+    if not (colours or text):
+        raise InputError("give at least one colour, --short-name or --wordmark")
+    _check_subject(db, kind, subject)
     existing = get_brand(db, kind, subject) or {}
-    values = {name: value if value is not None else existing.get(name)
-              for name, value in (("primary", primary), ("secondary", secondary), ("accent", accent))}
-    provenance = {"source": "manual", "captured_at": _now(), "note": note}
-    upsert_brand(db, kind, subject, colours_from="manual", provenance=provenance, **values)
+    provenance = json.loads(existing.get("provenance") or "{}")
+    if colours:
+        provenance.update(source="manual", captured_at=_now())
+    provenance["manual_fields"] = sorted(set(provenance.get("manual_fields", [])) | set(text))
+    if note is not None:
+        provenance["note"] = note
+    extra = {"colours_from": "manual", **colours} if colours else {}
+    # Clear the guard first so the new manual text is written, then it protects them.
+    provenance_in = json.dumps({**provenance, "manual_fields": [
+        f for f in provenance["manual_fields"] if f not in text]}, sort_keys=True)
+    upsert_brand(db, kind, subject, provenance=provenance_in, **text, **extra)
+    upsert_brand(db, kind, subject, provenance=json.dumps(provenance, sort_keys=True))
 
 
 def extract_brands(db, asset_root, *, redo=False):

@@ -391,8 +391,8 @@ cluster at least 30 degrees away as `secondary` (null for one-colour logos).
 White and grey stay in `logo_clusters`. `brand-extract` fills only brands whose
 `colours_from` is `logo` or unset and that have no `primary` yet; `--redo`
 recomputes those too. `brand-set` writes colours by hand and marks
-`colours_from = manual`; extraction and re-seeding never overwrite a manual
-colour set.
+`colours_from = manual` for colours; extraction and re-seeding never overwrite a manual
+colour set or manual short name or wordmark.
 
 ```sh
 DB=~/.local/share/amherst-display/minor-hockey-kb/kb.sqlite
