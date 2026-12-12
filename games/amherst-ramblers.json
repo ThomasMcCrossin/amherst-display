@@ -7,7 +7,7 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-11T23:51:17.873Z",
+  "updated_at": "2026-12-12T18:32:56.452Z",
   "summary": {
     "games_played": 26,
     "wins": 10,
@@ -1315,7 +1315,6 @@
           "time": "14:18",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -1421,19 +1420,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 2,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -2021,7 +2007,6 @@
           },
           "assists": [
             {
-              "player_id": "mhl-3545",
               "name": "Nathan Morgan",
               "number": 4
             },
@@ -2174,19 +2159,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3867": {
           "position": "LW",
           "goals": 0,
@@ -2796,7 +2768,6 @@
           },
           "assists": [
             {
-              "player_id": "mhl-3545",
               "name": "Christian White",
               "number": 4
             },
@@ -2896,7 +2867,6 @@
           "time": "04:08",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -3062,19 +3032,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 1,
-          "points": 1,
-          "penalty_minutes": 2,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -3982,19 +3939,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 1,
@@ -5024,19 +4968,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 1,
@@ -5927,19 +5858,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -6454,7 +6372,6 @@
           "time": "11:37",
           "team": "opponent",
           "scorer": {
-            "player_id": "mhl-3545",
             "name": "Nathan Morgan",
             "number": 4,
             "position": "D"
@@ -6896,19 +6813,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -7668,19 +7572,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -8472,7 +8363,6 @@
           "time": "09:08",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -8607,19 +8497,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 2,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -9603,19 +9480,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -10918,7 +10782,6 @@
           },
           "assists": [
             {
-              "player_id": "mhl-3545",
               "name": "Nathan Morgan",
               "number": 4
             },
@@ -11068,19 +10931,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -11851,19 +11701,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -12810,7 +12647,6 @@
           "time": "09:33",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -12822,19 +12658,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 2,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -13561,7 +13384,6 @@
           "time": "05:40",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -13577,7 +13399,6 @@
           "time": "05:40",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -13651,19 +13472,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 15,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -14471,19 +14279,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -15148,7 +14943,6 @@
           },
           "assists": [
             {
-              "player_id": "mhl-3545",
               "name": "Jameson George",
               "number": 4
             }
@@ -15516,19 +15310,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 2,
@@ -16218,19 +15999,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -17642,19 +17410,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -18343,7 +18098,6 @@
           "time": "19:41",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -18401,19 +18155,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 2,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3867": {
           "position": "C",
           "goals": 0,
@@ -18876,7 +18617,6 @@
           "time": "19:10",
           "team": "amherst-ramblers",
           "scorer": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -19115,7 +18855,6 @@
           "time": "19:49",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -19131,7 +18870,6 @@
           "time": "19:49",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -19251,19 +18989,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 1,
-          "assists": 0,
-          "points": 1,
-          "penalty_minutes": 4,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3867": {
           "position": "C",
           "goals": 0,
@@ -19750,7 +19475,6 @@
           },
           "assists": [
             {
-              "player_id": "mhl-3545",
               "name": "Jacob Seaman",
               "number": 4
             },
@@ -20043,7 +19767,6 @@
           "time": "14:44",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -20147,19 +19870,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 2,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -20761,7 +20471,6 @@
           "time": "8:14",
           "team": "opponent",
           "scorer": {
-            "player_id": "mhl-3545",
             "name": "Loic Gallant",
             "number": 4,
             "position": "D"
@@ -21006,7 +20715,6 @@
           "time": "16:30",
           "team": "ramblers",
           "player": {
-            "player_id": "mhl-3545",
             "name": "Christian White",
             "number": 4,
             "position": "D"
@@ -21264,19 +20972,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 2,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,
@@ -22098,19 +21793,6 @@
         }
       ],
       "player_stats": {
-        "mhl-3545": {
-          "position": "D",
-          "goals": 0,
-          "assists": 0,
-          "points": 0,
-          "penalty_minutes": 0,
-          "shots": 0,
-          "plus_minus": "0",
-          "hits": 0,
-          "blocked_shots": 0,
-          "faceoff_wins": 0,
-          "faceoff_losses": 0
-        },
         "mhl-3848": {
           "position": "C",
           "goals": 0,

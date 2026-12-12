@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-11T23:51:46.966Z",
-  "source_generated_at": "2026-12-11T23:51:46.912Z",
+  "built_at": "2026-12-12T18:33:23.517Z",
+  "source_generated_at": "2026-12-12T18:33:23.259Z",
   "edition": {
     "number": 26,
     "season": "2026-27",
@@ -466,6 +466,27 @@
       "category": "streaks"
     },
     {
+      "id": "milestone-3545",
+      "kind": "milestone",
+      "priority": 2,
+      "headline": "White: 3 goals shy of 10, 4 games shy of 100 (career)",
+      "detail": "Christian White (#4, Ottawa, ON) has 7 career MHL goals and 96 career MHL games.",
+      "stat": {
+        "value": "3",
+        "label": "to the next mark"
+      },
+      "player_id": 3545,
+      "team_id": 1,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3545.jpg",
+      "valid_until": null,
+      "confidence": "derived",
+      "sources": [
+        "board.json:milestones_near",
+        "board.json:skaters[id=3545].career"
+      ],
+      "category": "streaks"
+    },
+    {
       "id": "milestone-3562",
       "kind": "milestone",
       "priority": 2,
@@ -613,8 +634,8 @@
       "id": "division-race",
       "kind": "league",
       "priority": 3,
-      "headline": "South race: Valley 41, Truro 37, Summerside 36, Pictou Co...",
-      "detail": "Ramblers are 5th with 24 (26 GP). Yarmouth 19 follow. Top 4 qualify.",
+      "headline": "South race: Valley 43, Truro 37, Summerside 36, Pictou Co...",
+      "detail": "Ramblers are 5th with 24 (26 GP). Yarmouth 21 follow. Top 4 qualify.",
       "stat": {
         "value": "24",
         "label": "Ramblers points"
@@ -690,6 +711,27 @@
       "category": "streaks"
     },
     {
+      "id": "swc-pp",
+      "kind": "matchup",
+      "priority": 3,
+      "headline": "Summerside's PP is No. 2 in the MHL; we see them twice",
+      "detail": "31.3% (30 for 96) against a Ramblers kill at 73%. Tue away, Thu home.",
+      "stat": {
+        "value": "31.3%",
+        "label": "Summerside PP"
+      },
+      "player_id": null,
+      "team_id": 10,
+      "headshot_url": null,
+      "valid_until": "2026-12-31T23:59:59-03:00",
+      "confidence": "fact",
+      "sources": [
+        "board.json:standings",
+        "board.json:upcoming"
+      ],
+      "category": "matchup"
+    },
+    {
       "id": "swc-series-last-year",
       "kind": "history",
       "priority": 3,
@@ -756,9 +798,9 @@
       "kind": "milestone",
       "priority": 4,
       "headline": "More career milestones within reach",
-      "detail": "Brock Lyons: 1 goal from 10. Ben Manos: 2 points from 25. Christian White: 3 goals from 10. Louis-Thomas Bédard: 3 games from 25.",
+      "detail": "Brock Lyons: 1 goal from 10. Ben Manos: 2 points from 25. Louis-Thomas Bédard: 2 games from 25. Jonathan Lau: 3 games from 25.",
       "stat": {
-        "value": "5",
+        "value": "4",
         "label": "players near a milestone"
       },
       "player_id": null,
@@ -856,10 +898,10 @@
       "id": "league-scoring-race",
       "kind": "league",
       "priority": 5,
-      "headline": "MHL scoring race: Larochelle (Edmundston) leads with 45",
-      "detail": "Labranche 45, Ouellette 42, Dupere 40, Fontaine 40. Larochelle (Edmundston) is scoring 1.96 points a game.",
+      "headline": "MHL scoring race: Larochelle (Edmundston) leads with 49",
+      "detail": "Labranche 48, Ouellette 43, Dupere 43, Bent 42. Larochelle (Edmundston) is scoring 2.04 points a game.",
       "stat": {
-        "value": "45",
+        "value": "49",
         "label": "Larochelle points"
       },
       "player_id": null,
@@ -922,7 +964,7 @@
       "pts": 34,
       "ppg": 1.31,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
-      "notable_rank_line": "10th in MHL goals"
+      "notable_rank_line": null
     },
     "skaters": [
       {
@@ -1049,7 +1091,7 @@
         "pts": 9,
         "ppg": 0.53,
         "pp_goals": 1,
-        "last5_line": "1G, 2P in 5"
+        "last5_line": "1G, 3P in 5"
       },
       {
         "id": 3433,
@@ -1108,24 +1150,24 @@
         "summary": "2 points from 25 career MHL points"
       },
       {
-        "id": 3433,
-        "name": "Nathan Weber",
-        "number": 11,
-        "current": 7,
-        "milestone": 10,
-        "needs": 3,
-        "stat": "career MHL goals",
-        "summary": "3 goals from 10 career MHL goals"
+        "id": 4023,
+        "name": "Louis-Thomas Bédard",
+        "number": 21,
+        "current": 23,
+        "milestone": 25,
+        "needs": 2,
+        "stat": "career MHL games",
+        "summary": "2 games from 25 career MHL games"
       },
       {
-        "id": 3545,
-        "name": "Christian White",
-        "number": 4,
-        "current": 7,
-        "milestone": 10,
+        "id": 4025,
+        "name": "Jonathan Lau",
+        "number": 99,
+        "current": 22,
+        "milestone": 25,
         "needs": 3,
-        "stat": "career MHL goals",
-        "summary": "3 goals from 10 career MHL goals"
+        "stat": "career MHL games",
+        "summary": "3 games from 25 career MHL games"
       }
     ]
   },
@@ -1254,14 +1296,14 @@
         "abbr": "VAL",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/4.jpg",
         "is_ramblers": false,
-        "gp": 29,
-        "w": 20,
+        "gp": 30,
+        "w": 21,
         "l": 8,
         "ot": 1,
-        "pts": 41,
-        "diff": 31,
-        "streak": "0-1-0-0",
-        "last10": "4⁠–⁠6⁠–⁠0⁠–⁠0"
+        "pts": 43,
+        "diff": 32,
+        "streak": "1-0-0-0",
+        "last10": "5⁠–⁠5⁠–⁠0⁠–⁠0"
       },
       {
         "rank": 2,
@@ -1284,14 +1326,14 @@
         "abbr": "SWC",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/10.jpg",
         "is_ramblers": false,
-        "gp": 27,
+        "gp": 28,
         "w": 17,
-        "l": 8,
+        "l": 9,
         "ot": 2,
         "pts": 36,
         "diff": 14,
-        "streak": "5-0-0-0",
-        "last10": "8⁠–⁠1⁠–⁠1⁠–⁠0"
+        "streak": "0-1-0-0",
+        "last10": "8⁠–⁠2⁠–⁠0⁠–⁠0"
       },
       {
         "rank": 4,
@@ -1329,14 +1371,14 @@
         "abbr": "YAR",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/5.jpg",
         "is_ramblers": false,
-        "gp": 31,
-        "w": 9,
+        "gp": 32,
+        "w": 10,
         "l": 21,
         "ot": 1,
-        "pts": 19,
+        "pts": 21,
         "diff": -45,
-        "streak": "0-1-0-0",
-        "last10": "3⁠–⁠7⁠–⁠0⁠–⁠0"
+        "streak": "1-0-0-0",
+        "last10": "4⁠–⁠6⁠–⁠0⁠–⁠0"
       }
     ],
     "team_numbers": [
@@ -1605,5 +1647,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "6edff975677cdd2a1fe5eb1565d22016c602b4e3b50db773f58f89f44b12413f"
+  "content_hash": "e5b659189a946d77c492b53506dfa5519fae8aafe826f3e7aad1f9c2604906e9"
 }
