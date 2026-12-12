@@ -1150,6 +1150,190 @@ def _build_ffmpeg_filter(
     return ";".join(parts)
 
 
+MAX_XFADE_INPUTS = 4  # clips (plus their overlays) per ffmpeg graph; bounds memory
+
+
+def _build_join_filter(*, durations: List[float], transition_seconds: float) -> str:
+    """xfade/acrossfade chain over already-composited segments (no overlays)."""
+    parts: List[str] = []
+    v_prev, a_prev = "[0:v]", "[0:a]"
+    total = durations[0]
+    for i in range(1, len(durations)):
+        offset = max(0.0, total - transition_seconds)
+        parts.append(f"{v_prev}[{i}:v]xfade=transition=fade:duration={transition_seconds}:offset={offset}[vx{i}]")
+        parts.append(f"{a_prev}[{i}:a]acrossfade=d={transition_seconds}:c1=tri:c2=tri[ax{i}]")
+        v_prev, a_prev = f"[vx{i}]", f"[ax{i}]"
+        total = total + durations[i] - transition_seconds
+    parts.append(f"{v_prev}copy[vout]")
+    parts.append(f"{a_prev}acopy[aout]")
+    return ";".join(parts)
+
+
+def _run_ffmpeg(
+    cmd: List[str],
+    *,
+    timeout: float,
+    progress_total: int = 0,
+    progress: Any = None,
+    dry_run: bool = False,
+) -> None:
+    """Run ffmpeg; kill it and raise TimeoutError if it exceeds `timeout` seconds."""
+    if dry_run:
+        print(" ".join(cmd))
+        return
+    import threading
+
+    full = list(cmd)
+    if progress is not None and progress_total:
+        full[1:1] = ["-progress", "pipe:1", "-nostats"]
+    expired = threading.Event()
+    done = 0
+    with subprocess.Popen(full, stdout=subprocess.PIPE, text=True, env=os.environ.copy()) as proc:
+        def _kill() -> None:
+            expired.set()
+            proc.kill()
+
+        timer = threading.Timer(timeout, _kill)
+        timer.daemon = True
+        timer.start()
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                if progress is not None and progress_total and line.startswith("out_time_us="):
+                    try:
+                        current = min(progress_total, max(done, int(line.partition("=")[2]) // 1_000_000))
+                    except ValueError:
+                        continue
+                    if current > done:
+                        progress.tick(current - done, detail="encoding reel (video seconds)")
+                        done = current
+                    else:
+                        progress.note("encoding reel")
+            rc = proc.wait()
+        finally:
+            timer.cancel()
+    if expired.is_set():
+        raise TimeoutError(f"ffmpeg exceeded {timeout:.0f}s wall timeout and was killed: {' '.join(cmd[:6])} ...")
+    if rc:
+        raise subprocess.CalledProcessError(rc, cmd)
+
+
+def _build_reel(
+    *,
+    clip_paths: List[Path],
+    overlay_paths: List[Path],
+    durations: List[float],
+    output_path: Path,
+    video_size: Tuple[int, int],
+    overlay_w: int,
+    overlay_h: int,
+    overlay_margin: int,
+    overlay_seconds: float,
+    transition_seconds: float,
+    fps_expr: str,
+    encoder_preset: str,
+    crf: int,
+    filter_threads: int = 0,
+    filter_complex_threads: int = 0,
+    ffmpeg_threads: int = 0,
+    progress: Any = None,
+    dry_run: bool = False,
+    timeout: Optional[float] = None,
+    work_dir: Optional[Path] = None,
+) -> None:
+    """Render overlays + crossfades with a bounded ffmpeg graph.
+
+    Clips are composited in groups of at most MAX_XFADE_INPUTS (each with its overlay),
+    then segments are crossfaded in groups of at most MAX_XFADE_INPUTS until one remains.
+    Only the last pass uses the delivery encoder settings; intermediates are near-lossless.
+    """
+    tr = float(transition_seconds)
+    if timeout is None:
+        timeout = max(600.0, 20.0 * sum(durations))
+    total = max(1, int(sum(durations) - tr * (len(durations) - 1)))
+
+    def thread_args() -> List[str]:
+        out: List[str] = []
+        if int(filter_threads or 0) > 0:
+            out += ["-filter_threads", str(int(filter_threads))]
+        if int(filter_complex_threads or 0) > 0:
+            out += ["-filter_complex_threads", str(int(filter_complex_threads))]
+        return out
+
+    def encode_args(final: bool, dest: Path) -> List[str]:
+        if final:
+            a = ["-c:v", "libx264", "-preset", str(encoder_preset)]
+            if int(ffmpeg_threads or 0) > 0:
+                a += ["-threads", str(int(ffmpeg_threads))]
+            a += ["-crf", str(int(crf)), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
+                  "-movflags", "+faststart", "-f", "mp4", str(dest)]
+            return a
+        a = ["-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-pix_fmt", "yuv420p",
+             "-c:a", "pcm_s16le", "-f", "matroska", str(dest)]
+        if int(ffmpeg_threads or 0) > 0:
+            a[6:6] = ["-threads", str(int(ffmpeg_threads))]
+        return a
+
+    tmp_path = output_path.with_name(output_path.stem + ".tmp" + output_path.suffix)
+    n = len(clip_paths)
+    own_dir = work_dir is None
+    work = Path(tempfile.mkdtemp(prefix="reel_segments_", dir=str(output_path.parent))) if own_dir else Path(work_dir)
+    work.mkdir(parents=True, exist_ok=True)
+    try:
+        # Level 0: clips + overlays.
+        segments: List[Tuple[Path, float]] = []
+        groups = [list(range(i, min(i + MAX_XFADE_INPUTS, n))) for i in range(0, n, MAX_XFADE_INPUTS)]
+        for gi, idx in enumerate(groups):
+            final = len(groups) == 1
+            dest = tmp_path if final else work / f"seg0_{gi}.mkv"
+            gdur = [durations[i] for i in idx]
+            fc = _build_ffmpeg_filter(
+                num_clips=len(idx), clip_durations=gdur, video_size=video_size,
+                overlay_w=overlay_w, overlay_h=overlay_h, overlay_margin=overlay_margin,
+                overlay_seconds=overlay_seconds, transition_seconds=tr, fps=fps_expr,
+            )
+            cmd = ["ffmpeg", "-hide_banner", "-y"] + thread_args()
+            for i in idx:
+                cmd += ["-i", str(clip_paths[i])]
+            for i in idx:
+                cmd += ["-loop", "1", "-framerate", fps_expr, "-t", f"{overlay_seconds}", "-i", str(overlay_paths[i])]
+            cmd += ["-filter_complex", fc, "-map", "[vout]", "-map", "[aout]"] + encode_args(final, dest)
+            _run_ffmpeg(cmd, timeout=timeout, progress_total=total if final else 0,
+                        progress=progress, dry_run=dry_run)
+            segments.append((dest, sum(gdur) - tr * (len(idx) - 1)))
+
+        # Join levels: crossfade segments pairwise-in-groups until one remains.
+        level = 1
+        while len(segments) > 1:
+            nxt: List[Tuple[Path, float]] = []
+            groups = [segments[i:i + MAX_XFADE_INPUTS] for i in range(0, len(segments), MAX_XFADE_INPUTS)]
+            for gi, grp in enumerate(groups):
+                if len(grp) == 1:
+                    nxt.append(grp[0])
+                    continue
+                final = len(groups) == 1
+                dest = tmp_path if final else work / f"seg{level}_{gi}.mkv"
+                gdur = [d for _p, d in grp]
+                fc = _build_join_filter(durations=gdur, transition_seconds=tr)
+                cmd = ["ffmpeg", "-hide_banner", "-y"] + thread_args()
+                for pth, _d in grp:
+                    cmd += ["-i", str(pth)]
+                cmd += ["-filter_complex", fc, "-map", "[vout]", "-map", "[aout]"] + encode_args(final, dest)
+                _run_ffmpeg(cmd, timeout=timeout, progress_total=total if final else 0,
+                            progress=progress, dry_run=dry_run)
+                nxt.append((dest, sum(gdur) - tr * (len(gdur) - 1)))
+            segments = nxt
+            level += 1
+        if not dry_run:
+            tmp_path.replace(output_path)
+    finally:
+        if own_dir:
+            import shutil
+            shutil.rmtree(work, ignore_errors=True)
+        if not dry_run:
+            tmp_path.unlink(missing_ok=True)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build a production highlight reel with overlays + transitions.")
     parser.add_argument("--game-dir", type=Path, default=None, help="Game folder under Games/...")
@@ -1492,101 +1676,42 @@ def main() -> int:
     # Clip durations
     durations = [_ffprobe_duration_seconds(p) for p in clip_paths]
 
-    # Build ffmpeg command
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    filter_complex = _build_ffmpeg_filter(
-        num_clips=len(clip_paths),
-        clip_durations=durations,
-        video_size=video_size,
-        overlay_w=overlay_w,
-        overlay_h=overlay_h,
-        overlay_margin=overlay_margin,
-        overlay_seconds=float(args.overlay_seconds),
-        transition_seconds=float(args.transition_seconds),
-        fps=fps_expr,
-    )
-
-    cmd: List[str] = ["ffmpeg", "-hide_banner", "-y"]
-    if int(args.filter_threads or 0) > 0:
-        cmd += ["-filter_threads", str(int(args.filter_threads))]
-    if int(args.filter_complex_threads or 0) > 0:
-        cmd += ["-filter_complex_threads", str(int(args.filter_complex_threads))]
-
-    for clip in clip_paths:
-        cmd += ["-i", str(clip)]
-
-    # Each overlay is looped for overlay_seconds; overlay filter uses eof_action=pass
-    for ov in overlay_paths:
-        cmd += ["-loop", "1", "-framerate", fps_expr, "-t", f"{args.overlay_seconds}", "-i", str(ov)]
-
-    cmd += [
-        "-filter_complex",
-        filter_complex,
-        "-map",
-        "[vout]",
-        "-map",
-        "[aout]",
-        "-c:v",
-        "libx264",
-        "-preset",
-        str(args.encoder_preset),
-    ]
-    if int(args.ffmpeg_threads or 0) > 0:
-        cmd += ["-threads", str(int(args.ffmpeg_threads))]
-    cmd += [
-        "-crf",
-        str(int(args.crf)),
-        "-pix_fmt",
-        "yuv420p",
-        "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
-        "-movflags",
-        "+faststart",
-        "-f",
-        "mp4",
-        # Write atomically: ffmpeg can leave a corrupt file if interrupted mid-run.
-        str(output_path.with_name(output_path.stem + ".tmp" + output_path.suffix)),
-    ]
-
-    if args.dry_run:
-        print(" ".join(cmd))
-        return 0
-
     tmp_path = output_path.with_name(output_path.stem + ".tmp" + output_path.suffix)
     try:
         tmp_path.unlink(missing_ok=True)
     except Exception:
         pass
 
-    # ffmpeg's machine-readable clock keeps the shared status alive throughout the
-    # long encode, rather than reporting only after the entire reel has finished.
     duration = max(1, int(sum(durations) - float(args.transition_seconds) * (len(durations) - 1)))
-    progress.stage("reel_encode", total=duration, detail="encoding reel")
-    cmd[1:1] = ["-progress", "pipe:1", "-nostats"]
-    done = 0
+    if not args.dry_run:
+        progress.stage("reel_encode", total=duration, detail="encoding reel")
     try:
-        with subprocess.Popen(cmd, stdout=subprocess.PIPE, text=True, env=os.environ.copy()) as proc:
-            assert proc.stdout is not None
-            for line in proc.stdout:
-                if line.startswith("out_time_us="):
-                    try:
-                        current = min(duration, max(done, int(line.partition("=")[2]) // 1_000_000))
-                    except ValueError:
-                        continue
-                    if current > done:
-                        progress.tick(current - done, detail="encoding reel (video seconds)")
-                        done = current
-                    else:
-                        progress.note("encoding reel")
-            rc = proc.wait()
-        if rc:
-            raise subprocess.CalledProcessError(rc, cmd)
-        tmp_path.replace(output_path)
+        _build_reel(
+            clip_paths=clip_paths,
+            overlay_paths=overlay_paths,
+            durations=durations,
+            output_path=output_path,
+            video_size=video_size,
+            overlay_w=overlay_w,
+            overlay_h=overlay_h,
+            overlay_margin=overlay_margin,
+            overlay_seconds=float(args.overlay_seconds),
+            transition_seconds=float(args.transition_seconds),
+            fps_expr=fps_expr,
+            encoder_preset=str(args.encoder_preset),
+            crf=int(args.crf),
+            filter_threads=int(args.filter_threads or 0),
+            filter_complex_threads=int(args.filter_complex_threads or 0),
+            ffmpeg_threads=int(args.ffmpeg_threads or 0),
+            progress=progress,
+            dry_run=bool(args.dry_run),
+        )
     except BaseException:
         progress.finish("reel encode failed", ok=False)
         raise
+    if args.dry_run:
+        return 0
     progress.finish("reel built")
     print(f"Wrote: {output_path}")
 
