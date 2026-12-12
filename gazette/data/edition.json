@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-12T20:53:50.795Z",
-  "source_generated_at": "2026-12-12T20:53:50.373Z",
+  "built_at": "2026-12-12T22:36:51.033Z",
+  "source_generated_at": "2026-12-12T22:36:50.976Z",
   "edition": {
     "number": 26,
     "season": "2026-27",
@@ -301,7 +301,12 @@
       }
     ],
     "starters_official": {
-      "home": null,
+      "home": {
+        "id": 3767,
+        "name": "Louca Connolly",
+        "number": 35,
+        "source": "statviewfeed gameSummary homeTeam.goalies[].starting=1"
+      },
       "away": {
         "id": 3766,
         "name": "Brandon Lavoie",
@@ -309,7 +314,7 @@
         "source": "statviewfeed gameSummary visitingTeam.goalies[].starting=1"
       }
     },
-    "starters_label": "Official game-sheet starters: Brandon Lavoie (away)",
+    "starters_label": "Official game-sheet starters: Brandon Lavoie (away) · Louca Connolly (home)",
     "opponent_goalie_history": {
       "label": "Last 5 opponent starts (history only)",
       "entries": [
@@ -360,6 +365,23 @@
       "confidence": "fact",
       "sources": [
         "board.json:next_game.official_starters.away"
+      ],
+      "category": "matchup"
+    },
+    {
+      "id": "starter-official-home",
+      "kind": "goalie",
+      "priority": 1,
+      "headline": "Official starter (home): Louca Connolly",
+      "detail": "Listed as starting on the published game sheet. Source: MHL game sheet (HockeyTech).",
+      "stat": null,
+      "player_id": 3767,
+      "team_id": null,
+      "headshot_url": null,
+      "valid_until": "2026-12-13T02:00:00.000Z",
+      "confidence": "fact",
+      "sources": [
+        "board.json:next_game.official_starters.home"
       ],
       "category": "matchup"
     },
@@ -1635,5 +1657,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "595f579a56e9c814d8a0a28efba1ec6a07759ff3429f4237ece769abce8e5b8f"
+  "content_hash": "51a9f06a7424699c42f0927871b78d3092fbf2cfc618af5e47f92297bab5e90f"
 }
