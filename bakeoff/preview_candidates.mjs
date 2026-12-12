@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { captureStories, expectedPages } from './overnight/browser.mjs';
-import { chromium } from 'playwright';
+import { launchLocalBrowser } from '../scripts/browser.mjs';
 
 const [snapshotPath, reportPath, output] = process.argv.slice(2);
 const snapshot = JSON.parse(await fs.readFile(snapshotPath, 'utf8'));
@@ -15,7 +15,7 @@ const origin = 'http://hybrid-preview.test';
 const root = '/designs/hybrid/';
 const types = { 'index.html': 'text/html', 'app.js': 'text/javascript', 'style.css': 'text/css', 'qr-tickets.svg': 'image/svg+xml' };
 const frames = [];
-const browser = await chromium.launch({ executablePath: process.env.BOARD_BROWSER || undefined });
+const browser = await launchLocalBrowser({ headless: true });
 try {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   const errors = [];

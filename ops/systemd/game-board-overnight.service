@@ -4,11 +4,12 @@ After=game-board-http.service game-board-refresh.service canteen-screen-watch-tu
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/amherst-display
+WorkingDirectory=%h/.local/share/amherst-display/runtime
 Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 Environment=BOARD_BROWSER=/usr/bin/google-chrome
 EnvironmentFile=-%h/.config/watch-rams/game-board-overnight.env
-ExecStart=%h/amherst-display/bakeoff/overnight-storylines.sh
+ExecStartPre=%h/.local/share/amherst-display/runtime/ops/runtime/checkout_guard.sh game-board-overnight.service
+ExecStart=%h/.local/share/amherst-display/runtime/bakeoff/overnight-storylines.sh
 # A home final includes the attendance hook, two high-effort non-OpenAI Pi calls (10 min each), the
 # 1920x1080 render and the kiosk proof; leave room for a long review plus a reused-receipt retry.
 TimeoutStartSec=60min

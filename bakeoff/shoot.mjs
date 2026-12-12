@@ -1,6 +1,6 @@
 // Screenshot every design at 1920x1080 and write designs/manifest.json for the gallery.
 // Usage: node bakeoff/shoot.mjs [slug...]   (expects serve.py on 127.0.0.1:8794)
-import { chromium } from 'playwright';
+import { launchLocalBrowser } from '../scripts/browser.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -11,7 +11,7 @@ const slugs = fs.readdirSync(path.join(root, 'designs'), { withFileTypes: true }
   .filter((d) => d.isDirectory() && fs.existsSync(path.join(root, 'designs', d.name, 'index.html')))
   .map((d) => d.name).sort();
 
-const browser = await chromium.launch();
+const browser = await launchLocalBrowser({ headless: true });
 const manifest = [];
 for (const slug of slugs) {
   const dir = path.join(root, 'designs', slug);

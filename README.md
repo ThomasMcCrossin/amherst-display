@@ -151,8 +151,7 @@ Do not replace the current Pi board or stream merely to enable this feature.
 
 ## Where it runs on canteenhub
 
-Every amherst-display service on canteenhub runs from the one main checkout, `~/amherst-display`
-(user units in `~/.config/systemd/user/`, not rendered from a repo). Update it with `git pull` there.
+Runtime isolation (`curlys-brain-kb#903` Packet 12, `amherst-display#46`) moves all four `amherst-display` user systemd services onto a clean, release-pinned standalone clone at `~/.local/share/amherst-display/runtime`, deployed and guarded via `ops/runtime/install_runtime.sh` and `ops/runtime/checkout_guard.sh`. See [docs/runtime-isolation.md](docs/runtime-isolation.md) for deployment, verification, and post-game cutover/rollback steps. Until cutover completes, existing units continue running from `~/amherst-display`.
 
 | Unit | Runs |
 |---|---|
@@ -185,7 +184,7 @@ The highlight workflow is local-first and does not require Drive ingest for norm
 - **Clip windows** are fitted to what blinded judges and vision reviewers rewarded (`docs/2026-10-09-clip-window-eval.md`, issue #25): goals anchored on the clock stop run `GOAL_CLOCK_STOP_BEFORE_SECONDS` 32 s before to `GOAL_CLOCK_STOP_AFTER_SECONDS` 16 s after (the celebration, not a 3 s cut); penalties run `PENALTY_ALL_BEFORE_SECONDS` 9 s / `PENALTY_ALL_AFTER_SECONDS` 14 s around the called time (the foul lead-in and the referee's signal). `scripts/eval_clip_windows.py` scores any window set against `docs/clip-window-labels.json`; re-run it before changing these constants.
 - **Scrums and consequential stoppages** (`penalty_incidents.py`): two or more penalties at one stoppage (same period, game clock within 5 s), or any major / misconduct / game misconduct / match penalty, are ONE incident with `kind` `scrum` (`fight` / `major` when it is one), one clip of `SCRUM_BEFORE_SECONDS` 30 s before to `SCRUM_AFTER_SECONDS` 30 s after the stoppage, and the clip carries `kind`, `penalties`, `penalty_count` and an overlay-ready `infraction` ("3 penalties: ..."). In clip review the class is `scrum` and it goes in the rough-stuff reel with majors and fights. The engine emits scrum clips in `all_penalties` mode; the major-review workflow is unchanged.
 - **Vision clip review** (`scripts/review_game.py`, package `clip_review/`, skill `skills/hockey-clip-review/`). Code finds candidates cheaply; cheap vision reviewers look at the frames and may overrule it. See [Vision clip review](#vision-clip-review) below.
-- The production reel (`scripts/build_production_highlight_reel.py`) renders overlays with Playwright. On a new host run `npx playwright install chromium-headless-shell` once after `npm install`, or the reel step fails and only `highlights.mp4` is built.
+- The production reel (`scripts/build_production_highlight_reel.py`) and overlay renderers (`overlays/render.mjs`, `overlays/final_card.mjs`, `scripts/render_overlay_asset.mjs`) default to installed stable Google Chrome via `scripts/browser.mjs` (`launchLocalBrowser`), with `OVERLAY_BROWSER` / `BOARD_BROWSER` overrides and automatic Playwright Chromium fallback inside Chrome-less containers (such as the `ms-s1` remote postgame Docker image). On a host without Google Chrome stable, run `npx playwright install chromium` once after `npm ci`, or the overlay step fails and only `highlights.mp4` is built.
 - Shared Drive bootstrap/config now uses generic `HIGHLIGHTS_*` env names with legacy `RAMBLERS_DRIVE_ID` / `DRIVE_*` aliases still supported.
 
 Common local commands:
@@ -481,9 +480,18 @@ executable cannot be labeled stable. A missing install fails the run with the
 checked paths rather than silently falling back to the bundled browser, and a
 trusted path that resolves into Playwright's browser cache is refused.
 
-Local overlay and bakeoff renderers (`overlays/render.mjs`,
-`scripts/render_overlay_asset.mjs`, `bakeoff/`) keep their existing browser
-configuration. `build-jsons.yml` runs
+Local trusted-file renderers (`overlays/render.mjs`, `overlays/final_card.mjs`,
+`scripts/render_overlay_asset.mjs`, `bakeoff/attendance/frame.mjs`,
+`bakeoff/preview_candidates.mjs`, and `bakeoff/shoot.mjs`) use
+`launchLocalBrowser` from `scripts/browser.mjs`: they default to installed
+stable Google Chrome, strip Wayland/X11 desktop display variables and pass
+`--ozone-platform=headless` so headless renders never touch a host desktop
+session, log the actual launched browser build to stderr, honor explicit
+`OVERLAY_BROWSER` / `BOARD_BROWSER` overrides, and fall back to Playwright's
+installed Chromium only in Chrome-less containers (such as the `ms-s1` remote
+postgame Docker image) unless `OVERLAY_REQUIRE_STABLE_CHROME=1` is set.
+
+`build-jsons.yml` runs
 `node --test tests/browser-stable-chrome.test.mjs` right after `npm ci`, before the
 metadata build, so the runtime prerequisite is verified on the hosted runner. The
 test resolves the executable, compares its full `x.y.z.w` build to

@@ -11,7 +11,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { pathToFileURL } from "url";
-import { chromium } from "playwright";
+import { launchLocalBrowser } from "../scripts/browser.mjs";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.resolve(HERE, "..");
@@ -83,7 +83,7 @@ async function main() {
 
   const names = single ? [path.basename(a.spec)] : (await fs.readdir(samplesDir)).filter((f) => f.endsWith(".json")).sort()
     .filter((f) => !a.only || f === `${a.only}.json`);
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchLocalBrowser({ headless: true });
   const checks = {};
   try {
     for (const file of names) {
