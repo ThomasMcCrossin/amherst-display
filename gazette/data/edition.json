@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-12T18:33:23.517Z",
-  "source_generated_at": "2026-12-12T18:33:23.259Z",
+  "built_at": "2026-12-12T20:53:50.795Z",
+  "source_generated_at": "2026-12-12T20:53:50.373Z",
   "edition": {
     "number": 26,
     "season": "2026-27",
@@ -300,8 +300,16 @@
         }
       }
     ],
-    "starters_official": null,
-    "starters_label": "Starter TBA",
+    "starters_official": {
+      "home": null,
+      "away": {
+        "id": 3766,
+        "name": "Brandon Lavoie",
+        "number": 29,
+        "source": "statviewfeed gameSummary visitingTeam.goalies[].starting=1"
+      }
+    },
+    "starters_label": "Official game-sheet starters: Brandon Lavoie (away)",
     "opponent_goalie_history": {
       "label": "Last 5 opponent starts (history only)",
       "entries": [
@@ -339,24 +347,21 @@
       "category": "matchup"
     },
     {
-      "id": "active-goals-2794",
-      "kind": "streak",
-      "priority": 2,
-      "headline": "Miller has scored in 3 straight",
-      "detail": "Active run through Dec 10.",
-      "stat": {
-        "value": "3",
-        "label": "game goal streak"
-      },
-      "player_id": 2794,
-      "team_id": 1,
-      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
-      "valid_until": null,
+      "id": "starter-official-away",
+      "kind": "goalie",
+      "priority": 1,
+      "headline": "Official starter (away): Brandon Lavoie",
+      "detail": "Listed as starting on the published game sheet. Source: MHL game sheet (HockeyTech).",
+      "stat": null,
+      "player_id": 3766,
+      "team_id": null,
+      "headshot_url": null,
+      "valid_until": "2026-12-13T02:00:00.000Z",
       "confidence": "fact",
       "sources": [
-        "board.json:skaters[id=2794].last5"
+        "board.json:next_game.official_starters.away"
       ],
-      "category": "streaks"
+      "category": "matchup"
     },
     {
       "id": "extra-time-points",
@@ -931,23 +936,6 @@
         "board.json:next_game.opponent.goalies"
       ],
       "category": "matchup"
-    },
-    {
-      "id": "starters-tba",
-      "kind": "goalie",
-      "priority": 5,
-      "headline": "Starting goalies: not official yet",
-      "detail": "Lineups are posted close to puck drop. Names go up here once they are official.",
-      "stat": null,
-      "player_id": null,
-      "team_id": null,
-      "headshot_url": null,
-      "valid_until": "2026-12-13T02:00:00.000Z",
-      "confidence": "fact",
-      "sources": [
-        "board.json:next_game.official_starters"
-      ],
-      "category": "matchup"
     }
   ],
   "leaders": {
@@ -979,7 +967,7 @@
         "pts": 34,
         "ppg": 1.31,
         "pp_goals": 4,
-        "last5_line": "4G, 8P in 5"
+        "last5_line": "3G, 6P in 5"
       },
       {
         "id": 3756,
@@ -993,7 +981,7 @@
         "pts": 29,
         "ppg": 1.16,
         "pp_goals": 5,
-        "last5_line": "1G, 5P in 5"
+        "last5_line": "0G, 2P in 5"
       },
       {
         "id": 3562,
@@ -1007,7 +995,7 @@
         "pts": 23,
         "ppg": 0.88,
         "pp_goals": 1,
-        "last5_line": "2G, 2P in 5"
+        "last5_line": "1G, 1P in 5"
       },
       {
         "id": 3867,
@@ -1021,7 +1009,7 @@
         "pts": 18,
         "ppg": 0.72,
         "pp_goals": 1,
-        "last5_line": "1G, 2P in 5"
+        "last5_line": "1G, 1P in 5"
       },
       {
         "id": 3848,
@@ -1035,7 +1023,7 @@
         "pts": 18,
         "ppg": 0.78,
         "pp_goals": 2,
-        "last5_line": "3G, 5P in 5"
+        "last5_line": "2G, 2P in 5"
       },
       {
         "id": 3833,
@@ -1105,7 +1093,7 @@
         "pts": 9,
         "ppg": 0.35,
         "pp_goals": 0,
-        "last5_line": "0G, 1P in 5"
+        "last5_line": "0G, 0P in 5"
       }
     ],
     "milestones": [
@@ -1647,5 +1635,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "e5b659189a946d77c492b53506dfa5519fae8aafe826f3e7aad1f9c2604906e9"
+  "content_hash": "595f579a56e9c814d8a0a28efba1ec6a07759ff3429f4237ece769abce8e5b8f"
 }
