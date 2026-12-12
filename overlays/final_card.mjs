@@ -18,7 +18,7 @@
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { chromium } from "playwright";
+import { launchLocalBrowser } from "../scripts/browser.mjs";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.resolve(HERE, "..");
@@ -239,10 +239,9 @@ export async function renderPng(html, out, browser) {
 }
 
 export async function launch() {
-  // Keep headless Chromium off any desktop session (the staff display, 2026-10-15).
-  const env = { ...process.env };
-  for (const key of ["WAYLAND_DISPLAY", "WAYLAND_SOCKET", "XAUTHORITY", "DISPLAY"]) delete env[key];
-  return chromium.launch({ headless: true, env, args: ["--ozone-platform=headless"] });
+  // Keep headless browser off any desktop session (the staff display, 2026-10-15)
+  // and default to installed stable Google Chrome (with container fallback).
+  return launchLocalBrowser({ headless: true }, { isolateDisplay: true, stripAllDisplay: true });
 }
 
 async function main() {

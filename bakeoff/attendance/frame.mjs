@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { chromium } from 'playwright';
+import { launchLocalBrowser } from '../../scripts/browser.mjs';
 
 const esc = v => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const fmt = n => n == null ? '—' : n.toLocaleString('en-CA');
@@ -80,7 +80,7 @@ export async function frameHtml(d) {
 }
 
 export async function renderFrame(data, dest) {
-  const browser = await chromium.launch({ executablePath: process.env.BOARD_BROWSER || undefined });
+  const browser = await launchLocalBrowser({ headless: true });
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
     await page.setContent(await frameHtml(data));

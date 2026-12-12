@@ -3,7 +3,7 @@
 import fs from "fs/promises";
 import path from "path";
 import { pathToFileURL } from "url";
-import { chromium } from "playwright";
+import { launchLocalBrowser } from "./browser.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 
@@ -903,7 +903,7 @@ async function main() {
     barlowSemiUri: await fileToDataUri(path.join(REPO_ROOT, "assets", "fonts", "BarlowSemiCondensed-SemiBold.ttf")),
   };
 
-  const browser = await chromium.launch({ headless: true });
+  const browser = await launchLocalBrowser({ headless: true });
   try {
     for (const job of jobs) {
       await renderJob(browser, job, fontUris);

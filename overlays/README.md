@@ -87,6 +87,8 @@ node overlays/render.mjs --theme <name>      # PNGs + checks.json under overlays
 python3 overlays/composite.py --theme <name> # over real frames in overlays/.bakeoff/bg/ (local only)
 ```
 
+Both `render.mjs` and `final_card.mjs` launch installed stable Google Chrome by default via `scripts/browser.mjs` (`launchLocalBrowser`), isolating headless display variables (`--ozone-platform=headless`) so renders never touch a host desktop session. Set `OVERLAY_BROWSER` (or `BOARD_BROWSER`) to override the browser binary, or run in a Chrome-less container with Playwright Chromium installed (e.g. `PLAYWRIGHT_BROWSERS_PATH`).
+
 ## Producing overlays (pipelines)
 
 ```python

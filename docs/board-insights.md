@@ -217,21 +217,15 @@ to appear naturally on the Pi. A verification failure or interrupted publish res
 previous file byte-for-byte. The normal board refresh continues publishing its regular
 insights. The board uses those when the curated cards expire or the game revision changes.
 
-Install the user units from `ops/systemd/` on canteenhub alongside the existing board
-units. The service allows 60 minutes for one home final (attendance hook, two 10-minute
-high-effort non-OpenAI Pi calls, render and kiosk proof). Ensure local Node can import Playwright, Google Chrome is available, the official
-feed credential exists in `~/.local/state/watch-rams/amherst-highlights.env`, and the
-Game TV CDP tunnel is running on loopback port 19223. The service supports
-`BOARD_NODE`, `BOARD_BROWSER` and `BOARD_PI_CDP` overrides in
-`~/.config/watch-rams/game-board-overnight.env`.
+Deploy the isolated runtime and install the rendered user units via `ops/runtime/install_runtime.sh` (see [runtime isolation](runtime-isolation.md); `ops/systemd/game-board-overnight.{service,timer}` is a reference copy only — do not install it directly before `--deploy` creates `~/.local/share/amherst-display/runtime`). The service allows 60 minutes for one home final (attendance hook, two 10-minute high-effort non-OpenAI Pi calls, render and kiosk proof). Ensure local Node can import Playwright, Google Chrome is available, the official feed credential exists in `~/.local/state/watch-rams/amherst-highlights.env`, and the Game TV CDP tunnel is running on loopback port 19223. The service supports `BOARD_NODE`, `BOARD_BROWSER` and `BOARD_PI_CDP` overrides in `~/.config/watch-rams/game-board-overnight.env`.
 
 ```sh
-install -m 0644 ops/systemd/game-board-overnight.{service,timer} ~/.config/systemd/user/
-systemctl --user daemon-reload
-systemctl --user restart game-board-http.service
+bash ops/runtime/install_runtime.sh --deploy --release <approved-origin-main-sha>
+bash ops/runtime/install_runtime.sh --install-units
+systemctl --user restart game-board-http.service amherst-live-observations.service
 systemctl --user start game-board-refresh.service
 systemctl --user enable --now game-board-overnight.timer
-BOARD_BROWSER=/usr/bin/google-chrome bakeoff/overnight-storylines.sh --force --game-id 5137
+BOARD_BROWSER=/usr/bin/google-chrome ~/.local/share/amherst-display/runtime/bakeoff/overnight-storylines.sh --force --game-id 5137
 ```
 
 `--force --game-id ID` bypasses the time window for the latest official final. A final
