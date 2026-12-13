@@ -1,6 +1,6 @@
 {
   "schema_version": "amherst.monitor-plan.v1",
-  "generated_at": "2026-12-12T22:34:28.050Z",
+  "generated_at": "2026-12-13T22:02:37.484Z",
   "complete": true,
   "client_code": "mhl",
   "league_id": "1",
@@ -256,7 +256,7 @@
       "starts_at": "2026-12-12T19:00:00-04:00",
       "home_team_id": "3",
       "away_team_id": "1",
-      "final": false,
+      "final": true,
       "monitorable": true
     },
     {
@@ -496,7 +496,7 @@
         "season_id": "46",
         "team_id": "1",
         "row_count": 52,
-        "sha256": "4236572f7c4d6e99d8f12b70b322c4b7f578e8d5851eb222b0d41845ab0031ea"
+        "sha256": "614e37d42cef27da86d590fe2f70d83fbebfefc999eedbc3f3f8391af43bec03"
       }
     ]
   }

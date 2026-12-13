@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-12T22:36:51.033Z",
-  "source_generated_at": "2026-12-12T22:36:50.976Z",
+  "built_at": "2026-12-13T22:04:59.189Z",
+  "source_generated_at": "2026-12-13T22:04:58.788Z",
   "edition": {
-    "number": 26,
+    "number": 27,
     "season": "2026-27",
     "dateline": "Amherst, N.S.",
     "published_for_game": {
-      "id": 5155,
-      "date": "2026-12-10",
-      "result": "W",
+      "id": 5163,
+      "date": "2026-12-12",
+      "result": "L",
       "ot_so": null,
-      "score_line": "3⁠–⁠1",
-      "opponent": "Pictou County Weeks Crushers",
-      "opponent_abbr": "PCC",
+      "score_line": "2⁠–⁠5",
+      "opponent": "Truro Bearcats",
+      "opponent_abbr": "TRU",
       "home": false
     }
   },
@@ -28,303 +28,154 @@
   "pending_final": null,
   "lead": {
     "mode": "recap",
-    "kicker": "Game 26 Recap · Dec 10",
-    "headline": "Ramblers top Pictou County, 3⁠–⁠1",
-    "deck": "Road final on Dec 10 at Pictou County Wellness Centre. Ramblers goals from Duval, Peddigrew, Miller.",
+    "kicker": "Game 27 Recap · Dec 12",
+    "headline": "Ramblers fall 5⁠–⁠2 to Truro Bearcats",
+    "deck": "On the road against Truro Bearcats on Dec 12.",
     "stats": [
       {
-        "value": "33⁠–⁠34",
-        "label": "Shots (AMH–PCC)"
+        "value": "0⁠–⁠0",
+        "label": "Shots (AMH–TRU)"
       },
       {
-        "value": "0/2",
+        "value": "0/0",
         "label": "Ramblers Power Play"
       },
       {
-        "value": "33",
+        "value": "0",
         "label": "Saves (Lavoie)"
       }
     ],
     "hero": {
       "kind": "photo",
-      "image_url": "https://assets.leaguestat.com/mhl/240x240/3766.jpg",
-      "kicker": "First Star · AMH",
-      "title": "Brandon Lavoie",
-      "subtitle": "33 saves"
+      "image_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
+      "kicker": "Ramblers Scoring Leader",
+      "title": "Coen Miller",
+      "subtitle": "16G · 18A · 34 PTS"
     },
-    "note": "Attendance: 747 · Pictou County Wellness Centre"
+    "note": "Attendance: 467 · Rath Eastlink Community Centre"
   },
   "last_game": {
-    "id": 5155,
-    "date": "2026-12-10",
-    "start_iso": "2026-12-10T19:00:00-04:00",
-    "home": false,
-    "venue": "Pictou County Wellness Centre",
-    "result": "W",
-    "ot_so": null,
-    "score": {
-      "for": 3,
-      "against": 1
-    },
-    "opponent": {
-      "id": 7,
-      "name": "Pictou County Weeks Crushers",
-      "abbr": "PCC",
-      "short_name": "Weeks Crushers",
-      "logo_url": "https://assets.leaguestat.com/mhl/logos/7.jpg"
-    },
-    "headline": "Ramblers top Pictou County, 3⁠–⁠1",
-    "deck": "Road final on Dec 10 at Pictou County Wellness Centre. Ramblers goals from Duval, Peddigrew, Miller.",
-    "shots": {
-      "for": 33,
-      "against": 34
-    },
-    "pp": {
-      "for": "0/2",
-      "against": "0/6"
-    },
-    "pim": {
-      "for": 33,
-      "against": 25
-    },
-    "attendance": 747,
-    "goals": [
-      {
-        "team": "PCC",
-        "mine": false,
-        "period": "1st",
-        "time": "13:53",
-        "scorer": "Anthony Morin",
-        "assists": [
-          "Tanner Hayden",
-          "Dawson Peverelle"
-        ],
-        "pp": false,
-        "sh": false,
-        "en": false,
-        "gwg": false
-      },
-      {
-        "team": "AMH",
-        "mine": true,
-        "period": "2nd",
-        "time": "19:04",
-        "scorer": "Elliott Duval",
-        "assists": [],
-        "pp": false,
-        "sh": true,
-        "en": false,
-        "gwg": false
-      },
-      {
-        "team": "AMH",
-        "mine": true,
-        "period": "3rd",
-        "time": "2:26",
-        "scorer": "Ty Peddigrew",
-        "assists": [
-          "Max Sheppard",
-          "Owen Dyke"
-        ],
-        "pp": false,
-        "sh": false,
-        "en": false,
-        "gwg": true
-      },
-      {
-        "team": "AMH",
-        "mine": true,
-        "period": "3rd",
-        "time": "14:22",
-        "scorer": "Coen Miller",
-        "assists": [
-          "Patrick Baxter",
-          "Zach Wheeler"
-        ],
-        "pp": false,
-        "sh": false,
-        "en": false,
-        "gwg": false
-      }
-    ],
-    "scorers": [
-      {
-        "period": "2nd",
-        "time": "19:04",
-        "scorer": "Elliott Duval",
-        "scorer_id": 4119,
-        "assists": [],
-        "pp": false,
-        "sh": true,
-        "en": false,
-        "gwg": false
-      },
-      {
-        "period": "3rd",
-        "time": "2:26",
-        "scorer": "Ty Peddigrew",
-        "scorer_id": 3848,
-        "assists": [
-          "Max Sheppard",
-          "Owen Dyke"
-        ],
-        "pp": false,
-        "sh": false,
-        "en": false,
-        "gwg": true
-      },
-      {
-        "period": "3rd",
-        "time": "14:22",
-        "scorer": "Coen Miller",
-        "scorer_id": 2794,
-        "assists": [
-          "Patrick Baxter",
-          "Zach Wheeler"
-        ],
-        "pp": false,
-        "sh": false,
-        "en": false,
-        "gwg": false
-      }
-    ],
-    "three_stars": [
-      {
-        "star": 1,
-        "name": "Brandon Lavoie",
-        "number": 29,
-        "team": "AMH",
-        "id": 3766,
-        "line": "33 saves",
-        "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3766.jpg"
-      },
-      {
-        "star": 2,
-        "name": "Anthony Morin",
-        "number": 12,
-        "team": "PCC",
-        "id": 3799,
-        "line": "1G 0A",
-        "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3799.jpg"
-      },
-      {
-        "star": 3,
-        "name": "Coen Miller",
-        "number": 16,
-        "team": "AMH",
-        "id": 2794,
-        "line": "1G 0A",
-        "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg"
-      }
-    ],
-    "starting_goalie": {
-      "for": {
-        "id": 3766,
-        "name": "Brandon Lavoie",
-        "sa": 34,
-        "ga": 1,
-        "sv": 33,
-        "toi": "60:00"
-      },
-      "against": {
-        "id": 4013,
-        "name": "Alexandro Montoya",
-        "sa": 33,
-        "ga": 3,
-        "sv": 30,
-        "toi": "57:13"
-      }
-    }
-  },
-  "next_game": {
     "id": 5163,
+    "date": "2026-12-12",
     "start_iso": "2026-12-12T19:00:00-04:00",
     "home": false,
     "venue": "Rath Eastlink Community Centre",
-    "status": "7:00 pm AST",
-    "tickets_url": null,
-    "flo_url": null,
-    "headline": "Ramblers head to Truro",
+    "result": "L",
+    "ot_so": null,
+    "score": {
+      "for": 2,
+      "against": 5
+    },
     "opponent": {
       "id": 3,
       "name": "Truro Bearcats",
       "abbr": "TRU",
       "short_name": "Bearcats",
+      "logo_url": "https://assets.leaguestat.com/mhl/logos/3.jpg"
+    },
+    "headline": "Ramblers fall 5⁠–⁠2 to Truro Bearcats",
+    "deck": "On the road against Truro Bearcats on Dec 12.",
+    "shots": {
+      "for": 0,
+      "against": 0
+    },
+    "pp": {
+      "for": "0/0",
+      "against": "0/0"
+    },
+    "pim": {
+      "for": 0,
+      "against": 0
+    },
+    "attendance": 467,
+    "goals": [],
+    "scorers": [],
+    "three_stars": [],
+    "starting_goalie": {
+      "for": {
+        "id": 3766,
+        "name": "Brandon Lavoie",
+        "sa": 0,
+        "ga": 0,
+        "sv": 0,
+        "toi": null
+      },
+      "against": {
+        "id": 3767,
+        "name": "Louca Connolly",
+        "sa": 0,
+        "ga": 0,
+        "sv": 0,
+        "toi": null
+      }
+    }
+  },
+  "next_game": {
+    "id": 5167,
+    "start_iso": "2026-12-15T11:00:00-04:00",
+    "home": false,
+    "venue": "Credit Union Place",
+    "status": "11:00 am AST",
+    "tickets_url": null,
+    "flo_url": null,
+    "headline": "Ramblers head to Summerside",
+    "opponent": {
+      "id": 10,
+      "name": "Summerside Western Capitals",
+      "abbr": "SWC",
+      "short_name": "Capitals",
       "division": "Eastlink South",
-      "logo_url": "https://assets.leaguestat.com/mhl/logos/3.jpg",
-      "record": "17⁠–⁠7⁠–⁠2⁠–⁠1",
-      "last10": "6⁠–⁠4⁠–⁠0⁠–⁠0",
+      "logo_url": "https://assets.leaguestat.com/mhl/logos/10.jpg",
+      "record": "18⁠–⁠9⁠–⁠1⁠–⁠1",
+      "last10": "8⁠–⁠2⁠–⁠0⁠–⁠0",
       "streak": "1-0-0-0",
-      "pp_pct": 32.6,
-      "pk_pct": 75,
+      "pp_pct": 30.4,
+      "pk_pct": 80.7,
       "top_scorer": {
-        "id": 3924,
-        "name": "Antoine Fontaine",
-        "number": 91,
-        "g": 12,
-        "a": 28,
-        "pts": 40,
-        "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3924.jpg"
+        "id": 3904,
+        "name": "Justin Ouellette",
+        "number": 77,
+        "g": 19,
+        "a": 25,
+        "pts": 44,
+        "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3904.jpg"
       }
     },
-    "h2h_summary": "1⁠–⁠2 · Last met Nov 28: L 4⁠–⁠6",
+    "h2h_summary": "1⁠–⁠1 · Last met Oct 12: W 4⁠–⁠2",
     "h2h_this_season": [
       {
-        "date": "2026-11-28",
+        "date": "2026-10-12",
+        "home": true,
+        "result": "W",
+        "ot_so": null,
+        "score": {
+          "for": 4,
+          "against": 2
+        }
+      },
+      {
+        "date": "2026-10-10",
         "home": false,
         "result": "L",
         "ot_so": null,
         "score": {
-          "for": 4,
-          "against": 6
-        }
-      },
-      {
-        "date": "2026-11-07",
-        "home": true,
-        "result": "W",
-        "ot_so": "SO",
-        "score": {
-          "for": 5,
-          "against": 4
-        }
-      },
-      {
-        "date": "2026-10-30",
-        "home": true,
-        "result": "L",
-        "ot_so": null,
-        "score": {
           "for": 0,
-          "against": 7
+          "against": 1
         }
       }
     ],
-    "starters_official": {
-      "home": {
-        "id": 3767,
-        "name": "Louca Connolly",
-        "number": 35,
-        "source": "statviewfeed gameSummary homeTeam.goalies[].starting=1"
-      },
-      "away": {
-        "id": 3766,
-        "name": "Brandon Lavoie",
-        "number": 29,
-        "source": "statviewfeed gameSummary visitingTeam.goalies[].starting=1"
-      }
-    },
-    "starters_label": "Official game-sheet starters: Brandon Lavoie (away) · Louca Connolly (home)",
+    "starters_official": null,
+    "starters_label": "Starter TBA",
     "opponent_goalie_history": {
       "label": "Last 5 opponent starts (history only)",
       "entries": [
         {
-          "name": "Louca Connolly",
-          "starts": 3
+          "name": "Max Picard",
+          "starts": 4
         },
         {
-          "name": "Jordan Rittenberg",
-          "starts": 2
+          "name": "Vincent Gladu",
+          "starts": 1
         }
       ]
     }
@@ -334,7 +185,7 @@
       "id": "stakes-win",
       "kind": "matchup",
       "priority": 1,
-      "headline": "Win Saturday and the Ramblers reach 26 points",
+      "headline": "Win Tuesday and the Ramblers reach 26 points",
       "detail": "A win makes 26 points. Now 5th with 24; Pictou County has 28 (28 GP). Top 4 make the playoffs.",
       "stat": {
         "value": "26",
@@ -343,7 +194,7 @@
       "player_id": null,
       "team_id": 1,
       "headshot_url": null,
-      "valid_until": "2026-12-13T02:00:00.000Z",
+      "valid_until": "2026-12-15T18:00:00.000Z",
       "confidence": "derived",
       "sources": [
         "board.json:standings",
@@ -352,45 +203,31 @@
       "category": "matchup"
     },
     {
-      "id": "starter-official-away",
-      "kind": "goalie",
-      "priority": 1,
-      "headline": "Official starter (away): Brandon Lavoie",
-      "detail": "Listed as starting on the published game sheet. Source: MHL game sheet (HockeyTech).",
-      "stat": null,
-      "player_id": 3766,
-      "team_id": null,
-      "headshot_url": null,
-      "valid_until": "2026-12-13T02:00:00.000Z",
+      "id": "active-goals-3848",
+      "kind": "streak",
+      "priority": 2,
+      "headline": "Peddigrew has scored in 2 straight",
+      "detail": "Active run through Dec 12.",
+      "stat": {
+        "value": "2",
+        "label": "game goal streak"
+      },
+      "player_id": 3848,
+      "team_id": 1,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3848.jpg",
+      "valid_until": null,
       "confidence": "fact",
       "sources": [
-        "board.json:next_game.official_starters.away"
+        "board.json:skaters[id=3848].last5"
       ],
-      "category": "matchup"
-    },
-    {
-      "id": "starter-official-home",
-      "kind": "goalie",
-      "priority": 1,
-      "headline": "Official starter (home): Louca Connolly",
-      "detail": "Listed as starting on the published game sheet. Source: MHL game sheet (HockeyTech).",
-      "stat": null,
-      "player_id": 3767,
-      "team_id": null,
-      "headshot_url": null,
-      "valid_until": "2026-12-13T02:00:00.000Z",
-      "confidence": "fact",
-      "sources": [
-        "board.json:next_game.official_starters.home"
-      ],
-      "category": "matchup"
+      "category": "streaks"
     },
     {
       "id": "extra-time-points",
       "kind": "team",
       "priority": 2,
       "headline": "12 of the Ramblers' 24 points came in extra time",
-      "detail": "Eight of 26 games went past regulation. Ramblers lost in OT at Valley most recently.",
+      "detail": "Eight of 27 games went past regulation. Ramblers lost in OT at Valley most recently.",
       "stat": {
         "value": "12 of 24",
         "label": "points in OT/SO games"
@@ -435,16 +272,16 @@
       "id": "h2h-last-season",
       "kind": "matchup",
       "priority": 2,
-      "headline": "Last year vs Truro: 4-4",
-      "detail": "Won 4 of 8: 2-2 at home, 2-2 on the road. Last met Mar 7: won 4-2 at home.",
+      "headline": "Last year vs Summerside: 6-2",
+      "detail": "Won 6 of 8: 4-0 at home, 2-2 on the road. Last met Feb 12: won 4-2 on the road.",
       "stat": {
-        "value": "4-4",
-        "label": "last season vs TRU"
+        "value": "6-2",
+        "label": "last season vs SWC"
       },
       "player_id": null,
-      "team_id": 3,
+      "team_id": 10,
       "headshot_url": null,
-      "valid_until": "2026-12-13T02:00:00.000Z",
+      "valid_until": "2026-12-15T18:00:00.000Z",
       "confidence": "fact",
       "sources": [
         "board.json:next_game.h2h_last_season"
@@ -455,16 +292,16 @@
       "id": "h2h-this-season",
       "kind": "matchup",
       "priority": 2,
-      "headline": "Season series vs Truro: 1-2",
-      "detail": "L 0-7 Oct 30, W 5-4 Nov 7, L 4-6 Nov 28.",
+      "headline": "Season series vs Summerside: 1-1",
+      "detail": "L 0-1 Oct 10, W 4-2 Oct 12.",
       "stat": {
-        "value": "1-2",
+        "value": "1-1",
         "label": "this season"
       },
       "player_id": null,
-      "team_id": 3,
+      "team_id": 10,
       "headshot_url": null,
-      "valid_until": "2026-12-13T02:00:00.000Z",
+      "valid_until": "2026-12-15T18:00:00.000Z",
       "confidence": "fact",
       "sources": [
         "board.json:next_game.h2h_this_season"
@@ -475,10 +312,10 @@
       "id": "milestone-3433",
       "kind": "milestone",
       "priority": 2,
-      "headline": "Weber: 2 games shy of 75, 3 goals shy of 10 (career)",
-      "detail": "Nathan Weber (#11, Riverview, NB) has 73 career MHL games and 7 career MHL goals.",
+      "headline": "Weber: 1 game shy of 75, 3 goals shy of 10 (career)",
+      "detail": "Nathan Weber (#11, Riverview, NB) has 74 career MHL games and 7 career MHL goals.",
       "stat": {
-        "value": "2",
+        "value": "1",
         "label": "to the next mark"
       },
       "player_id": 3433,
@@ -496,8 +333,8 @@
       "id": "milestone-3545",
       "kind": "milestone",
       "priority": 2,
-      "headline": "White: 3 goals shy of 10, 4 games shy of 100 (career)",
-      "detail": "Christian White (#4, Ottawa, ON) has 7 career MHL goals and 96 career MHL games.",
+      "headline": "White: 3 goals shy of 10, 3 games shy of 100 (career)",
+      "detail": "Christian White (#4, Ottawa, ON) has 7 career MHL goals and 97 career MHL games.",
       "stat": {
         "value": "3",
         "label": "to the next mark"
@@ -517,10 +354,10 @@
       "id": "milestone-3562",
       "kind": "milestone",
       "priority": 2,
-      "headline": "Wright is 2 games shy of 100 career MHL games",
-      "detail": "Elliot Wright (#13, St. John's, NL) has 98 career MHL games, 64 points in 98 games.",
+      "headline": "Wright is 1 game shy of 100 career MHL games",
+      "detail": "Elliot Wright (#13, St. John's, NL) has 99 career MHL games, 64 points in 99 games.",
       "stat": {
-        "value": "2",
+        "value": "1",
         "label": "games to 100"
       },
       "player_id": 3562,
@@ -538,11 +375,11 @@
       "id": "milestone-3756",
       "kind": "milestone",
       "priority": 2,
-      "headline": "Wheeler is 4 points shy of 50 career MHL points",
-      "detail": "Zach Wheeler (#19, Moncton, NB) has 46 career MHL points, 46 points in 70 games.",
+      "headline": "Wheeler: 4 points shy of 50, 4 games shy of 75 (career)",
+      "detail": "Zach Wheeler (#19, Moncton, NB) has 46 career MHL points and 71 career MHL games.",
       "stat": {
         "value": "4",
-        "label": "points to 50"
+        "label": "to the next mark"
       },
       "player_id": 3756,
       "team_id": 1,
@@ -559,11 +396,11 @@
       "id": "milestone-3848",
       "kind": "milestone",
       "priority": 2,
-      "headline": "Peddigrew is 4 points shy of 50 career MHL points",
-      "detail": "Ty Peddigrew (#7, St. John's, NL) has 46 career MHL points, 46 points in 70 games.",
+      "headline": "Peddigrew: 3 points shy of 50, 4 games shy of 75 (career)",
+      "detail": "Ty Peddigrew (#7, St. John's, NL) has 47 career MHL points and 71 career MHL games.",
       "stat": {
-        "value": "4",
-        "label": "points to 50"
+        "value": "3",
+        "label": "to the next mark"
       },
       "player_id": 3848,
       "team_id": 1,
@@ -580,16 +417,16 @@
       "id": "pp-vs-pk",
       "kind": "matchup",
       "priority": 2,
-      "headline": "Truro's power play meets the Ramblers' penalty kill",
-      "detail": "Truro scores on 32.7% of power plays (32 for 98, 1st). Ramblers kill 73% (73 of 100).",
+      "headline": "Summerside's power play meets the Ramblers' penalty kill",
+      "detail": "Summerside scores on 30.4% of power plays (31 for 102, 2nd). Ramblers kill 73.8%.",
       "stat": {
-        "value": "73%",
+        "value": "73.8%",
         "label": "Ramblers PK"
       },
       "player_id": null,
-      "team_id": 3,
+      "team_id": 10,
       "headshot_url": null,
-      "valid_until": "2026-12-13T02:00:00.000Z",
+      "valid_until": "2026-12-15T18:00:00.000Z",
       "confidence": "derived",
       "sources": [
         "board.json:standings",
@@ -602,7 +439,7 @@
       "kind": "player",
       "priority": 2,
       "headline": "17-year-old rookie Lyons has 18 points",
-      "detail": "9 goals, 9 assists. From Quispamsis, NB. 4th on the team.",
+      "detail": "9 goals, 9 assists. From Quispamsis, NB. 5th on the team.",
       "stat": {
         "value": "18",
         "label": "rookie points"
@@ -661,8 +498,8 @@
       "id": "division-race",
       "kind": "league",
       "priority": 3,
-      "headline": "South race: Valley 43, Truro 37, Summerside 36, Pictou Co...",
-      "detail": "Ramblers are 5th with 24 (26 GP). Yarmouth 21 follow. Top 4 qualify.",
+      "headline": "South race: Valley 43, Truro 39, Summerside 38, Pictou Co...",
+      "detail": "Ramblers are 5th with 24 (27 GP). Yarmouth 22 follow. Top 4 qualify.",
       "stat": {
         "value": "24",
         "label": "Ramblers points"
@@ -701,16 +538,16 @@
       "id": "opp-top-scorer",
       "kind": "matchup",
       "priority": 3,
-      "headline": "Watch Antoine Fontaine: Truro's points leader",
-      "detail": "#91 has 40 points (12 goals, 28 assists).",
+      "headline": "Watch Justin Ouellette: Summerside's points leader",
+      "detail": "#77 has 44 points (19 goals, 25 assists).",
       "stat": {
-        "value": "40",
-        "label": "Fontaine points"
+        "value": "44",
+        "label": "Ouellette points"
       },
       "player_id": null,
-      "team_id": 3,
-      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3924.jpg",
-      "valid_until": "2026-12-13T02:00:00.000Z",
+      "team_id": 10,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3904.jpg",
+      "valid_until": "2026-12-15T18:00:00.000Z",
       "confidence": "fact",
       "sources": [
         "board.json:next_game.opponent.leading_scorers[0]"
@@ -722,7 +559,7 @@
       "kind": "streak",
       "priority": 3,
       "headline": "Miller has had a point in 9 straight",
-      "detail": "Nov 7 to now: 7 goals and 11 assists. Still going.",
+      "detail": "Nov 7 to Dec 10: 7 goals and 11 assists. His longest run this season.",
       "stat": {
         "value": "9",
         "label": "game point streak"
@@ -742,9 +579,9 @@
       "kind": "matchup",
       "priority": 3,
       "headline": "Summerside's PP is No. 2 in the MHL; we see them twice",
-      "detail": "31.3% (30 for 96) against a Ramblers kill at 73%. Tue away, Thu home.",
+      "detail": "30.4% (31 for 102) against a Ramblers kill at 73.8%. Tue away, Thu home.",
       "stat": {
-        "value": "31.3%",
+        "value": "30.4%",
         "label": "Summerside PP"
       },
       "player_id": null,
@@ -784,7 +621,7 @@
       "kind": "player",
       "priority": 3,
       "headline": "Miller leads the Ramblers with 34 points",
-      "detail": "16 goals, 18 assists. Next: Wheeler 29, Wright 23, Lyons and Peddigrew 18.",
+      "detail": "16 goals, 18 assists. Next: Wheeler 29, Wright 23, Peddigrew 19, Lyons 18.",
       "stat": {
         "value": "34",
         "label": "Miller points"
@@ -805,7 +642,7 @@
       "kind": "team",
       "priority": 3,
       "headline": "17 different Ramblers have scored this season",
-      "detail": "Miller 16, Wright 13, Wheeler 12, Lyons 9, Duval 6, Peddigrew 5, Baxter 4, Ginnish 4, Dyke 3, Lau 3, Fraser 3, Reynolds 3, Weber 2, McNeil 2",
+      "detail": "Miller 16, Wright 13, Wheeler 12, Lyons 9, Peddigrew 6, Duval 6, Baxter 4, Reynolds 4, Ginnish 4, Dyke 3, Lau 3, Fraser 3, Weber 2, McNeil 2",
       "stat": {
         "value": "17",
         "label": "different goal scorers"
@@ -825,7 +662,7 @@
       "kind": "milestone",
       "priority": 4,
       "headline": "More career milestones within reach",
-      "detail": "Brock Lyons: 1 goal from 10. Ben Manos: 2 points from 25. Louis-Thomas Bédard: 2 games from 25. Jonathan Lau: 3 games from 25.",
+      "detail": "Brock Lyons: 1 goal from 10. Ben Manos: 1 point from 25. Louis-Thomas Bédard: 1 game from 25. Jonathan Lau: 3 games from 25.",
       "stat": {
         "value": "4",
         "label": "players near a milestone"
@@ -841,19 +678,19 @@
       "category": "streaks"
     },
     {
-      "id": "rematch-swc",
+      "id": "rematch-yar",
       "kind": "matchup",
       "priority": 4,
-      "headline": "Summerside rematch is Tuesday, Dec 15",
-      "detail": "Ramblers are 1-1 against Summerside this season (last meeting 4-2). The next one is on the road.",
+      "headline": "Yarmouth rematch is Friday, Dec 18",
+      "detail": "Ramblers are 0-3 against Yarmouth this season (last meeting 1-3). The next one is at Amherst Stadium.",
       "stat": {
-        "value": "1-1",
-        "label": "vs SWC this year"
+        "value": "0-3",
+        "label": "vs YAR this year"
       },
       "player_id": null,
-      "team_id": 10,
+      "team_id": 5,
       "headshot_url": null,
-      "valid_until": "2026-12-15T23:59:59-03:00",
+      "valid_until": "2026-12-18T23:59:59-03:00",
       "confidence": "fact",
       "sources": [
         "board.json:season_results",
@@ -866,7 +703,7 @@
       "kind": "team",
       "priority": 4,
       "headline": "The rookie class has 52 points and 25 goals",
-      "detail": "Ten rookie skaters: Lyons 18, Duval 12, Lau 9, Ginnish 8, McNeil 3, Boivin 1, Noah 1. That is 25 of the 88 skater goals.",
+      "detail": "Ten rookie skaters: Lyons 18, Duval 12, Lau 9, Ginnish 8, McNeil 3, Boivin 1, Noah 1. That is 25 of the 90 skater goals.",
       "stat": {
         "value": "52",
         "label": "rookie points"
@@ -905,10 +742,10 @@
       "id": "league-hot-streak",
       "kind": "streak",
       "priority": 5,
-      "headline": "Antoine Fontaine has a point in 16 straight",
-      "detail": "Truro: 8 goals and 19 assists since Oct 23. Longest active run on the MHL streaks list.",
+      "headline": "William Labranche has a point in 13 straight",
+      "detail": "Edmundston: 14 goals and 12 assists since Nov 6. Longest active run on the MHL streaks list.",
       "stat": {
-        "value": "16",
+        "value": "13",
         "label": "game point streak"
       },
       "player_id": null,
@@ -926,7 +763,7 @@
       "kind": "league",
       "priority": 5,
       "headline": "MHL scoring race: Larochelle (Edmundston) leads with 49",
-      "detail": "Labranche 48, Ouellette 43, Dupere 43, Bent 42. Larochelle (Edmundston) is scoring 2.04 points a game.",
+      "detail": "Labranche 48, Ouellette 44, Dupere 43, Bent 42. Larochelle (Edmundston) is scoring 2.04 points a game.",
       "stat": {
         "value": "49",
         "label": "Larochelle points"
@@ -945,17 +782,34 @@
       "id": "opp-goalie-history",
       "kind": "goalie",
       "priority": 5,
-      "headline": "Truro has split its goaltending this season",
-      "detail": "History only. Last 5 starts: Connolly 3, Rittenberg 2. Season SV%: Connolly .894, Rittenberg .906.",
+      "headline": "Summerside has split its goaltending this season",
+      "detail": "History only. Last 5 starts: Picard 4, Gladu 1. Season SV%: Picard .907, Gladu .859.",
       "stat": null,
       "player_id": null,
-      "team_id": 3,
+      "team_id": 10,
       "headshot_url": null,
-      "valid_until": "2026-12-13T02:00:00.000Z",
+      "valid_until": "2026-12-15T18:00:00.000Z",
       "confidence": "fact",
       "sources": [
         "board.json:next_game.opponent.goalie_starts_last5",
         "board.json:next_game.opponent.goalies"
+      ],
+      "category": "matchup"
+    },
+    {
+      "id": "starters-tba",
+      "kind": "goalie",
+      "priority": 5,
+      "headline": "Starting goalies: not official yet",
+      "detail": "Lineups are posted close to puck drop. Names go up here once they are official.",
+      "stat": null,
+      "player_id": null,
+      "team_id": null,
+      "headshot_url": null,
+      "valid_until": "2026-12-15T18:00:00.000Z",
+      "confidence": "fact",
+      "sources": [
+        "board.json:next_game.official_starters"
       ],
       "category": "matchup"
     }
@@ -968,11 +822,11 @@
       "pos": "LW",
       "pos_label": "Left Wing",
       "hometown": "Bedford, NS",
-      "gp": 26,
+      "gp": 27,
       "g": 16,
       "a": 18,
       "pts": 34,
-      "ppg": 1.31,
+      "ppg": 1.26,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
       "notable_rank_line": null
     },
@@ -983,11 +837,11 @@
         "number": 16,
         "pos": "LW",
         "rookie": false,
-        "gp": 26,
+        "gp": 27,
         "g": 16,
         "a": 18,
         "pts": 34,
-        "ppg": 1.31,
+        "ppg": 1.26,
         "pp_goals": 4,
         "last5_line": "3G, 6P in 5"
       },
@@ -997,11 +851,11 @@
         "number": 19,
         "pos": "C",
         "rookie": false,
-        "gp": 25,
+        "gp": 26,
         "g": 12,
         "a": 17,
         "pts": 29,
-        "ppg": 1.16,
+        "ppg": 1.12,
         "pp_goals": 5,
         "last5_line": "0G, 2P in 5"
       },
@@ -1011,25 +865,11 @@
         "number": 13,
         "pos": "C",
         "rookie": false,
-        "gp": 26,
+        "gp": 27,
         "g": 13,
         "a": 10,
         "pts": 23,
-        "ppg": 0.88,
-        "pp_goals": 1,
-        "last5_line": "1G, 1P in 5"
-      },
-      {
-        "id": 3867,
-        "name": "Brock Lyons",
-        "number": 9,
-        "pos": "LW",
-        "rookie": true,
-        "gp": 25,
-        "g": 9,
-        "a": 9,
-        "pts": 18,
-        "ppg": 0.72,
+        "ppg": 0.85,
         "pp_goals": 1,
         "last5_line": "1G, 1P in 5"
       },
@@ -1039,13 +879,27 @@
         "number": 7,
         "pos": "C",
         "rookie": false,
-        "gp": 23,
-        "g": 5,
+        "gp": 24,
+        "g": 6,
         "a": 13,
-        "pts": 18,
-        "ppg": 0.78,
+        "pts": 19,
+        "ppg": 0.79,
         "pp_goals": 2,
-        "last5_line": "2G, 2P in 5"
+        "last5_line": "3G, 3P in 5"
+      },
+      {
+        "id": 3867,
+        "name": "Brock Lyons",
+        "number": 9,
+        "pos": "LW",
+        "rookie": true,
+        "gp": 26,
+        "g": 9,
+        "a": 9,
+        "pts": 18,
+        "ppg": 0.69,
+        "pp_goals": 1,
+        "last5_line": "1G, 1P in 5"
       },
       {
         "id": 3833,
@@ -1053,11 +907,11 @@
         "number": 82,
         "pos": "D",
         "rookie": false,
-        "gp": 22,
+        "gp": 23,
         "g": 3,
         "a": 11,
         "pts": 14,
-        "ppg": 0.64,
+        "ppg": 0.61,
         "pp_goals": 0,
         "last5_line": "1G, 4P in 5"
       },
@@ -1067,11 +921,11 @@
         "number": 27,
         "pos": "C",
         "rookie": true,
-        "gp": 25,
+        "gp": 26,
         "g": 6,
         "a": 6,
         "pts": 12,
-        "ppg": 0.48,
+        "ppg": 0.46,
         "pp_goals": 1,
         "last5_line": "1G, 2P in 5"
       },
@@ -1081,27 +935,13 @@
         "number": 37,
         "pos": "LW",
         "rookie": false,
-        "gp": 24,
+        "gp": 25,
         "g": 4,
         "a": 8,
         "pts": 12,
-        "ppg": 0.5,
+        "ppg": 0.48,
         "pp_goals": 0,
         "last5_line": "0G, 1P in 5"
-      },
-      {
-        "id": 4025,
-        "name": "Jonathan Lau",
-        "number": 99,
-        "pos": "C",
-        "rookie": true,
-        "gp": 17,
-        "g": 3,
-        "a": 6,
-        "pts": 9,
-        "ppg": 0.53,
-        "pp_goals": 1,
-        "last5_line": "1G, 3P in 5"
       },
       {
         "id": 3433,
@@ -1109,16 +949,40 @@
         "number": 11,
         "pos": "LW",
         "rookie": false,
-        "gp": 26,
+        "gp": 27,
         "g": 2,
-        "a": 7,
-        "pts": 9,
-        "ppg": 0.35,
+        "a": 8,
+        "pts": 10,
+        "ppg": 0.37,
         "pp_goals": 0,
-        "last5_line": "0G, 0P in 5"
+        "last5_line": "0G, 1P in 5"
+      },
+      {
+        "id": 2760,
+        "name": "Darien Reynolds",
+        "number": 18,
+        "pos": "RW",
+        "rookie": false,
+        "gp": 24,
+        "g": 4,
+        "a": 5,
+        "pts": 9,
+        "ppg": 0.38,
+        "pp_goals": 2,
+        "last5_line": "2G, 3P in 5"
       }
     ],
     "milestones": [
+      {
+        "id": 3562,
+        "name": "Elliot Wright",
+        "number": 13,
+        "current": 99,
+        "milestone": 100,
+        "needs": 1,
+        "stat": "career MHL games",
+        "summary": "1 game from 100 career MHL games"
+      },
       {
         "id": 3867,
         "name": "Brock Lyons",
@@ -1130,54 +994,44 @@
         "summary": "1 goal from 10 career MHL goals"
       },
       {
-        "id": 3562,
-        "name": "Elliot Wright",
-        "number": 13,
-        "current": 98,
-        "milestone": 100,
-        "needs": 2,
-        "stat": "career MHL games",
-        "summary": "2 games from 100 career MHL games"
-      },
-      {
         "id": 3433,
         "name": "Nathan Weber",
         "number": 11,
-        "current": 73,
+        "current": 74,
         "milestone": 75,
-        "needs": 2,
+        "needs": 1,
         "stat": "career MHL games",
-        "summary": "2 games from 75 career MHL games"
+        "summary": "1 game from 75 career MHL games"
       },
       {
         "id": 3192,
         "name": "Ben Manos",
         "number": 10,
-        "current": 23,
+        "current": 24,
         "milestone": 25,
-        "needs": 2,
+        "needs": 1,
         "stat": "career MHL points",
-        "summary": "2 points from 25 career MHL points"
+        "summary": "1 point from 25 career MHL points"
       },
       {
         "id": 4023,
         "name": "Louis-Thomas Bédard",
         "number": 21,
-        "current": 23,
+        "current": 24,
         "milestone": 25,
-        "needs": 2,
+        "needs": 1,
         "stat": "career MHL games",
-        "summary": "2 games from 25 career MHL games"
+        "summary": "1 game from 25 career MHL games"
       },
       {
-        "id": 4025,
-        "name": "Jonathan Lau",
-        "number": 99,
-        "current": 22,
-        "milestone": 25,
+        "id": 3848,
+        "name": "Ty Peddigrew",
+        "number": 7,
+        "current": 47,
+        "milestone": 50,
         "needs": 3,
-        "stat": "career MHL games",
-        "summary": "3 games from 25 career MHL games"
+        "stat": "career MHL points",
+        "summary": "3 points from 50 career MHL points"
       }
     ]
   },
@@ -1190,16 +1044,24 @@
         "number": 29,
         "hometown": "Lower Sackville, NS",
         "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3766.jpg",
-        "gp": 21,
-        "gs": 20,
+        "gp": 22,
+        "gs": 21,
         "w": 8,
-        "l": 10,
+        "l": 11,
         "otl": 2,
-        "sv_pct": 0.907,
-        "gaa": 3.54,
+        "sv_pct": 0.906,
+        "gaa": 3.57,
         "so": 0,
-        "last_start_date": "2026-12-10",
+        "last_start_date": "2026-12-12",
         "recent_starts": [
+          {
+            "date": "2026-12-12",
+            "opp": "TRU",
+            "dec": "L",
+            "sv": 36,
+            "sa": 40,
+            "ga": 4
+          },
           {
             "date": "2026-12-10",
             "opp": "PCC",
@@ -1231,14 +1093,6 @@
             "sv": 2,
             "sa": 5,
             "ga": 3
-          },
-          {
-            "date": "2026-11-11",
-            "opp": "YAR",
-            "dec": "SOL",
-            "sv": 13,
-            "sa": 18,
-            "ga": 5
           }
         ]
       },
@@ -1306,13 +1160,13 @@
         "abbr": "VAL",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/4.jpg",
         "is_ramblers": false,
-        "gp": 30,
+        "gp": 31,
         "w": 21,
-        "l": 8,
+        "l": 9,
         "ot": 1,
         "pts": 43,
-        "diff": 32,
-        "streak": "1-0-0-0",
+        "diff": 30,
+        "streak": "0-1-0-0",
         "last10": "5⁠–⁠5⁠–⁠0⁠–⁠0"
       },
       {
@@ -1321,13 +1175,13 @@
         "abbr": "TRU",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/3.jpg",
         "is_ramblers": false,
-        "gp": 27,
-        "w": 17,
+        "gp": 28,
+        "w": 18,
         "l": 7,
         "ot": 3,
-        "pts": 37,
-        "diff": 35,
-        "streak": "1-0-0-0",
+        "pts": 39,
+        "diff": 38,
+        "streak": "2-0-0-0",
         "last10": "6⁠–⁠4⁠–⁠0⁠–⁠0"
       },
       {
@@ -1336,13 +1190,13 @@
         "abbr": "SWC",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/10.jpg",
         "is_ramblers": false,
-        "gp": 28,
-        "w": 17,
+        "gp": 29,
+        "w": 18,
         "l": 9,
         "ot": 2,
-        "pts": 36,
-        "diff": 14,
-        "streak": "0-1-0-0",
+        "pts": 38,
+        "diff": 16,
+        "streak": "1-0-0-0",
         "last10": "8⁠–⁠2⁠–⁠0⁠–⁠0"
       },
       {
@@ -1366,13 +1220,13 @@
         "abbr": "AMH",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/1.jpg",
         "is_ramblers": true,
-        "gp": 26,
+        "gp": 27,
         "w": 10,
-        "l": 12,
+        "l": 13,
         "ot": 4,
         "pts": 24,
-        "diff": -21,
-        "streak": "1-0-0-0",
+        "diff": -24,
+        "streak": "0-1-0-0",
         "last10": "4⁠–⁠4⁠–⁠1⁠–⁠1"
       },
       {
@@ -1381,50 +1235,68 @@
         "abbr": "YAR",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/5.jpg",
         "is_ramblers": false,
-        "gp": 32,
+        "gp": 33,
         "w": 10,
         "l": 21,
-        "ot": 1,
-        "pts": 21,
-        "diff": -45,
-        "streak": "1-0-0-0",
-        "last10": "4⁠–⁠6⁠–⁠0⁠–⁠0"
+        "ot": 2,
+        "pts": 22,
+        "diff": -46,
+        "streak": "1-0-0-1",
+        "last10": "3⁠–⁠6⁠–⁠0⁠–⁠1"
       }
     ],
     "team_numbers": [
       {
-        "value": "10⁠–⁠12⁠–⁠2⁠–⁠2",
+        "value": "10⁠–⁠13⁠–⁠2⁠–⁠2",
         "label": "Overall Record",
         "badge": null
       },
       {
         "value": "5⁠–⁠5⁠–⁠1⁠–⁠1",
-        "label": "Home · Road 5⁠–⁠7⁠–⁠1⁠–⁠1",
+        "label": "Home · Road 5⁠–⁠8⁠–⁠1⁠–⁠1",
         "badge": null
       },
       {
-        "value": "3.31",
+        "value": "3.26",
         "label": "Goals For / Game",
         "badge": null
       },
       {
-        "value": "4.12",
+        "value": "4.15",
         "label": "Goals Against / Game",
         "badge": null
       },
       {
-        "value": "18.1%",
+        "value": "17.4%",
         "label": "Power Play",
         "badge": null
       },
       {
-        "value": "73.0%",
+        "value": "73.8%",
         "label": "Penalty Kill",
         "badge": null
       }
     ]
   },
   "recent_form": [
+    {
+      "id": 5163,
+      "date": "2026-12-12",
+      "home": false,
+      "result": "L",
+      "ot_so": null,
+      "score": {
+        "for": 2,
+        "against": 5
+      },
+      "opponent": {
+        "name": "Truro Bearcats",
+        "abbr": "TRU",
+        "short_name": "Bearcats",
+        "logo_url": "https://assets.leaguestat.com/mhl/logos/3.jpg"
+      },
+      "scorers_count": 0
+    },
     {
       "id": 5155,
       "date": "2026-12-10",
@@ -1550,39 +1422,9 @@
         "logo_url": "https://assets.leaguestat.com/mhl/logos/7.jpg"
       },
       "scorers_count": 4
-    },
-    {
-      "id": 5104,
-      "date": "2026-11-11",
-      "home": true,
-      "result": "SOL",
-      "ot_so": "SO",
-      "score": {
-        "for": 5,
-        "against": 6
-      },
-      "opponent": {
-        "name": "Yarmouth Mariners",
-        "abbr": "YAR",
-        "short_name": "Mariners",
-        "logo_url": "https://assets.leaguestat.com/mhl/logos/5.jpg"
-      },
-      "scorers_count": 5
     }
   ],
   "upcoming": [
-    {
-      "id": 5163,
-      "start_iso": "2026-12-12T19:00:00-04:00",
-      "home": false,
-      "venue": "Rath Eastlink Community Centre",
-      "opponent": {
-        "name": "Truro Bearcats",
-        "abbr": "TRU",
-        "short_name": "Bearcats",
-        "logo_url": "https://assets.leaguestat.com/mhl/logos/3.jpg"
-      }
-    },
     {
       "id": 5167,
       "start_iso": "2026-12-15T11:00:00-04:00",
@@ -1654,8 +1496,20 @@
         "short_name": "Bearcats",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/3.jpg"
       }
+    },
+    {
+      "id": 5195,
+      "start_iso": "2027-01-09T19:00:00-04:00",
+      "home": true,
+      "venue": "Amherst Stadium",
+      "opponent": {
+        "name": "West Kent Steamers",
+        "abbr": "WKS",
+        "short_name": "Steamers",
+        "logo_url": "https://assets.leaguestat.com/mhl/logos/6.jpg"
+      }
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "51a9f06a7424699c42f0927871b78d3092fbf2cfc618af5e47f92297bab5e90f"
+  "content_hash": "fab114337a990bfe04d7dcb08426f072209d5426096ae7fe2d8c05326b58b6b8"
 }

@@ -7,16 +7,16 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-12T22:36:24.136Z",
+  "updated_at": "2026-12-13T22:04:30.605Z",
   "summary": {
-    "games_played": 26,
+    "games_played": 27,
     "wins": 10,
-    "losses": 12,
+    "losses": 13,
     "ot_losses": 4,
     "shootout_losses": 1,
     "points": 24,
-    "goals_for": 86,
-    "goals_against": 107,
+    "goals_for": 88,
+    "goals_against": 112,
     "home_record": {
       "wins": 5,
       "losses": 5,
@@ -24,11 +24,11 @@
     },
     "away_record": {
       "wins": 5,
-      "losses": 7,
+      "losses": 8,
       "ot_losses": 2
     },
-    "goal_differential": -21,
-    "record": "10-12-4"
+    "goal_differential": -24,
+    "record": "10-13-4"
   },
   "playoff_summary": {
     "games_played": 0,
@@ -53,6 +53,829 @@
     "record": "0-0-0"
   },
   "games": [
+    {
+      "game_id": "5163",
+      "season_id": 46,
+      "date": "2026-12-12",
+      "date_time": "2026-12-12T19:00:00-04:00",
+      "opponent": {
+        "team_id": 3,
+        "team_name": "Truro Bearcats",
+        "team_code": "TRU"
+      },
+      "home_game": false,
+      "playoff": false,
+      "schedule_notes": "",
+      "venue": "Rath Eastlink Community Centre",
+      "result": {
+        "won": false,
+        "ramblers_score": 2,
+        "opponent_score": 5,
+        "overtime": false,
+        "shootout": false,
+        "final_score": "2-5"
+      },
+      "attendance": 467,
+      "scoring": [
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "14:52",
+          "team": "amherst-ramblers",
+          "scorer": {
+            "player_id": "mhl-3848",
+            "name": "Ty Peddigrew",
+            "number": 7,
+            "position": "C"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-2760",
+              "name": "Darien Reynolds",
+              "number": 18
+            },
+            {
+              "player_id": "mhl-3192",
+              "name": "Ben Manos",
+              "number": 10
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "3:25",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-3867",
+            "name": "Cédrik Laberge",
+            "number": 9,
+            "position": "C"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3433",
+              "name": "Callum Aucoin",
+              "number": 11
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "9:22",
+          "team": "opponent",
+          "scorer": {
+            "name": "Ryan Small",
+            "number": 89,
+            "position": "C"
+          },
+          "assists": [
+            {
+              "name": "Rylan Sutherland",
+              "number": 96
+            },
+            {
+              "name": "Tristan St.Gelais",
+              "number": 73
+            }
+          ],
+          "power_play": false,
+          "short_handed": true,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "5:22",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-3243",
+            "name": "Drew Keiver",
+            "number": 15,
+            "position": "RW"
+          },
+          "assists": [
+            {
+              "name": "Rylan Sutherland",
+              "number": 96
+            },
+            {
+              "player_id": "mhl-3756",
+              "name": "Matthew Merryweather",
+              "number": 19
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": true,
+          "empty_net": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "12:48",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-3867",
+            "name": "Cédrik Laberge",
+            "number": 9,
+            "position": "C"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3243",
+              "name": "Drew Keiver",
+              "number": 15
+            }
+          ],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "17:16",
+          "team": "amherst-ramblers",
+          "scorer": {
+            "player_id": "mhl-2760",
+            "name": "Darien Reynolds",
+            "number": 18,
+            "position": "RW"
+          },
+          "assists": [
+            {
+              "player_id": "mhl-3433",
+              "name": "Nathan Weber",
+              "number": 11
+            }
+          ],
+          "power_play": false,
+          "short_handed": true,
+          "game_winning": false,
+          "empty_net": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "18:46",
+          "team": "opponent",
+          "scorer": {
+            "player_id": "mhl-3243",
+            "name": "Drew Keiver",
+            "number": 15,
+            "position": "RW"
+          },
+          "assists": [],
+          "power_play": false,
+          "short_handed": false,
+          "game_winning": false,
+          "empty_net": true
+        }
+      ],
+      "penalties": [
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "02:20",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3562",
+            "name": "Elliot Wright",
+            "number": 13,
+            "position": "C"
+          },
+          "infraction": "Slashing - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "09:36",
+          "team": "opponent",
+          "player": {
+            "name": "Chace Munden",
+            "number": 21,
+            "position": "RW"
+          },
+          "infraction": "Tripping - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "18:06",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3848",
+            "name": "Ty Peddigrew",
+            "number": 7,
+            "position": "C"
+          },
+          "infraction": "Unsportsmanlike Conduct - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 1,
+          "period_name": "1st",
+          "time": "18:06",
+          "team": "opponent",
+          "player": {
+            "name": "Drew Keiver",
+            "number": 15,
+            "position": "RW"
+          },
+          "infraction": "High Sticking - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "08:46",
+          "team": "opponent",
+          "player": {
+            "name": "Matthew Merryweather",
+            "number": 19,
+            "position": "D"
+          },
+          "infraction": "Tripping - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "10:50",
+          "team": "opponent",
+          "player": {
+            "name": "Jayden Connors",
+            "number": 44,
+            "position": "D"
+          },
+          "infraction": "Tripping - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 2,
+          "period_name": "2nd",
+          "time": "17:17",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3833",
+            "name": "Owen Dyke",
+            "number": 82,
+            "position": "D"
+          },
+          "infraction": "Interference - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "13:45",
+          "team": "opponent",
+          "player": {
+            "name": "James Martin",
+            "number": 26,
+            "position": "RW"
+          },
+          "infraction": "Unsportsmanlike Conduct - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "16:34",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3399",
+            "name": "Patrick Baxter",
+            "number": 37,
+            "position": "LW"
+          },
+          "infraction": "High Sticking - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "19:41",
+          "team": "ramblers",
+          "player": {
+            "player_id": "mhl-3226",
+            "name": "Jeremie Richard",
+            "number": 77,
+            "position": "D"
+          },
+          "infraction": "Cross Checking - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        },
+        {
+          "period": 3,
+          "period_name": "3rd",
+          "time": "19:41",
+          "team": "opponent",
+          "player": {
+            "name": "James Martin",
+            "number": 26,
+            "position": "RW"
+          },
+          "infraction": "Cross Checking - Minor",
+          "minutes": 2,
+          "duration": 2,
+          "is_bench": false
+        }
+      ],
+      "player_stats": {
+        "mhl-3848": {
+          "position": "C",
+          "goals": 1,
+          "assists": 0,
+          "points": 1,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3867": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3192": {
+          "position": "D",
+          "goals": 0,
+          "assists": 1,
+          "points": 1,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3433": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 1,
+          "points": 1,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3562": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3243": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-2794": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-2760": {
+          "position": "RW",
+          "goals": 1,
+          "assists": 1,
+          "points": 2,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3756": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3322": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4119": {
+          "position": "C",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3647": {
+          "position": "RW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3399": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4138": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3226": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3833": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3903": {
+          "position": "D",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-3766": {
+          "position": "G",
+          "saves": 36,
+          "shots_against": 40,
+          "goals_against": 4,
+          "save_percentage": "0.000",
+          "time_on_ice": "58:26"
+        },
+        "mhl-3187": {
+          "position": "G",
+          "saves": 0,
+          "shots_against": 0,
+          "goals_against": 0,
+          "save_percentage": "0.000",
+          "time_on_ice": "00:00"
+        }
+      },
+      "box_score": {
+        "shots_by_period": {
+          "ramblers": {
+            "period1": 7,
+            "period2": 9,
+            "period3": 10,
+            "total": 26
+          },
+          "opponent": {
+            "period1": 14,
+            "period2": 9,
+            "period3": 18,
+            "total": 41
+          }
+        },
+        "scoring_by_period": {
+          "ramblers": {
+            "period1": 1,
+            "period2": 0,
+            "period3": 1,
+            "total": 2
+          },
+          "opponent": {
+            "period1": 0,
+            "period2": 2,
+            "period3": 3,
+            "total": 5
+          }
+        },
+        "power_play_summary": {
+          "ramblers": {
+            "power_play_goals": 0,
+            "power_play_opportunities": 4,
+            "penalty_minutes": 10,
+            "penalties": 5
+          },
+          "opponent": {
+            "power_play_goals": 0,
+            "power_play_opportunities": 3,
+            "penalty_minutes": 12,
+            "penalties": 6
+          }
+        },
+        "goaltenders": {
+          "ramblers": [
+            {
+              "name": "Brandon Lavoie",
+              "time_on_ice": "58:26",
+              "saves": 36,
+              "shots_against": 40,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/18:26",
+              "decision": "L"
+            }
+          ],
+          "opponent": [
+            {
+              "name": "Louca Connolly",
+              "time_on_ice": "60:00",
+              "saves": 24,
+              "shots_against": 26,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/20:00",
+              "decision": "W"
+            }
+          ]
+        },
+        "shootout": null,
+        "three_stars": null,
+        "penalties": [
+          {
+            "period": 1,
+            "time": "18:06",
+            "team": "ramblers",
+            "player": {
+              "name": "Ty Peddigrew",
+              "number": null
+            },
+            "infraction": "Unsportsmanlike Conduct - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "18:06",
+            "team": "opponent",
+            "player": {
+              "name": "Drew Keiver",
+              "number": null
+            },
+            "infraction": "High Sticking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "09:36",
+            "team": "opponent",
+            "player": {
+              "name": "Chace Munden",
+              "number": null
+            },
+            "infraction": "Tripping - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "02:20",
+            "team": "ramblers",
+            "player": {
+              "name": "Elliot Wright",
+              "number": null
+            },
+            "infraction": "Slashing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "17:17",
+            "team": "ramblers",
+            "player": {
+              "name": "Owen Dyke",
+              "number": null
+            },
+            "infraction": "Interference - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "10:50",
+            "team": "opponent",
+            "player": {
+              "name": "Jayden Connors",
+              "number": null
+            },
+            "infraction": "Tripping - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "08:46",
+            "team": "opponent",
+            "player": {
+              "name": "Matthew Merryweather",
+              "number": null
+            },
+            "infraction": "Tripping - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "19:41",
+            "team": "ramblers",
+            "player": {
+              "name": "Jeremie Richard",
+              "number": null
+            },
+            "infraction": "Cross Checking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "19:41",
+            "team": "opponent",
+            "player": {
+              "name": "James Martin",
+              "number": null
+            },
+            "infraction": "Cross Checking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "16:34",
+            "team": "ramblers",
+            "player": {
+              "name": "Patrick Baxter",
+              "number": null
+            },
+            "infraction": "High Sticking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "13:45",
+            "team": "opponent",
+            "player": {
+              "name": "James Martin",
+              "number": null
+            },
+            "infraction": "Unsportsmanlike Conduct - Minor",
+            "minutes": 2
+          }
+        ]
+      },
+      "game_info": {
+        "arena": "Rath Eastlink Community Centre Attendance: 467 Start: 7:03 pm AST End: 9:22 pm AST Length: 2:19",
+        "attendance": 467,
+        "start_time": "7:03 pm AST",
+        "end_time": "9:22 pm AST",
+        "duration": "2:19",
+        "referees": [
+          {
+            "name": "Doug Bannister",
+            "number": 0
+          },
+          {
+            "name": "Shawn Gilligan",
+            "number": 0
+          }
+        ],
+        "linesmen": [
+          {
+            "name": "Clayton Floyd",
+            "number": 0
+          },
+          {
+            "name": "Ryan Morrison",
+            "number": 0
+          }
+        ]
+      }
+    },
     {
       "game_id": "5155",
       "season_id": 46,
