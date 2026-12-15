@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 3,
-  "updated_at": "2026-12-13T22:02:40.476Z",
+  "updated_at": "2026-12-15T02:25:00.518Z",
   "player_count": 29,
   "players": [
     {
@@ -31,19 +31,19 @@
       "stats": {
         "games_played": 28,
         "goals": 10,
-        "assists": 12,
-        "points": 22,
+        "assists": 13,
+        "points": 23,
         "plus_minus": 0,
         "penalty_minutes": 8,
         "power_play_goals": 1,
-        "power_play_assists": 2,
-        "power_play_points": 3,
+        "power_play_assists": 3,
+        "power_play_points": 4,
         "short_handed_goals": 0,
         "short_handed_assists": 2,
         "short_handed_points": 2,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.79
+        "points_per_game": 0.82
       },
       "hockeytech_id": "3593",
       "person_id": "4197",
@@ -74,19 +74,19 @@
       "stats": {
         "games_played": 28,
         "goals": 23,
-        "assists": 14,
-        "points": 37,
+        "assists": 13,
+        "points": 36,
         "plus_minus": 0,
         "penalty_minutes": 14,
         "power_play_goals": 10,
-        "power_play_assists": 4,
-        "power_play_points": 14,
+        "power_play_assists": 3,
+        "power_play_points": 13,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 3,
         "overtime_goals": 0,
-        "points_per_game": 1.32
+        "points_per_game": 1.29
       },
       "hockeytech_id": "4126",
       "person_id": "4800",
@@ -161,8 +161,8 @@
       "stats": {
         "games_played": 28,
         "goals": 14,
-        "assists": 23,
-        "points": 37,
+        "assists": 22,
+        "points": 36,
         "plus_minus": 0,
         "penalty_minutes": 16,
         "power_play_goals": 7,
@@ -173,7 +173,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 4,
         "overtime_goals": 0,
-        "points_per_game": 1.32
+        "points_per_game": 1.29
       },
       "hockeytech_id": "3814",
       "person_id": "4432",
@@ -204,8 +204,8 @@
       "stats": {
         "games_played": 13,
         "goals": 3,
-        "assists": 6,
-        "points": 9,
+        "assists": 5,
+        "points": 8,
         "plus_minus": 0,
         "penalty_minutes": 2,
         "power_play_goals": 0,
@@ -216,7 +216,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.69
+        "points_per_game": 0.62
       },
       "hockeytech_id": "3834",
       "person_id": "4452",
@@ -564,8 +564,8 @@
         "losses": 6,
         "ot_losses": 1,
         "minutes_played": 1147,
-        "saves": 507,
-        "shots": 566,
+        "saves": 508,
+        "shots": 567,
         "goals_against": 59,
         "shutouts": 0,
         "save_percentage": 0.896,
@@ -725,19 +725,19 @@
       "stats": {
         "games_played": 26,
         "goals": 2,
-        "assists": 6,
-        "points": 8,
+        "assists": 5,
+        "points": 7,
         "plus_minus": 0,
         "penalty_minutes": 12,
         "power_play_goals": 0,
         "power_play_assists": 1,
         "power_play_points": 1,
         "short_handed_goals": 0,
-        "short_handed_assists": 1,
-        "short_handed_points": 1,
+        "short_handed_assists": 0,
+        "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.31
+        "points_per_game": 0.27
       },
       "hockeytech_id": "3815",
       "person_id": "4433",
@@ -796,8 +796,8 @@
       "stats": {
         "games_played": 34,
         "goals": 11,
-        "assists": 15,
-        "points": 26,
+        "assists": 14,
+        "points": 25,
         "plus_minus": 0,
         "penalty_minutes": 75,
         "power_play_goals": 5,
@@ -808,7 +808,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.76
+        "points_per_game": 0.74
       },
       "hockeytech_id": "2832",
       "person_id": "3259",

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-13T22:04:59.189Z",
-  "source_generated_at": "2026-12-13T22:04:58.788Z",
+  "built_at": "2026-12-15T02:27:24.400Z",
+  "source_generated_at": "2026-12-15T02:27:24.351Z",
   "edition": {
     "number": 27,
     "season": "2026-27",
@@ -742,10 +742,10 @@
       "id": "league-hot-streak",
       "kind": "streak",
       "priority": 5,
-      "headline": "William Labranche has a point in 13 straight",
-      "detail": "Edmundston: 14 goals and 12 assists since Nov 6. Longest active run on the MHL streaks list.",
+      "headline": "William Labranche has a point in 14 straight",
+      "detail": "Edmundston: 14 goals and 13 assists since Nov 6. Longest active run on the MHL streaks list.",
       "stat": {
-        "value": "13",
+        "value": "14",
         "label": "game point streak"
       },
       "player_id": null,
@@ -762,10 +762,10 @@
       "id": "league-scoring-race",
       "kind": "league",
       "priority": 5,
-      "headline": "MHL scoring race: Larochelle (Edmundston) leads with 49",
-      "detail": "Labranche 48, Ouellette 44, Dupere 43, Bent 42. Larochelle (Edmundston) is scoring 2.04 points a game.",
+      "headline": "MHL scoring race: Larochelle (Edmundston) leads with 51",
+      "detail": "Labranche 49, Ouellette 44, Dupere 43, Bent 42. Larochelle (Edmundston) is scoring 2.04 points a game.",
       "stat": {
-        "value": "49",
+        "value": "51",
         "label": "Larochelle points"
       },
       "player_id": null,
@@ -1451,7 +1451,7 @@
     },
     {
       "id": 5176,
-      "start_iso": "2026-12-19T19:00:00-04:00",
+      "start_iso": "2026-12-19T19:30:00-04:00",
       "home": false,
       "venue": "Kings Mutual Century Centre",
       "opponent": {
@@ -1511,5 +1511,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "fab114337a990bfe04d7dcb08426f072209d5426096ae7fe2d8c05326b58b6b8"
+  "content_hash": "e30f7b1067a4d06dde62852da3a04d40044f39a2827fa79325220a9d7a691b42"
 }

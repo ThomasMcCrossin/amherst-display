@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T22:02:37.484Z",
+  "generated_at": "2026-12-15T02:24:56.522Z",
   "timezone": "America/Halifax",
   "events": [
     {
@@ -327,7 +327,7 @@
       "away_team": "Amherst Ramblers",
       "home_slug": "valley-wildcats",
       "away_slug": "amherst-ramblers",
-      "start": "2026-12-19T19:00:00-04:00",
+      "start": "2026-12-19T19:30:00-04:00",
       "location": "Kings Mutual Century Centre",
       "game_id": "5176",
       "season_id": "46"
