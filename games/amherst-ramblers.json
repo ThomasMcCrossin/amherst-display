@@ -7,7 +7,7 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-16T02:31:44.240Z",
+  "updated_at": "2026-12-16T17:30:45.638Z",
   "summary": {
     "games_played": 28,
     "wins": 11,
@@ -1002,12 +1002,384 @@
         },
         "mhl-3187": {
           "position": "G",
-          "saves": 42,
-          "shots_against": 43,
+          "saves": 39,
+          "shots_against": 40,
           "goals_against": 1,
           "save_percentage": "0.000",
           "time_on_ice": "60:00"
         }
+      },
+      "box_score": {
+        "shots_by_period": {
+          "ramblers": {
+            "period1": 9,
+            "period2": 3,
+            "period3": 12,
+            "total": 24
+          },
+          "opponent": {
+            "period1": 9,
+            "period2": 22,
+            "period3": 9,
+            "total": 40
+          }
+        },
+        "scoring_by_period": {
+          "ramblers": {
+            "period1": 3,
+            "period2": 0,
+            "period3": 2,
+            "total": 5
+          },
+          "opponent": {
+            "period1": 0,
+            "period2": 0,
+            "period3": 1,
+            "total": 1
+          }
+        },
+        "power_play_summary": {
+          "ramblers": {
+            "power_play_goals": 1,
+            "power_play_opportunities": 5,
+            "penalty_minutes": 81,
+            "penalties": 16
+          },
+          "opponent": {
+            "power_play_goals": 0,
+            "power_play_opportunities": 4,
+            "penalty_minutes": 85,
+            "penalties": 18
+          }
+        },
+        "goaltenders": {
+          "ramblers": [
+            {
+              "name": "Hudson Bradley",
+              "time_on_ice": "60:00",
+              "saves": 39,
+              "shots_against": 40,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/20:00",
+              "decision": "W"
+            }
+          ],
+          "opponent": [
+            {
+              "name": "Max Picard",
+              "time_on_ice": "57:48",
+              "saves": 19,
+              "shots_against": 23,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/17:48",
+              "decision": "L"
+            },
+            {
+              "name": "Max Picard",
+              "time_on_ice": "02:03",
+              "saves": 0,
+              "shots_against": 0,
+              "on_ice": "3rd/17:57",
+              "off_ice": "3rd/20:00",
+              "decision": "L"
+            }
+          ]
+        },
+        "shootout": null,
+        "three_stars": null,
+        "penalties": [
+          {
+            "period": 1,
+            "time": "17:39",
+            "team": "opponent",
+            "player": {
+              "name": "Declan MacLauchlan",
+              "number": null
+            },
+            "infraction": "Slashing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "14:21",
+            "team": "opponent",
+            "player": {
+              "name": "Jordan Shaw",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "11:06",
+            "team": "ramblers",
+            "player": {
+              "name": "Cohen McNeil",
+              "number": null
+            },
+            "infraction": "Unsportsmanlike Conduct - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "06:15",
+            "team": "ramblers",
+            "player": {
+              "name": "Evan Nicholson",
+              "number": null
+            },
+            "infraction": "High Sticking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "03:25",
+            "team": "opponent",
+            "player": {
+              "name": "Kaidan Sahajpal",
+              "number": null
+            },
+            "infraction": "Tripping - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "02:22",
+            "team": "ramblers",
+            "player": {
+              "name": "Jax Ginnish",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "02:22",
+            "team": "ramblers",
+            "player": {
+              "name": "Jeremie Richard",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "02:22",
+            "team": "opponent",
+            "player": {
+              "name": "Matthew Andersen",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "02:22",
+            "team": "opponent",
+            "player": {
+              "name": "Colby Monette",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "16:18",
+            "team": "ramblers",
+            "player": {
+              "name": "Nathan Weber",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "16:18",
+            "team": "opponent",
+            "player": {
+              "name": "Seth Lawless",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "12:38",
+            "team": "ramblers",
+            "player": {
+              "name": "Zach Wheeler",
+              "number": null
+            },
+            "infraction": "Slashing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "01:44",
+            "team": "ramblers",
+            "player": {
+              "name": "Ben Manos",
+              "number": null
+            },
+            "infraction": "Fighting - Major",
+            "minutes": 5
+          },
+          {
+            "period": 2,
+            "time": "01:44",
+            "team": "opponent",
+            "player": {
+              "name": "Maverick Hayes",
+              "number": null
+            },
+            "infraction": "Fighting - Major",
+            "minutes": 5
+          },
+          {
+            "period": 3,
+            "time": "18:45",
+            "team": "ramblers",
+            "player": {
+              "name": "Ethan Fraser",
+              "number": null
+            },
+            "infraction": "Fighting - Major",
+            "minutes": 5
+          },
+          {
+            "period": 3,
+            "time": "18:45",
+            "team": "ramblers",
+            "player": {
+              "name": "Brock Lyons",
+              "number": null
+            },
+            "infraction": "Slashing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "18:45",
+            "team": "ramblers",
+            "player": {
+              "name": "Max Sheppard",
+              "number": null
+            },
+            "infraction": "Fighting - Major",
+            "minutes": 5
+          },
+          {
+            "period": 3,
+            "time": "18:45",
+            "team": "opponent",
+            "player": {
+              "name": "Seth Lawless",
+              "number": null
+            },
+            "infraction": "Fighting - Major",
+            "minutes": 5
+          },
+          {
+            "period": 3,
+            "time": "18:45",
+            "team": "opponent",
+            "player": {
+              "name": "Matthew MacLean",
+              "number": null
+            },
+            "infraction": "Instigator - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "18:45",
+            "team": "opponent",
+            "player": {
+              "name": "Matthew MacLean",
+              "number": null
+            },
+            "infraction": "Fighting - Major",
+            "minutes": 5
+          },
+          {
+            "period": 3,
+            "time": "18:45",
+            "team": "opponent",
+            "player": {
+              "name": "Owen MacPherson",
+              "number": null
+            },
+            "infraction": "Cross Checking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "18:06",
+            "team": "opponent",
+            "player": {
+              "name": "Matthew Andersen",
+              "number": null
+            },
+            "infraction": "Cross Checking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "10:15",
+            "team": "opponent",
+            "player": {
+              "name": "Michael Arsenault",
+              "number": null
+            },
+            "infraction": "Boarding - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "06:24",
+            "team": "ramblers",
+            "player": {
+              "name": "Owen Dyke",
+              "number": null
+            },
+            "infraction": "Boarding - Minor",
+            "minutes": 2
+          }
+        ]
+      },
+      "game_info": {
+        "arena": "Credit Union Place Attendance: 3740 Start: 11:00 am AST End: 1:38 pm AST Length: 2:38",
+        "attendance": 3740,
+        "start_time": "11:00 am AST",
+        "end_time": "1:38 pm AST",
+        "duration": "2:38",
+        "referees": [
+          {
+            "name": "Tanner Doiron",
+            "number": 0
+          },
+          {
+            "name": "Jack MacKinnon",
+            "number": 0
+          }
+        ],
+        "linesmen": [
+          {
+            "name": "Blake VanderVelden",
+            "number": 0
+          },
+          {
+            "name": "Dylan Cooper",
+            "number": 0
+          }
+        ]
       }
     },
     {
@@ -1619,16 +1991,16 @@
       "box_score": {
         "shots_by_period": {
           "ramblers": {
-            "period1": 7,
-            "period2": 9,
-            "period3": 10,
-            "total": 26
+            "period1": 8,
+            "period2": 7,
+            "period3": 7,
+            "total": 22
           },
           "opponent": {
-            "period1": 14,
-            "period2": 9,
-            "period3": 18,
-            "total": 41
+            "period1": 18,
+            "period2": 10,
+            "period3": 17,
+            "total": 45
           }
         },
         "scoring_by_period": {
@@ -1664,8 +2036,8 @@
             {
               "name": "Brandon Lavoie",
               "time_on_ice": "58:26",
-              "saves": 36,
-              "shots_against": 40,
+              "saves": 40,
+              "shots_against": 44,
               "on_ice": "1st/0:00",
               "off_ice": "3rd/18:26",
               "decision": "L"
@@ -1675,8 +2047,8 @@
             {
               "name": "Louca Connolly",
               "time_on_ice": "60:00",
-              "saves": 24,
-              "shots_against": 26,
+              "saves": 20,
+              "shots_against": 22,
               "on_ice": "1st/0:00",
               "off_ice": "3rd/20:00",
               "decision": "W"
@@ -2499,16 +2871,16 @@
       "box_score": {
         "shots_by_period": {
           "ramblers": {
-            "period1": 10,
-            "period2": 16,
+            "period1": 12,
+            "period2": 14,
             "period3": 7,
             "total": 33
           },
           "opponent": {
-            "period1": 10,
-            "period2": 11,
-            "period3": 13,
-            "total": 34
+            "period1": 9,
+            "period2": 16,
+            "period3": 15,
+            "total": 40
           }
         },
         "scoring_by_period": {
@@ -2544,8 +2916,8 @@
             {
               "name": "Brandon Lavoie",
               "time_on_ice": "60:00",
-              "saves": 33,
-              "shots_against": 34,
+              "saves": 39,
+              "shots_against": 40,
               "on_ice": "1st/0:00",
               "off_ice": "3rd/20:00",
               "decision": "W"

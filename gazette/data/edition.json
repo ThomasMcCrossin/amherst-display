@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-16T02:34:28.404Z",
-  "source_generated_at": "2026-12-16T02:34:28.356Z",
+  "built_at": "2026-12-16T17:31:16.871Z",
+  "source_generated_at": "2026-12-16T17:31:16.793Z",
   "edition": {
     "number": 28,
     "season": "2026-27",
@@ -178,6 +178,26 @@
   },
   "storylines": [
     {
+      "id": "active-points-4025",
+      "kind": "streak",
+      "priority": 2,
+      "headline": "Lau has a point in 3 straight",
+      "detail": "Active run through Dec 16.",
+      "stat": {
+        "value": "3",
+        "label": "game point streak"
+      },
+      "player_id": 4025,
+      "team_id": 1,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4025.jpg",
+      "valid_until": null,
+      "confidence": "fact",
+      "sources": [
+        "board.json:skaters[id=4025].last5"
+      ],
+      "category": "streaks"
+    },
+    {
       "id": "extra-time-points",
       "kind": "team",
       "priority": 2,
@@ -265,10 +285,10 @@
       "id": "milestone-3545",
       "kind": "milestone",
       "priority": 2,
-      "headline": "White: 3 goals shy of 10, 3 games shy of 100 (career)",
-      "detail": "Christian White (#4, Ottawa, ON) has 7 career MHL goals and 97 career MHL games.",
+      "headline": "White: 2 games shy of 100, 3 goals shy of 10 (career)",
+      "detail": "Christian White (#4, Ottawa, ON) has 98 career MHL games and 7 career MHL goals.",
       "stat": {
-        "value": "3",
+        "value": "2",
         "label": "to the next mark"
       },
       "player_id": 3545,
@@ -552,7 +572,7 @@
       "kind": "milestone",
       "priority": 4,
       "headline": "More career milestones within reach",
-      "detail": "Ben Manos: 1 point from 25. Louis-Thomas Bédard: 1 game from 25. Brock Lyons: 3 points from 25. Nathan Weber: 3 goals from 10.",
+      "detail": "Ben Manos: 1 point from 25. Louis-Thomas Bédard: 1 game from 25. Jonathan Lau: 2 games from 25. Brock Lyons: 3 points from 25.",
       "stat": {
         "value": "6",
         "label": "players near a milestone"
@@ -884,6 +904,26 @@
         "summary": "1 game from 25 career MHL games"
       },
       {
+        "id": 4025,
+        "name": "Jonathan Lau",
+        "number": 99,
+        "current": 23,
+        "milestone": 25,
+        "needs": 2,
+        "stat": "career MHL games",
+        "summary": "2 games from 25 career MHL games"
+      },
+      {
+        "id": 3545,
+        "name": "Christian White",
+        "number": 4,
+        "current": 98,
+        "milestone": 100,
+        "needs": 2,
+        "stat": "career MHL games",
+        "summary": "2 games from 100 career MHL games"
+      },
+      {
         "id": 3756,
         "name": "Zach Wheeler",
         "number": 19,
@@ -902,26 +942,6 @@
         "needs": 3,
         "stat": "career MHL games",
         "summary": "3 games from 75 career MHL games"
-      },
-      {
-        "id": 3867,
-        "name": "Brock Lyons",
-        "number": 9,
-        "current": 22,
-        "milestone": 25,
-        "needs": 3,
-        "stat": "career MHL points",
-        "summary": "3 points from 25 career MHL points"
-      },
-      {
-        "id": 3848,
-        "name": "Ty Peddigrew",
-        "number": 7,
-        "current": 47,
-        "milestone": 50,
-        "needs": 3,
-        "stat": "career MHL points",
-        "summary": "3 points from 50 career MHL points"
       }
     ]
   },
@@ -997,7 +1017,7 @@
         "w": 3,
         "l": 2,
         "otl": 2,
-        "sv_pct": 0.899,
+        "sv_pct": 0.898,
         "gaa": 4.12,
         "so": 0,
         "last_start_date": "2026-12-05",
@@ -1393,5 +1413,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "c5c22316fa6825d857014f4fb1a41ef125a33028659f735aa350078da08e3560"
+  "content_hash": "c083e36e065ff736d083edf839b92b43be021a94af6b538e8015bb3178675ec9"
 }
