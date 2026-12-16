@@ -1,17 +1,10 @@
 {
-  "generated_at": "2026-12-15T02:24:56.522Z",
+  "generated_at": "2026-12-16T02:31:13.118Z",
   "timezone": "America/Halifax",
   "teams": [
     {
       "team_slug": "amherst-ramblers",
       "games": [
-        {
-          "opponent_slug": "summerside-western-capitals",
-          "home": false,
-          "start": "2026-12-15T11:00:00-04:00",
-          "venue": "Credit Union Place",
-          "city": ""
-        },
         {
           "opponent_slug": "yarmouth-mariners",
           "home": true,
@@ -24,6 +17,13 @@
           "home": false,
           "start": "2026-12-19T19:30:00-04:00",
           "venue": "Kings Mutual Century Centre",
+          "city": ""
+        },
+        {
+          "opponent_slug": "summerside-western-capitals",
+          "home": true,
+          "start": "2026-12-31T14:00:00-04:00",
+          "venue": "Amherst Stadium",
           "city": ""
         }
       ]

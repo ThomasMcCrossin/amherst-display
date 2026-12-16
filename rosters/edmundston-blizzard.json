@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 2,
-  "updated_at": "2026-12-15T02:24:59.276Z",
+  "updated_at": "2026-12-16T02:31:16.809Z",
   "player_count": 31,
   "players": [
     {
@@ -705,11 +705,11 @@
         "losses": 4,
         "ot_losses": 0,
         "minutes_played": 792,
-        "saves": 315,
-        "shots": 355,
+        "saves": 303,
+        "shots": 343,
         "goals_against": 40,
         "shutouts": 1,
-        "save_percentage": 0.887,
+        "save_percentage": 0.883,
         "goals_against_average": 3.03
       },
       "hockeytech_id": "3114",

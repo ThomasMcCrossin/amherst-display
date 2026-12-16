@@ -282,9 +282,9 @@ UID:mhl-5167@amherst-display
 DTSTAMP:20261215T150000Z
 DTSTART:20261215T150000Z
 DTEND:20261215T180000Z
-SUMMARY:Amherst Ramblers @ Summerside Western Capitals
+SUMMARY:Amherst Ramblers @ Summerside Western Capitals (W 5-1)
 LOCATION:Credit Union Place
-DESCRIPTION:MHL\nHockeyTech game 5167
+DESCRIPTION:MHL\nHockeyTech game 5167\nFinal: W 5-1
 STATUS:CONFIRMED
 END:VEVENT
 BEGIN:VEVENT
