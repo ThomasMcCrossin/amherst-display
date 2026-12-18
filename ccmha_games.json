@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T13:39:57.378Z",
+  "generated_at": "2026-12-18T13:12:31.802Z",
   "timezone": "America/Halifax",
   "games": [
     {
@@ -75,8 +75,8 @@
       "source": "ccmha"
     },
     {
-      "league": "U13-A",
-      "home_team": "Dieppe/Memramcook U13B",
+      "league": "U13-B",
+      "home_team": "Dieppe/Memramcook u13 B",
       "away_team": "Cumberland Ramblers",
       "start": "2026-12-20T15:30:00-04:00",
       "end": "2026-12-20T17:00:00-04:00",

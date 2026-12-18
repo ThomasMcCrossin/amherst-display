@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-16T17:31:16.871Z",
-  "source_generated_at": "2026-12-16T17:31:16.793Z",
+  "built_at": "2026-12-18T13:12:55.117Z",
+  "source_generated_at": "2026-12-18T13:12:54.818Z",
   "edition": {
     "number": 28,
     "season": "2026-27",
@@ -613,7 +613,7 @@
       "kind": "team",
       "priority": 4,
       "headline": "The rookie class has 57 points and 28 goals",
-      "detail": "Ten rookie skaters: Lyons 22, Duval 13, Lau 9, Ginnish 8, McNeil 3, Boivin 1, Noah 1. That is 28 of the 95 skater goals.",
+      "detail": "Nine rookie skaters: Lyons 22, Duval 13, Lau 9, Ginnish 8, McNeil 3, Boivin 1, Noah 1. That is 28 of the 95 skater goals.",
       "stat": {
         "value": "57",
         "label": "rookie points"
@@ -652,10 +652,10 @@
       "id": "league-hot-streak",
       "kind": "streak",
       "priority": 5,
-      "headline": "William Labranche has a point in 14 straight",
-      "detail": "Edmundston: 14 goals and 13 assists since Nov 6. Longest active run on the MHL streaks list.",
+      "headline": "Caylen Blake has a point in 12 straight",
+      "detail": "Truro: 8 goals and 8 assists since Oct 30. Longest active run on the MHL streaks list.",
       "stat": {
-        "value": "14",
+        "value": "12",
         "label": "game point streak"
       },
       "player_id": null,
@@ -1047,6 +1047,23 @@
             "ga": 3
           }
         ]
+      },
+      {
+        "id": 4049,
+        "name": "Colby O'Shaughnessy",
+        "number": 0,
+        "hometown": "Cole Harbour, NS",
+        "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4049.jpg",
+        "gp": 0,
+        "gs": 0,
+        "w": 0,
+        "l": 0,
+        "otl": 0,
+        "sv_pct": 0,
+        "gaa": 0,
+        "so": 0,
+        "last_start_date": null,
+        "recent_starts": []
       }
     ]
   },
@@ -1413,5 +1430,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "c083e36e065ff736d083edf839b92b43be021a94af6b538e8015bb3178675ec9"
+  "content_hash": "d28a03d192bb39a2004b27999a06a8721b5dfff9ce7c47d5e6dccf5720026299"
 }

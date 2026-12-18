@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 1,
-  "updated_at": "2026-12-17T13:37:39.712Z",
-  "player_count": 21,
+  "updated_at": "2026-12-18T13:10:41.764Z",
+  "player_count": 22,
   "players": [
     {
       "player_id": "mhl-3848",
@@ -644,6 +644,43 @@
       "hockeytech_id": "3399",
       "person_id": "3961",
       "flags": []
+    },
+    {
+      "player_id": "mhl-4049",
+      "number": "39",
+      "first_name": "Colby",
+      "last_name": "O'Shaughnessy",
+      "name": "Colby O'Shaughnessy",
+      "position": "G",
+      "height": "6'01",
+      "height_inches": 73,
+      "weight": 170,
+      "shoots": "R",
+      "birthdate": "2010-05-08",
+      "birth_year": "'10",
+      "age": 16,
+      "hometown": "Cole Harbour, NS",
+      "birthplace": "Cole Harbour, NS, ",
+      "rookie": false,
+      "veteran": false,
+      "stats": {
+        "games_played": 0,
+        "wins": 0,
+        "losses": 0,
+        "ot_losses": 0,
+        "minutes_played": 0,
+        "saves": 0,
+        "shots": 0,
+        "goals_against": 0,
+        "shutouts": 0,
+        "save_percentage": 0,
+        "goals_against_average": 0
+      },
+      "hockeytech_id": "4049",
+      "person_id": "4721",
+      "flags": [
+        "ht-affiliate"
+      ]
     },
     {
       "player_id": "mhl-4138",

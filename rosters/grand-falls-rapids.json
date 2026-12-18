@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 12,
-  "updated_at": "2026-12-17T13:37:58.904Z",
+  "updated_at": "2026-12-18T13:10:46.803Z",
   "player_count": 27,
   "players": [
     {
@@ -334,6 +334,30 @@
       ]
     },
     {
+      "player_id": "mhl-4173",
+      "number": "19",
+      "first_name": "Malick",
+      "last_name": "Bujold",
+      "name": "Malick Bujold",
+      "position": "LW",
+      "height": "6\"2",
+      "weight": 180,
+      "shoots": "R",
+      "birthdate": "2007-06-15",
+      "birth_year": "'07",
+      "age": 19,
+      "hometown": "Pabos, Qc",
+      "birthplace": "Pabos, QC, Quebec",
+      "rookie": false,
+      "veteran": false,
+      "headshot": "assets/headshots/Grand-Falls-Rapids/19-malick-bujold.jpg",
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4173.jpg",
+      "stats": {},
+      "hockeytech_id": "4173",
+      "person_id": "4877",
+      "flags": []
+    },
+    {
       "player_id": "mhl-2937",
       "number": "20",
       "first_name": "Jayden",
@@ -414,6 +438,7 @@
       "hockeytech_id": "3784",
       "person_id": "4400",
       "flags": [
+        "ht-injured",
         "ht-import"
       ]
     },
@@ -816,30 +841,6 @@
       "flags": [
         "ht-affiliate"
       ]
-    },
-    {
-      "player_id": "mhl-4173",
-      "number": "99",
-      "first_name": "Malick",
-      "last_name": "Bujold",
-      "name": "Malick Bujold",
-      "position": "LW",
-      "height": "6\"2",
-      "weight": 180,
-      "shoots": "R",
-      "birthdate": "2007-06-15",
-      "birth_year": "'07",
-      "age": 19,
-      "hometown": "Pabos, Qc",
-      "birthplace": "Pabos, QC, Quebec",
-      "rookie": false,
-      "veteran": false,
-      "headshot": "assets/headshots/Grand-Falls-Rapids/99-malick-bujold.jpg",
-      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4173.jpg",
-      "stats": {},
-      "hockeytech_id": "4173",
-      "person_id": "4877",
-      "flags": []
     },
     {
       "player_id": "mhl-4090",
