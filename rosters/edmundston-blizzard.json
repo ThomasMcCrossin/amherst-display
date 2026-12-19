@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 2,
-  "updated_at": "2026-12-18T13:10:42.339Z",
+  "updated_at": "2026-12-19T12:38:35.721Z",
   "player_count": 31,
   "players": [
     {
@@ -555,6 +555,7 @@
       "hockeytech_id": "3597",
       "person_id": "4212",
       "flags": [
+        "ht-committed",
         "ht-played-major-junior"
       ]
     },

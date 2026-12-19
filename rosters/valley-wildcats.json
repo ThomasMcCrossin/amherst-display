@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 4,
-  "updated_at": "2026-12-18T13:10:43.205Z",
-  "player_count": 24,
+  "updated_at": "2026-12-19T12:38:37.688Z",
+  "player_count": 25,
   "players": [
     {
       "player_id": "mhl-4145",
@@ -287,6 +287,31 @@
       "hockeytech_id": "2656",
       "person_id": "3081",
       "flags": []
+    },
+    {
+      "player_id": "mhl-3657",
+      "number": "14",
+      "first_name": "Jaylen",
+      "last_name": "Beals",
+      "name": "Jaylen Beals",
+      "position": "RW",
+      "height": "6'02",
+      "height_inches": 74,
+      "weight": 180,
+      "shoots": "R",
+      "birthdate": "2007-03-21",
+      "birth_year": "'07",
+      "age": 19,
+      "hometown": "Eastern Passage, NS",
+      "birthplace": "Eastern Passage, NS, NS",
+      "rookie": true,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "3657",
+      "person_id": "4272",
+      "flags": [
+        "ht-rookie"
+      ]
     },
     {
       "player_id": "mhl-4128",
