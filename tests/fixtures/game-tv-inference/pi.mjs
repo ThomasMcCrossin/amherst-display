@@ -33,7 +33,8 @@ try {
 
 const id = 'fixture-response';
 const service_tier = request?.service_tier;
-const data = provider === 'ollama-cloud'
+const chat = provider === 'ollama-cloud' || provider === 'opencode-go';
+const data = chat
   ? { id, model, choices: [{ finish_reason: 'stop' }] }
   : { type: 'response.completed', response: { id, model, service_tier } };
 listeners.get('provider_stream_event')?.({ provider, data }, context);
@@ -44,7 +45,9 @@ if (visual) {
     verdict: 'PASS', markers: [], observations: ['The panel title sits above the chart.', 'The chart has no attendance rows.'], defects: [],
   }));
 } else {
-  const text = provider === 'ollama-cloud' ? '{"ideas":[]}' : '{"decisions":[]}';
+  const systemPrompt = option('--system-prompt') ?? '';
+  const reviewStage = visual || /reviewer|visual editor/i.test(systemPrompt);
+  const text = reviewStage ? '{"decisions":[]}' : '{"ideas":[]}';
   console.log(JSON.stringify({ type: 'message_end', message: {
     role: 'assistant', provider, model, stopReason: 'stop', content: [{ type: 'text', text }],
   } }));

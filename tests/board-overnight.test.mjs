@@ -48,24 +48,24 @@ test('selects only the latest recent final during the Halifax overnight window',
   assert.throws(() => selectGame(board, () => false, now, gameId - 1), /latest official final/);
 });
 
-test('requires approved non-OpenAI models, high effort, zero tools and standard tier on the inference wire', () => {
-  const genReq = { provider: 'ollama-cloud', model: 'deepseek-v4.1-flash:1017', effort: 'high', wire_service_tier: null, tool_count: 0 };
-  const genRes = { provider: 'ollama-cloud', id: 'chatcmpl-1', model: 'deepseek-v4.1-flash:1017', service_tier: null, finish_reason: 'stop' };
-  const genMsg = { provider: 'ollama-cloud', model: 'deepseek-v4.1-flash:1017', stopReason: 'stop', content: [{ type: 'thinking', thinking: 'ok' }, { type: 'text', text: '{"ideas":[]}' }] };
+test('requires active non-retired non-OpenAI models, high effort, zero tools and standard tier on the inference wire', () => {
+  const genReq = { provider: 'opencode-go', model: 'deepseek-v4.1-flash', effort: 'high', wire_service_tier: null, tool_count: 0 };
+  const genRes = { provider: 'opencode-go', id: 'chatcmpl-1', model: 'deepseek-v4.1-flash', service_tier: null, finish_reason: 'stop' };
+  const genMsg = { provider: 'opencode-go', model: 'deepseek-v4.1-flash', stopReason: 'stop', content: [{ type: 'thinking', thinking: 'ok' }, { type: 'text', text: '{"ideas":[]}' }] };
   assert.doesNotThrow(() => verifyInference('generation', genReq, genRes, genMsg));
 
-  const revReq = { provider: 'xai', model: 'grok-4.7', effort: 'high', wire_service_tier: 'default', tool_count: 0 };
-  const revRes = { provider: 'xai', id: 'resp-1', model: 'grok-4.7', service_tier: 'default' };
-  const revMsg = { provider: 'xai', model: 'grok-4.7', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] };
+  const revReq = { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', wire_service_tier: null, tool_count: 0 };
+  const revRes = { provider: 'opencode-go', id: 'resp-1', model: 'gemini-4-argon', service_tier: null };
+  const revMsg = { provider: 'opencode-go', model: 'gemini-4-argon', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] };
   assert.doesNotThrow(() => verifyInference('review', revReq, revRes, revMsg));
 
   assert.throws(() => verifyInference('generation', { ...genReq, provider: null }, genRes, genMsg), /Missing inference provider/);
-  assert.throws(() => verifyInference('review', revReq, { ...revRes, provider: 'opencode-go' }, revMsg), /Provider completion does not match/);
+  assert.throws(() => verifyInference('review', revReq, { ...revRes, provider: 'ollama-cloud' }, revMsg), /Provider completion does not match/);
   assert.throws(() => verifyInference('generation', { ...genReq, tool_count: undefined }, genRes, genMsg), /zero exposed tools/);
   assert.throws(() => verifyInference('generation', genReq, { ...genRes, finish_reason: 'length' }, genMsg), /incomplete finish reason/);
   assert.throws(() => verifyInference('generation', { ...genReq, wire_service_tier: 'ultrafast' }, genRes, genMsg), /standard\/default inference tier/);
+  assert.throws(() => verifyInference('review', { ...revReq, wire_service_tier: 'ultrafast' }, revRes, revMsg), /standard\/default inference tier/);
   assert.throws(() => verifyInference('review', revReq, { ...revRes, service_tier: 'ultrafast' }, revMsg), /nonstandard tier/);
-  assert.throws(() => verifyInference('review', revReq, { ...revRes, service_tier: null }, revMsg), /provider-reported default/);
   assert.throws(() => verifyInference('generation', { ...genReq, model: 'wrong-model' }, genRes, genMsg), /Wrong model/);
   assert.throws(() => verifyInference('review', { ...revReq, effort: 'low' }, revRes, revMsg), /Disallowed reasoning effort/);
   assert.throws(() => verifyInference('review', { ...revReq, tool_count: 1 }, revRes, revMsg), /zero exposed tools/);
@@ -79,8 +79,10 @@ test('requires approved non-OpenAI models, high effort, zero tools and standard 
     { provider: 'deepseek', model: 'deepseek-v4.1-flash', effort: 'high' },
     { provider: 'ollama-cloud', model: 'deepseek/deepseek-v4.1-flash', effort: 'high' },
     { provider: 'anthropic', model: 'claude-opus-5-5', effort: 'high' },
-    { provider: 'xai', model: 'grok-4.7', effort: 'low' },
-    { provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'ultrafast' },
+    { provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'default' },
+    { provider: 'ollama-cloud', model: 'grok-4.7', effort: 'high' },
+    { provider: 'opencode-go', model: 'grok-4.7', effort: 'high' },
+    { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: 'ultrafast' },
   ]) {
     assert.throws(() => assertAllowedModel(bad), /Disallowed|standard\/default/);
   }
@@ -113,27 +115,43 @@ test('parses fenced stage JSON, rejects invalid JSON as InvalidAgentPayload, and
   const dir = mkdtempSync(path.join(parent, 'agent-read-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.equal(turnCompleted(dir), false);
-  const req = { event: 'request', provider: 'xai', model: 'grok-4.7', effort: 'high', configured_tier: 'default', wire_service_tier: 'default', tool_count: 0 };
-  const res = { event: 'completed', provider: 'xai', id: 'resp-2', model: 'grok-4.7', service_tier: 'default' };
+  const req = { event: 'request', provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', configured_tier: 'default', wire_service_tier: null, tool_count: 0 };
+  const res = { event: 'completed', provider: 'opencode-go', id: 'resp-2', model: 'gemini-4-argon', service_tier: null };
   writeFileSync(path.join(dir, 'wire.jsonl'), [req, req, res].map(r => JSON.stringify(r)).join('\n') + '\n');
   writeFileSync(path.join(dir, 'events.jsonl'), [
-    { type: 'message_end', message: { role: 'assistant', provider: 'xai', model: 'grok-4.7', stopReason: 'error', content: [] } },
-    { type: 'message_end', message: { role: 'assistant', provider: 'xai', model: 'grok-4.7', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] } },
+    { type: 'message_end', message: { role: 'assistant', provider: 'opencode-go', model: 'gemini-4-argon', stopReason: 'error', content: [] } },
+    { type: 'message_end', message: { role: 'assistant', provider: 'opencode-go', model: 'gemini-4-argon', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] } },
   ].map(r => JSON.stringify(r)).join('\n') + '\n');
   assert.equal(turnCompleted(dir), true);
   const parsed = readResult(dir, 'review');
   assert.deepEqual(parsed.result, { decisions: [] });
   assert.equal(parsed.receipt.wire_attempts, 2);
   // A disallowed provider on an earlier retried request still fails closed.
-  writeFileSync(path.join(dir, 'wire.jsonl'), [{ ...req, provider: 'opencode-go' }, req, res].map(r => JSON.stringify(r)).join('\n') + '\n');
+  writeFileSync(path.join(dir, 'wire.jsonl'), [{ ...req, provider: 'ollama-cloud' }, req, res].map(r => JSON.stringify(r)).join('\n') + '\n');
   assert.throws(() => readResult(dir, 'review'), /Wrong provider on inference wire/);
 });
 
-test('uses distinct non-OpenAI Pi routes with a ten-minute budget and zero tools or OpenAI flags', () => {
+test('names the provider error when an assistant ends in error without a completion', t => {
+  const parent = path.join(homedir(), '.local/state/watch-rams');
+  mkdirSync(parent, { recursive: true });
+  const dir = mkdtempSync(path.join(parent, 'agent-error-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(path.join(dir, 'wire.jsonl'), JSON.stringify({ event: 'request', provider: 'opencode-go',
+    model: 'deepseek-v4.1-flash', effort: 'high', configured_tier: 'default', wire_service_tier: null, tool_count: 0 }) + '\n');
+  writeFileSync(path.join(dir, 'events.jsonl'), JSON.stringify({ type: 'message_end', message: {
+    role: 'assistant', provider: 'opencode-go', model: 'deepseek-v4.1-flash', stopReason: 'error',
+    errorMessage: '429 you (thomasmccrossin) have reached your monthly usage limit', content: [],
+  } }) + '\n');
+  assert.throws(() => readResult(dir, 'generation'),
+    error => /monthly usage limit/.test(error.message) && !/0 !== 1/.test(error.message));
+});
+
+test('uses distinct active non-retired non-OpenAI Pi routes with a ten-minute budget and zero tools or OpenAI flags', () => {
   assert.equal(STANDARD_AGENT_TIMEOUT_MS, 10 * 60_000);
-  assert.notEqual(STAGE_MODELS.generation.provider, STAGE_MODELS.review.provider);
   assert.notEqual(STAGE_MODELS.generation.model, STAGE_MODELS.review.model);
   for (const stage of ['generation', 'review']) {
+    assert.ok(!/^xai$/i.test(STAGE_MODELS[stage].provider), `${stage} must not use retired xai`);
+    assert.ok(!/grok/i.test(STAGE_MODELS[stage].model), `${stage} must not use retired grok`);
     const args = piArgs(stage, '/tmp/wire.mjs');
     assert.equal(args[args.indexOf('--provider') + 1], STAGE_MODELS[stage].provider);
     assert.equal(args[args.indexOf('--model') + 1], STAGE_MODELS[stage].model);
@@ -141,7 +159,7 @@ test('uses distinct non-OpenAI Pi routes with a ten-minute budget and zero tools
     assert.ok(args.includes('--no-tools'));
     assert.ok(args.includes('--no-session'));
     assert.ok(args.includes('--no-mcp'));
-    assert.ok(!/openai|codex|gpt-|kimi|ultrafast/i.test(args.join(' ')));
+    assert.ok(!/openai|codex|gpt-|kimi|grok|xai|ultrafast/i.test(args.join(' ')));
   }
 });
 

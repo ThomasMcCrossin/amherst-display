@@ -5,12 +5,17 @@ const esc = v => String(v).replaceAll('&', '&amp;').replaceAll('<', '&lt;').repl
 const fmt = n => n == null ? '—' : n.toLocaleString('en-CA');
 const day = iso => new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(iso + 'T12:00:00Z'));
 const gameLabel = g => g ? `${day(g.date)} vs ${g.city}` : 'No reported crowd';
-const txt = (x, y, cls, value, anchor = 'start') => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${esc(value)}</text>`;
+const txt = (x, y, cls, value, anchor = 'start', style = '') => `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}"${style ? ` style="${style}"` : ''}>${esc(value)}</text>`;
 const rule = (x, y, x2, y2, cls = 'rule') => `<line x1="${x}" y1="${y}" x2="${x2}" y2="${y2}" class="${cls}"/>`;
 
 function chart(d) {
-  const left = 596, right = 1824, top = 435, bottom = 790;
-  const n = d.games.length, pitch = (right - left) / Math.max(1, n), bw = Math.min(84, pitch * .67);
+  const left = 596, right = 1824, top = 435;
+  const n = d.games.length, pitch = (right - left) / Math.max(1, n);
+  // A full MHL season cannot drop or crowd x-axis labels. Up to 13 games sit on one row;
+  // denser seasons alternate two rows and keep every bar's date and opponent label readable.
+  const dense = n > 13;
+  const bottom = dense ? 730 : 790;
+  const bw = Math.min(84, pitch * .67);
   const x = i => left + (i + .5) * pitch;
   const high = d.high?.attendance ?? 1;
   const mag = 10 ** Math.floor(Math.log10(Math.max(1, high / 4)));
@@ -21,14 +26,24 @@ function chart(d) {
   for (let v = 0; v <= max; v += step) {
     plot.push(rule(left, y(v), right, y(v), v ? 'grid' : 'baseline'), txt(left - 18, y(v) + 9, 'axis', fmt(v), 'end'));
   }
-  const tickCount = pitch >= 108 ? n : Math.min(n, 8);
-  const ticks = new Set(Array.from({ length: tickCount }, (_, i) => Math.round(i * (n - 1) / Math.max(1, tickCount - 1))));
+  const labelSpan = dense ? pitch * 2 : pitch;
+  const maxLabelFactor = d.games.reduce((m, g) => Math.max(m,
+    day(g.date).length * .42, String(g.opponent ?? '').length * .60), 2.5);
+  const fit = Math.floor((labelSpan - 12) / maxLabelFactor);
+  const dateSize = Math.max(16, Math.min(32, fit));
+  const oppSize = Math.max(14, Math.min(30, dateSize - 2));
   d.games.forEach((g, i) => {
     if (g.attendance != null) {
       plot.push(`<rect class="${g.id === d.high?.id ? 'peak' : 'bar'}" x="${x(i) - bw / 2}" y="${y(g.attendance)}" width="${bw}" height="${bottom - y(g.attendance)}"/>`,
         txt(x(i), bottom + 42, `result ${g.outcome === 'W' ? 'win' : 'loss'}`, g.outcome, 'middle'));
     } else plot.push(txt(x(i), bottom - 12, 'missing', '–', 'middle'));
-    if (ticks.has(i)) plot.push(txt(x(i), bottom + 85, 'tick', day(g.date), 'middle'), txt(x(i), bottom + 122, 'axis', g.opponent, 'middle'));
+    const row = dense && i % 2 ? 1 : 0;
+    const dateY = dense ? bottom + (row ? 169 : 86) : bottom + 85;
+    const oppY = dense ? bottom + (row ? 206 : 123) : bottom + 122;
+    plot.push(
+      txt(x(i), dateY, 'tick', day(g.date), 'middle', `font-size:${dateSize}px`),
+      txt(x(i), oppY, 'axis opp', g.opponent, 'middle', `font-size:${oppSize}px`),
+    );
   });
   let points = '';
   d.rolling.forEach((v, i) => {

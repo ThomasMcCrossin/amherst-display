@@ -24,7 +24,7 @@ function checkLaunch(source, { args, request }, { provider, model, wire, tier })
     `${source}: remove the CLI tier override and use the wire extension`);
   assert.ok(request, `${source}: load the request hook from ${wire}`);
   assert.equal(request.service_tier, tier, tier === undefined
-    ? `${source}: omit service_tier on the Ollama request`
+    ? `${source}: omit service_tier for this route`
     : `${source}: send service_tier: 'default' through ${wire}`);
 }
 
@@ -56,8 +56,8 @@ function runCheckedLaunch(t, source, contract, run) {
 const overnightWire = fileURLToPath(new URL('../bakeoff/overnight/wire.mjs', import.meta.url));
 const attendanceWire = fileURLToPath(new URL('../bakeoff/attendance/vision-wire.mjs', import.meta.url));
 for (const [stage, provider, model, tier, expected] of [
-  ['generation', 'ollama-cloud', 'deepseek-v4.1-flash:1017', undefined, { ideas: [] }],
-  ['review', 'xai', 'grok-4.7', 'default', { decisions: [] }],
+  ['generation', 'opencode-go', 'deepseek-v4.1-flash', undefined, { ideas: [] }],
+  ['review', 'opencode-go', 'gemini-4-argon', undefined, { decisions: [] }],
 ]) {
   test(`overnight ${stage} launches Pi with the approved route and wire tier`, t => {
     const source = `bakeoff/overnight/agent.mjs STAGE_MODELS.${stage}`;
@@ -67,9 +67,9 @@ for (const [stage, provider, model, tier, expected] of [
   });
 }
 
-test('attendance launches Pi with the approved route and default wire tier', t => {
+test('attendance launches Pi with the approved route and standard wire tier', t => {
   const source = 'bakeoff/attendance/review.mjs ATTENDANCE_REVIEW_POLICY';
-  const contract = { provider: 'xai', model: 'grok-4.7', wire: attendanceWire, tier: 'default' };
+  const contract = { provider: 'opencode-go', model: 'gemini-4-argon', wire: attendanceWire, tier: undefined };
   const result = runCheckedLaunch(t, source, contract, dir => {
     const png = Buffer.from('frame fixture');
     writeFileSync(join(dir, 'frame.png'), png);
@@ -80,16 +80,16 @@ test('attendance launches Pi with the approved route and default wire tier', t =
 
 test('launch check names the repair for a denied model, provider drift, and a nonstandard tier', () => {
   const source = 'bakeoff/overnight/agent.mjs STAGE_MODELS.review';
-  const contract = { provider: 'xai', model: 'grok-4.7', wire: overnightWire, tier: 'default' };
-  const args = ['--provider', 'xai', '--model', 'grok-4.7', '--thinking', 'high', '--extension', overnightWire, '--no-tools'];
+  const contract = { provider: 'opencode-go', model: 'gemini-4-argon', wire: overnightWire, tier: undefined };
+  const args = ['--provider', 'opencode-go', '--model', 'gemini-4-argon', '--thinking', 'high', '--extension', overnightWire, '--no-tools'];
   // Node may append an assertion diff after the repair on the first line.
   const repair = expected => error => error.message.split('\n', 1)[0] === `${source}: ${expected}`;
   for (const model of ['kimi-k3', 'deepseek/deepseek-v4.1-flash']) {
     assert.throws(() => checkLaunch(source, { args: [...args, '--model=' + model] }, contract),
-      repair('pass exactly one --model grok-4.7'));
+      repair('pass exactly one --model gemini-4-argon'));
   }
-  assert.throws(() => checkLaunch(source, { args: args.with(1, 'opencode-go') }, contract),
-    repair('pass exactly one --provider xai'));
+  assert.throws(() => checkLaunch(source, { args: args.with(1, 'ollama-cloud') }, contract),
+    repair('pass exactly one --provider opencode-go'));
   assert.throws(() => checkLaunch(source, { args, request: { service_tier: 'ultrafast' } }, contract),
-    repair(`send service_tier: 'default' through ${overnightWire}`));
+    repair('omit service_tier for this route'));
 });
