@@ -19,6 +19,15 @@ export function pngHashes(payload) {
     const data = /^data:image\/png;base64,(.+)$/.exec(url)?.[1];
     hashes.push(data ? createHash('sha256').update(Buffer.from(data, 'base64')).digest('hex') : null);
   }
+  // Gemini SDK payloads (opencode-go/gemini-4-argon) carry inlineData parts in contents.
+  for (const item of payload?.contents ?? []) {
+    for (const part of Array.isArray(item?.parts) ? item.parts : []) {
+      const inline = part?.inlineData ?? part?.inline_data;
+      if (!inline) continue;
+      const data = typeof inline.data === 'string' ? inline.data : null;
+      hashes.push(data ? createHash('sha256').update(Buffer.from(data, 'base64')).digest('hex') : null);
+    }
+  }
   return hashes;
 }
 
@@ -28,12 +37,15 @@ export function registerVisionWire(pi, {
 } = {}) {
   let attemptCompleted = false;
   let chatCompletion = null;
+  let geminiCompletion = null;
 
   pi.on('before_provider_request', ({ payload }, ctx) => {
     attemptCompleted = false;
     chatCompletion = null;
+    geminiCompletion = null;
     const hashes = pngHashes(payload);
-    const effort = payload?.reasoning?.effort ?? payload?.reasoning_effort ?? null;
+    const rawEffort = payload?.reasoning?.effort ?? payload?.reasoning_effort ?? payload?.config?.thinkingConfig?.thinkingLevel ?? null;
+    const effort = typeof rawEffort === 'string' ? rawEffort.toLowerCase() : rawEffort ?? null;
     const toolCount = Array.isArray(payload?.tools) ? payload.tools.length : 0;
     const next = requestDefaultTier ? { ...payload, service_tier: 'default' } : payload;
     log({
@@ -78,6 +90,16 @@ export function registerVisionWire(pi, {
       if (finish) chatCompletion.finish_reason = finish;
       if (data.usage) chatCompletion.usage = data.usage;
     }
+    // Gemini SDK stream chunks (opencode-go/gemini-4-argon): candidates/usageMetadata.
+    if (Array.isArray(data.candidates)) {
+      geminiCompletion ??= { provider, id: null, model: null, service_tier: null, finish_reason: null, usage: null };
+      if (provider) geminiCompletion.provider = provider;
+      if (data.responseId) geminiCompletion.id = data.responseId;
+      if (data.modelVersion) geminiCompletion.model = data.modelVersion;
+      const candidate = data.candidates[0];
+      if (candidate?.finishReason) geminiCompletion.finish_reason = String(candidate.finishReason).toLowerCase();
+      if (data.usageMetadata) geminiCompletion.usage = data.usageMetadata;
+    }
   });
 
   pi.on('agent_end', () => {
@@ -97,7 +119,23 @@ export function registerVisionWire(pi, {
           usage?.output_tokens_details?.reasoning_tokens ?? null,
       });
     }
+    if (!attemptCompleted && geminiCompletion?.finish_reason === 'stop') {
+      attemptCompleted = true;
+      const usage = geminiCompletion.usage;
+      log({
+        event: 'completed',
+        provider: geminiCompletion.provider,
+        id: geminiCompletion.id,
+        model: geminiCompletion.model,
+        service_tier: null,
+        finish_reason: geminiCompletion.finish_reason,
+        input_tokens: usage?.promptTokenCount,
+        output_tokens: usage?.candidatesTokenCount,
+        reasoning_tokens: usage?.thoughtsTokenCount ?? null,
+      });
+    }
     chatCompletion = null;
+    geminiCompletion = null;
   });
 }
 

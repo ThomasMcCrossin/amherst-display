@@ -18,11 +18,23 @@ const listeners = new Map();
 const pi = { on: (event, listener) => listeners.set(event, listener) };
 const extension = option('--extension');
 const attachment = args.find(arg => arg.startsWith('@') && arg.endsWith('/frame.png'));
-const payload = { model, reasoning_effort: option('--thinking') };
+const gemini = provider === 'google' || model === 'gemini-4-argon';
+const payload = gemini
+  ? {
+      model,
+      contents: [{ role: 'user', parts: [
+        { text: 'fixture' },
+        ...(visual && attachment
+          ? [{ inlineData: { mimeType: 'image/png', data: readFileSync(attachment.slice(1)).toString('base64') } }]
+          : []),
+      ] }],
+      config: { thinkingConfig: { thinkingLevel: String(option('--thinking') ?? 'high').toUpperCase(), includeThoughts: true } },
+    }
+  : { model, reasoning_effort: option('--thinking') };
 let request;
 try {
   if (extension) (await import(pathToFileURL(extension))).default(pi);
-  if (visual && attachment) {
+  if (visual && attachment && !gemini) {
     const image = readFileSync(attachment.slice(1)).toString('base64');
     payload.input = [{ content: [{ type: 'input_image', image_url: 'data:image/png;base64,' + image }] }];
   }
@@ -33,12 +45,28 @@ try {
 
 const id = 'fixture-response';
 const service_tier = request?.service_tier;
-const chat = provider === 'ollama-cloud' || provider === 'opencode-go';
-const data = chat
-  ? { id, model, choices: [{ finish_reason: 'stop' }] }
-  : { type: 'response.completed', response: { id, model, service_tier } };
-listeners.get('provider_stream_event')?.({ provider, data }, context);
-listeners.get('agent_end')?.();
+if (gemini) {
+  listeners.get('provider_stream_event')?.({
+    provider,
+    data: { candidates: [{ content: { role: 'model', parts: [{ text: 'partial' }] } }], modelVersion: model, responseId: id },
+  }, context);
+  listeners.get('provider_stream_event')?.({
+    provider,
+    data: {
+      candidates: [{ content: { role: 'model', parts: [{ text: 'done' }] }, finishReason: 'STOP' }],
+      modelVersion: model, responseId: id,
+      usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 5, thoughtsTokenCount: 2 },
+    },
+  }, context);
+  listeners.get('agent_end')?.();
+} else {
+  const chat = provider === 'ollama-cloud' || provider === 'opencode-go';
+  const data = chat
+    ? { id, model, choices: [{ finish_reason: 'stop' }] }
+    : { type: 'response.completed', response: { id, model, service_tier } };
+  listeners.get('provider_stream_event')?.({ provider, data }, context);
+  listeners.get('agent_end')?.();
+}
 
 if (visual) {
   console.log(JSON.stringify({

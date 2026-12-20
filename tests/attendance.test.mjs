@@ -88,6 +88,7 @@ test('vision-wire hashes PNG bytes across input_image and image_url and records 
   const dataUrl = `data:image/png;base64,${bytes.toString('base64')}`;
   assert.deepEqual(pngHashes({ input: [{ content: [{ type: 'input_image', image_url: dataUrl }] }] }), [expected]);
   assert.deepEqual(pngHashes({ messages: [{ content: [{ type: 'image_url', image_url: { url: dataUrl } }] }] }), [expected]);
+  assert.deepEqual(pngHashes({ contents: [{ parts: [{ inlineData: { mimeType: 'image/png', data: bytes.toString('base64') } }] }] }), [expected]);
   const handlers = new Map();
   const rows = [];
   registerVisionWire({ on: (name, fn) => handlers.set(name, fn) }, { log: row => rows.push(row), requestDefaultTier: false });
@@ -105,6 +106,35 @@ test('vision-wire hashes PNG bytes across input_image and image_url and records 
   assert.deepEqual(rows, [
     { event: 'request', provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: null, tool_count: 0, images: [expected] },
     { event: 'completed', provider: 'opencode-go', id: 'chatcmpl-9', model: 'gemini-4-argon', service_tier: null, finish_reason: 'stop', input_tokens: 100, output_tokens: 50, reasoning_tokens: 40 },
+  ]);
+});
+
+test('vision-wire accepts Gemini contents, thinkingLevel and candidate completions', () => {
+  const bytes = Buffer.from('gemini-png-bytes');
+  const expected = createHash('sha256').update(bytes).digest('hex');
+  const handlers = new Map();
+  const rows = [];
+  registerVisionWire({ on: (name, fn) => handlers.set(name, fn) }, { log: row => rows.push(row), requestDefaultTier: false });
+  const mutated = handlers.get('before_provider_request')({
+    payload: {
+      model: 'gemini-4-argon',
+      contents: [{ role: 'user', parts: [{ text: 'check' }, { inlineData: { mimeType: 'image/png', data: bytes.toString('base64') } }] }],
+      config: { thinkingConfig: { thinkingLevel: 'HIGH' } },
+    },
+  }, { model: { provider: 'opencode-go', id: 'gemini-4-argon' } });
+  assert.equal(mutated.service_tier, undefined);
+  handlers.get('provider_stream_event')({ provider: 'opencode-go', data: {
+    candidates: [{ content: { role: 'model', parts: [{ text: 'partial' }] } }],
+    modelVersion: 'gemini-4-argon', responseId: 'resp-gemini',
+  } }, { model: { provider: 'opencode-go' } });
+  handlers.get('provider_stream_event')({ provider: 'opencode-go', data: {
+    candidates: [{ finishReason: 'STOP' }], modelVersion: 'gemini-4-argon', responseId: 'resp-gemini',
+    usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50, thoughtsTokenCount: 40 },
+  } }, { model: { provider: 'opencode-go' } });
+  handlers.get('agent_end')({});
+  assert.deepEqual(rows, [
+    { event: 'request', provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: null, tool_count: 0, images: [expected] },
+    { event: 'completed', provider: 'opencode-go', id: 'resp-gemini', model: 'gemini-4-argon', service_tier: null, finish_reason: 'stop', input_tokens: 100, output_tokens: 50, reasoning_tokens: 40 },
   ]);
 });
 
