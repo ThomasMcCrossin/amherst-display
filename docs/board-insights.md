@@ -189,12 +189,12 @@ tick retries without the unit entering failed.
 
 A new run refetches HockeyTech schedules, standings, skater and goalie stats and every
 completed Ramblers game sheet in an isolated directory. The generation agent
-(`ollama-cloud/deepseek-v4.1-flash:1017` at `high` reasoning via no-tools Pi) composes
+(`opencode-go/deepseek-v4.1-flash` at `high` reasoning via no-tools Pi) composes
 angles from verified facts about the same player. A separate independent high-effort
-`xai/grok-4.7` review at the standard/default tier ranks the full pool, with a 10-minute
-budget per call so a long post-game review is not killed early. Each agent's wire trace must
-confirm its provider, model, effort and tier (rejecting OpenAI/Codex, `kimi-k3`, direct
-`deepseek/*`, Claude and `ultrafast`). The validator approves the review against the exact
+`opencode-go/gemini-4-argon` review at the standard/default tier ranks the full pool, with a
+10-minute budget per call so a long post-game review is not killed early. Each agent's wire
+trace must confirm its provider, model, effort and tier (rejecting OpenAI/Codex, `kimi-k3`,
+direct `deepseek/*`, Claude, retired `xai`/Grok and `ultrafast`). The validator approves the review against the exact
 candidate pool the reviewer received and accepts only referenced facts, re-checking their
 freshness at the publication clock. A fact that expires or goes stale between generation
 and publication is a freshness failure, not a malformed answer: the attempt is recorded as

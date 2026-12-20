@@ -6,22 +6,22 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { InvalidAgentPayload } from './cards.mjs';
 
-// Approved non-OpenAI high-reasoning models on cubuntucanteen (distinct provider/model for
-// generation vs independent review, both with >=500K context for full-season snapshots).
+// Active non-retired fleet routes on cubuntucanteen: distinct models for generation vs
+// independent review, both with >=500K context for full-season snapshots.
 export const STAGE_MODELS = Object.freeze({
   generation: Object.freeze({
-    provider: 'ollama-cloud',
-    model: 'deepseek-v4.1-flash:1017',
+    provider: 'opencode-go',
+    model: 'deepseek-v4.1-flash',
     effort: 'high',
     requestDefaultTier: false,
     requireProviderDefaultTier: false,
   }),
   review: Object.freeze({
-    provider: 'xai',
-    model: 'grok-4.7',
+    provider: 'opencode-go',
+    model: 'gemini-4-argon',
     effort: 'high',
-    requestDefaultTier: true,
-    requireProviderDefaultTier: true,
+    requestDefaultTier: false,
+    requireProviderDefaultTier: false,
   }),
 });
 
@@ -37,6 +37,7 @@ const DENIED_PROVIDER_PATTERNS = [
   /^deepseek(?:[-_]direct)?$/i,
   /^anthropic(?:[-_].*)?$/i,
   /^claude(?:[-_].*)?$/i,
+  /^xai(?:[-_].*)?$/i,
 ];
 const DENIED_MODEL_PATTERNS = [
   /(?:^|[/:_-])kimi(?:[-_]?k3)?(?:$|[/:_-])/i,
@@ -45,6 +46,7 @@ const DENIED_MODEL_PATTERNS = [
   /(?:^|[/:_-])gpt-\d/i,
   /(?:^|[/:_-])codex(?:$|[/:_-])/i,
   /(?:^|[/:_-])claude(?:$|[/:_-])/i,
+  /(?:^|[/:_-])grok(?:$|[/:_-])/i,
   /(?:^|[/:_-])ultrafast(?:$|[/:_-])/i,
 ];
 
@@ -200,6 +202,8 @@ export function readResult(dir, stage) {
       'Earlier assistant attempt emitted a tool call or unsupported content block');
   }
   const assistant = assistantEnds.at(-1).message;
+  assert.equal(assistant.stopReason, 'stop',
+    `Provider did not complete: ${assistant.errorMessage || assistant.stopReason || 'missing'}`);
 
   const wire = jsonLines(path.join(dir, 'wire.jsonl'));
   const requests = wire.filter(row => row.event === 'request');
