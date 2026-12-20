@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-19T12:38:32.557Z",
-  "completed_at": "2026-12-19T12:40:39.777Z",
+  "generated_at": "2026-12-20T12:44:54.712Z",
+  "completed_at": "2026-12-20T12:47:34.896Z",
   "complete": true,
   "season_ids": [
     "46"
@@ -8,5 +8,11 @@
   "schedule_rows": 52,
   "plan_games": 52,
   "snapshot": "success",
-  "optional_warnings": []
+  "optional_warnings": [
+    {
+      "stage": "boxscores",
+      "status": "failed_preserved_prior_data",
+      "message": "Optional box score acquisition incomplete; retaining previous enrichments"
+    }
+  ]
 }

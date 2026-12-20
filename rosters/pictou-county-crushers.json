@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 7,
-  "updated_at": "2026-12-19T12:38:41.197Z",
+  "updated_at": "2026-12-20T12:44:57.973Z",
   "player_count": 29,
   "players": [
     {
@@ -95,7 +95,7 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/7-brennan-o-donnell.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3293.jpg",
       "stats": {
-        "games_played": 28,
+        "games_played": 29,
         "goals": 7,
         "assists": 21,
         "points": 28,
@@ -109,7 +109,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 1
+        "points_per_game": 0.97
       },
       "hockeytech_id": "3293",
       "person_id": "3848",
@@ -138,10 +138,10 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/8-matthew-mcdonald.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3320.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 6,
-        "assists": 7,
-        "points": 13,
+        "assists": 8,
+        "points": 14,
         "plus_minus": 0,
         "penalty_minutes": 16,
         "power_play_goals": 2,
@@ -152,7 +152,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 0.48
+        "points_per_game": 0.5
       },
       "hockeytech_id": "3320",
       "person_id": "3882",
@@ -179,12 +179,12 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/11-dominic-mackenzie.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2692.jpg",
       "stats": {
-        "games_played": 28,
+        "games_played": 29,
         "goals": 3,
         "assists": 14,
         "points": 17,
         "plus_minus": 0,
-        "penalty_minutes": 46,
+        "penalty_minutes": 58,
         "power_play_goals": 0,
         "power_play_assists": 6,
         "power_play_points": 6,
@@ -193,7 +193,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.61
+        "points_per_game": 0.59
       },
       "hockeytech_id": "2692",
       "person_id": "3117",
@@ -222,12 +222,12 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/12-anthony-morin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3799.jpg",
       "stats": {
-        "games_played": 30,
+        "games_played": 31,
         "goals": 9,
-        "assists": 18,
-        "points": 27,
+        "assists": 19,
+        "points": 28,
         "plus_minus": 0,
-        "penalty_minutes": 55,
+        "penalty_minutes": 57,
         "power_play_goals": 1,
         "power_play_assists": 2,
         "power_play_points": 3,
@@ -262,7 +262,7 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/14-ethan-percy.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3990.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 4,
         "assists": 1,
         "points": 5,
@@ -276,7 +276,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.2
+        "points_per_game": 0.19
       },
       "hockeytech_id": "3990",
       "person_id": "4661",
@@ -305,7 +305,7 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/15-jack-brown.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2492.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 1,
         "assists": 8,
         "points": 9,
@@ -319,7 +319,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.33
+        "points_per_game": 0.32
       },
       "hockeytech_id": "2492",
       "person_id": "2884",
@@ -413,10 +413,10 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/18-ryan-walsh.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3548.jpg",
       "stats": {
-        "games_played": 27,
-        "goals": 10,
-        "assists": 6,
-        "points": 16,
+        "games_played": 28,
+        "goals": 11,
+        "assists": 7,
+        "points": 18,
         "plus_minus": 0,
         "penalty_minutes": 29,
         "power_play_goals": 3,
@@ -427,7 +427,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.59
+        "points_per_game": 0.64
       },
       "hockeytech_id": "3548",
       "person_id": "4130",
@@ -453,10 +453,10 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/19-brady-matheson.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3995.jpg",
       "stats": {
-        "games_played": 19,
-        "goals": 4,
-        "assists": 8,
-        "points": 12,
+        "games_played": 20,
+        "goals": 5,
+        "assists": 9,
+        "points": 14,
         "plus_minus": 0,
         "penalty_minutes": 6,
         "power_play_goals": 0,
@@ -467,7 +467,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.63
+        "points_per_game": 0.7
       },
       "hockeytech_id": "3995",
       "person_id": "4666",
@@ -496,7 +496,7 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/21-owen-bell.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3470.jpg",
       "stats": {
-        "games_played": 28,
+        "games_played": 29,
         "goals": 12,
         "assists": 10,
         "points": 22,
@@ -510,7 +510,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.79
+        "points_per_game": 0.76
       },
       "hockeytech_id": "3470",
       "person_id": "4033",
@@ -535,7 +535,7 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/23-jack-cameron.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4130.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 3,
         "assists": 8,
         "points": 11,
@@ -549,7 +549,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.48
+        "points_per_game": 0.46
       },
       "hockeytech_id": "4130",
       "person_id": "4813",
@@ -656,17 +656,17 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/35-jake-poirier.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3794.jpg",
       "stats": {
-        "games_played": 12,
+        "games_played": 13,
         "wins": 5,
-        "losses": 5,
+        "losses": 6,
         "ot_losses": 0,
-        "minutes_played": 704,
-        "saves": 370,
-        "shots": 414,
-        "goals_against": 44,
+        "minutes_played": 764,
+        "saves": 405,
+        "shots": 455,
+        "goals_against": 50,
         "shutouts": 0,
-        "save_percentage": 0.894,
-        "goals_against_average": 3.75
+        "save_percentage": 0.89,
+        "goals_against_average": 3.93
       },
       "hockeytech_id": "3794",
       "person_id": "4412",
@@ -693,12 +693,12 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/47-trent-stewart.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3166.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 3,
         "assists": 5,
         "points": 8,
         "plus_minus": 0,
-        "penalty_minutes": 18,
+        "penalty_minutes": 20,
         "power_play_goals": 0,
         "power_play_assists": 1,
         "power_play_points": 1,
@@ -707,7 +707,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.31
+        "points_per_game": 0.3
       },
       "hockeytech_id": "3166",
       "person_id": "3686",
@@ -801,7 +801,7 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/63-dawson-peverelle.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3342.jpg",
       "stats": {
-        "games_played": 29,
+        "games_played": 30,
         "goals": 6,
         "assists": 8,
         "points": 14,
@@ -815,7 +815,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.48
+        "points_per_game": 0.47
       },
       "hockeytech_id": "3342",
       "person_id": "3904",
@@ -841,7 +841,7 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/67-braylan-fitzgerald.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3202.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 6,
         "assists": 8,
         "points": 14,
@@ -855,7 +855,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.58
+        "points_per_game": 0.56
       },
       "hockeytech_id": "3202",
       "person_id": "3723",
@@ -922,10 +922,10 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/91-tanner-hayden.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3993.jpg",
       "stats": {
-        "games_played": 28,
-        "goals": 12,
+        "games_played": 29,
+        "goals": 13,
         "assists": 16,
-        "points": 28,
+        "points": 29,
         "plus_minus": 0,
         "penalty_minutes": 81,
         "power_play_goals": 2,
@@ -965,7 +965,7 @@
       "headshot": "assets/headshots/Pictou-County-Crushers/93-mac-wallace.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2859.jpg",
       "stats": {
-        "games_played": 28,
+        "games_played": 29,
         "goals": 5,
         "assists": 5,
         "points": 10,
@@ -979,7 +979,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.36
+        "points_per_game": 0.34
       },
       "hockeytech_id": "2859",
       "person_id": "3286",

@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 8,
-  "updated_at": "2026-12-19T12:38:42.063Z",
+  "updated_at": "2026-12-20T12:44:58.353Z",
   "player_count": 25,
   "players": [
     {
@@ -29,7 +29,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/3-alexandre-dallaire.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4143.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 4,
         "assists": 7,
         "points": 11,
@@ -43,7 +43,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.44
+        "points_per_game": 0.42
       },
       "hockeytech_id": "4143",
       "person_id": "4828",
@@ -70,7 +70,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/7-loic-mburanumwe.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3491.jpg",
       "stats": {
-        "games_played": 24,
+        "games_played": 25,
         "goals": 2,
         "assists": 4,
         "points": 6,
@@ -84,7 +84,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.25
+        "points_per_game": 0.24
       },
       "hockeytech_id": "3491",
       "person_id": "4054",
@@ -111,10 +111,10 @@
       "headshot": "assets/headshots/Campbellton-Tigers/8-adam-v-ronneau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3432.jpg",
       "stats": {
-        "games_played": 27,
-        "goals": 7,
+        "games_played": 28,
+        "goals": 8,
         "assists": 16,
-        "points": 23,
+        "points": 24,
         "plus_minus": 0,
         "penalty_minutes": 19,
         "power_play_goals": 2,
@@ -125,7 +125,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.85
+        "points_per_game": 0.86
       },
       "hockeytech_id": "3432",
       "person_id": "3995",
@@ -210,7 +210,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/12-samuel-deveau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3315.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 4,
         "assists": 4,
         "points": 8,
@@ -224,7 +224,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.32
+        "points_per_game": 0.31
       },
       "hockeytech_id": "3315",
       "person_id": "3877",
@@ -251,7 +251,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/14-matthew-fournier.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3319.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 4,
         "assists": 3,
         "points": 7,
@@ -265,7 +265,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.27
+        "points_per_game": 0.26
       },
       "hockeytech_id": "3319",
       "person_id": "3881",
@@ -294,12 +294,12 @@
       "headshot": "assets/headshots/Campbellton-Tigers/16-liam-duquette.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3005.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 2,
         "assists": 5,
         "points": 7,
         "plus_minus": 0,
-        "penalty_minutes": 67,
+        "penalty_minutes": 69,
         "power_play_goals": 1,
         "power_play_assists": 0,
         "power_play_points": 1,
@@ -308,7 +308,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.32
+        "points_per_game": 0.3
       },
       "hockeytech_id": "3005",
       "person_id": "3511",
@@ -335,7 +335,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/19-zakary-savoie.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4123.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 8,
         "assists": 11,
         "points": 19,
@@ -349,7 +349,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.86
+        "points_per_game": 0.83
       },
       "hockeytech_id": "4123",
       "person_id": "4797",
@@ -377,7 +377,23 @@
       "veteran": false,
       "headshot": "assets/headshots/Campbellton-Tigers/21-cohen-paul.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3970.jpg",
-      "stats": {},
+      "stats": {
+        "games_played": 24,
+        "goals": 1,
+        "assists": 1,
+        "points": 2,
+        "plus_minus": 0,
+        "penalty_minutes": 26,
+        "power_play_goals": 0,
+        "power_play_assists": 0,
+        "power_play_points": 0,
+        "short_handed_goals": 0,
+        "short_handed_assists": 0,
+        "short_handed_points": 0,
+        "game_winning_goals": 0,
+        "overtime_goals": 0,
+        "points_per_game": 0.08
+      },
       "hockeytech_id": "3970",
       "person_id": "4641",
       "flags": [
@@ -405,7 +421,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/22-kieran-thibault.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4150.jpg",
       "stats": {
-        "games_played": 15,
+        "games_played": 16,
         "goals": 1,
         "assists": 3,
         "points": 4,
@@ -419,7 +435,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.27
+        "points_per_game": 0.25
       },
       "hockeytech_id": "4150",
       "person_id": "4839",
@@ -446,7 +462,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/23-alex-austin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3629.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 4,
         "assists": 5,
         "points": 9,
@@ -460,7 +476,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.35
+        "points_per_game": 0.33
       },
       "hockeytech_id": "3629",
       "person_id": "4244",
@@ -516,7 +532,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/26-jonathan-lau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4025.jpg",
       "stats": {
-        "games_played": 23,
+        "games_played": 24,
         "goals": 4,
         "assists": 9,
         "points": 13,
@@ -530,7 +546,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.57
+        "points_per_game": 0.54
       },
       "hockeytech_id": "4025",
       "person_id": "4697",
@@ -559,17 +575,17 @@
       "headshot": "assets/headshots/Campbellton-Tigers/31-jase-macpherson.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3775.jpg",
       "stats": {
-        "games_played": 7,
+        "games_played": 8,
         "wins": 0,
-        "losses": 4,
+        "losses": 5,
         "ot_losses": 1,
-        "minutes_played": 312,
-        "saves": 242,
-        "shots": 277,
-        "goals_against": 35,
+        "minutes_played": 372,
+        "saves": 297,
+        "shots": 343,
+        "goals_against": 46,
         "shutouts": 0,
-        "save_percentage": 0.874,
-        "goals_against_average": 6.73
+        "save_percentage": 0.866,
+        "goals_against_average": 7.42
       },
       "hockeytech_id": "3775",
       "person_id": "4391",
@@ -598,7 +614,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/39-logan-mallaley.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2993.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 8,
         "assists": 8,
         "points": 16,
@@ -612,7 +628,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.59
+        "points_per_game": 0.57
       },
       "hockeytech_id": "2993",
       "person_id": "3499",
@@ -639,7 +655,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/48-sebastian-erkenbolling.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4149.jpg",
       "stats": {
-        "games_played": 16,
+        "games_played": 17,
         "goals": 1,
         "assists": 2,
         "points": 3,
@@ -653,7 +669,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.19
+        "points_per_game": 0.18
       },
       "hockeytech_id": "4149",
       "person_id": "4838",
@@ -680,12 +696,12 @@
       "headshot": "assets/headshots/Campbellton-Tigers/55-jacob-singer.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3311.jpg",
       "stats": {
-        "games_played": 20,
+        "games_played": 21,
         "goals": 0,
         "assists": 3,
         "points": 3,
         "plus_minus": 0,
-        "penalty_minutes": 18,
+        "penalty_minutes": 20,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -694,7 +710,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.15
+        "points_per_game": 0.14
       },
       "hockeytech_id": "3311",
       "person_id": "3873",
@@ -775,7 +791,7 @@
       "headshot": "assets/headshots/Campbellton-Tigers/98-tucker-makinen.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3985.jpg",
       "stats": {
-        "games_played": 14,
+        "games_played": 15,
         "goals": 4,
         "assists": 4,
         "points": 8,
@@ -789,7 +805,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.57
+        "points_per_game": 0.53
       },
       "hockeytech_id": "3985",
       "person_id": "4656",

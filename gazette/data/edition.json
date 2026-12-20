@@ -1,20 +1,20 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-19T12:41:05.221Z",
-  "source_generated_at": "2026-12-19T12:41:04.933Z",
+  "built_at": "2026-12-20T12:47:59.866Z",
+  "source_generated_at": "2026-12-20T12:47:59.318Z",
   "edition": {
-    "number": 29,
+    "number": 30,
     "season": "2026-27",
     "dateline": "Amherst, N.S.",
     "published_for_game": {
-      "id": 5171,
-      "date": "2026-12-18",
-      "result": "W",
-      "ot_so": "OT",
-      "score_line": "7⁠–⁠6",
-      "opponent": "Yarmouth Mariners",
-      "opponent_abbr": "YAR",
-      "home": true
+      "id": 5176,
+      "date": "2026-12-19",
+      "result": "L",
+      "ot_so": null,
+      "score_line": "3⁠–⁠7",
+      "opponent": "Valley Wildcats",
+      "opponent_abbr": "VAL",
+      "home": false
     }
   },
   "team": {
@@ -28,20 +28,20 @@
   "pending_final": null,
   "lead": {
     "mode": "recap",
-    "kicker": "Game 29 Recap · Dec 18",
-    "headline": "Ramblers edge Yarmouth 7⁠–⁠6 in overtime",
-    "deck": "At Amherst Stadium on Dec 18 (overtime).",
+    "kicker": "Game 30 Recap · Dec 19",
+    "headline": "Ramblers fall 7⁠–⁠3 to Valley Wildcats",
+    "deck": "On the road against Valley Wildcats on Dec 19.",
     "stats": [
       {
         "value": "0⁠–⁠0",
-        "label": "Shots (AMH–YAR)"
+        "label": "Shots (AMH–VAL)"
       },
       {
         "value": "0/0",
         "label": "Ramblers Power Play"
       },
       {
-        "value": "535",
+        "value": "445",
         "label": "Attendance"
       }
     ],
@@ -50,31 +50,31 @@
       "image_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
       "kicker": "Ramblers Scoring Leader",
       "title": "Coen Miller",
-      "subtitle": "17G · 22A · 39 PTS"
+      "subtitle": "19G · 22A · 41 PTS"
     },
-    "note": "Attendance: 535 · Amherst Stadium"
+    "note": "Attendance: 445 · Kings Mutual Century Centre"
   },
   "last_game": {
-    "id": 5171,
-    "date": "2026-12-18",
-    "start_iso": "2026-12-18T19:00:00-04:00",
-    "home": true,
-    "venue": "Amherst Stadium",
-    "result": "W",
-    "ot_so": "OT",
+    "id": 5176,
+    "date": "2026-12-19",
+    "start_iso": "2026-12-19T19:30:00-04:00",
+    "home": false,
+    "venue": "Kings Mutual Century Centre",
+    "result": "L",
+    "ot_so": null,
     "score": {
-      "for": 7,
-      "against": 6
+      "for": 3,
+      "against": 7
     },
     "opponent": {
-      "id": 5,
-      "name": "Yarmouth Mariners",
-      "abbr": "YAR",
-      "short_name": "Mariners",
-      "logo_url": "https://assets.leaguestat.com/mhl/logos/5.jpg"
+      "id": 4,
+      "name": "Valley Wildcats",
+      "abbr": "VAL",
+      "short_name": "Wildcats",
+      "logo_url": "https://assets.leaguestat.com/mhl/logos/4.jpg"
     },
-    "headline": "Ramblers edge Yarmouth 7⁠–⁠6 in overtime",
-    "deck": "At Amherst Stadium on Dec 18 (overtime).",
+    "headline": "Ramblers fall 7⁠–⁠3 to Valley Wildcats",
+    "deck": "On the road against Valley Wildcats on Dec 19.",
     "shots": {
       "for": 0,
       "against": 0
@@ -87,7 +87,7 @@
       "for": 0,
       "against": 0
     },
-    "attendance": 535,
+    "attendance": 445,
     "goals": [],
     "scorers": [],
     "three_stars": [],
@@ -97,91 +97,85 @@
     }
   },
   "next_game": {
-    "id": 5176,
-    "start_iso": "2026-12-19T19:30:00-04:00",
-    "home": false,
-    "venue": "Kings Mutual Century Centre",
-    "status": "7:30 pm AST",
+    "id": 5179,
+    "start_iso": "2026-12-31T14:00:00-04:00",
+    "home": true,
+    "venue": "Amherst Stadium",
+    "status": "2:00 pm AST",
     "tickets_url": null,
     "flo_url": null,
-    "headline": "Ramblers head to Valley",
+    "headline": "Capitals visit Amherst",
     "opponent": {
-      "id": 4,
-      "name": "Valley Wildcats",
-      "abbr": "VAL",
-      "short_name": "Wildcats",
+      "id": 10,
+      "name": "Summerside Western Capitals",
+      "abbr": "SWC",
+      "short_name": "Capitals",
       "division": "Eastlink South",
-      "logo_url": "https://assets.leaguestat.com/mhl/logos/4.jpg",
-      "record": "21⁠–⁠9⁠–⁠0⁠–⁠1",
-      "last10": "5⁠–⁠5⁠–⁠0⁠–⁠0",
-      "streak": "0-1-0-0",
-      "pp_pct": 29.5,
-      "pk_pct": 80.1,
+      "logo_url": "https://assets.leaguestat.com/mhl/logos/10.jpg",
+      "record": "19⁠–⁠11⁠–⁠1⁠–⁠1",
+      "last10": "7⁠–⁠3⁠–⁠0⁠–⁠0",
+      "streak": "1-0-0-0",
+      "pp_pct": 30.1,
+      "pk_pct": 80.3,
       "top_scorer": {
-        "id": 4109,
-        "name": "Etienne Dupere",
-        "number": 16,
-        "g": 18,
-        "a": 26,
-        "pts": 44,
-        "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4109.jpg"
+        "id": 3904,
+        "name": "Justin Ouellette",
+        "number": 77,
+        "g": 21,
+        "a": 25,
+        "pts": 46,
+        "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3904.jpg"
       }
     },
-    "h2h_summary": "2⁠–⁠2 · Last met Dec 5: L 2⁠–⁠4",
+    "h2h_summary": "2⁠–⁠1 · Last met Dec 15: W 5⁠–⁠1",
     "h2h_this_season": [
       {
-        "date": "2026-12-05",
+        "date": "2026-12-15",
+        "home": false,
+        "result": "W",
+        "ot_so": null,
+        "score": {
+          "for": 5,
+          "against": 1
+        }
+      },
+      {
+        "date": "2026-10-12",
         "home": true,
+        "result": "W",
+        "ot_so": null,
+        "score": {
+          "for": 4,
+          "against": 2
+        }
+      },
+      {
+        "date": "2026-10-10",
+        "home": false,
         "result": "L",
         "ot_so": null,
         "score": {
-          "for": 2,
-          "against": 4
-        }
-      },
-      {
-        "date": "2026-11-22",
-        "home": false,
-        "result": "OTL",
-        "ot_so": "OT",
-        "score": {
-          "for": 4,
-          "against": 5
-        }
-      },
-      {
-        "date": "2026-11-21",
-        "home": true,
-        "result": "W",
-        "ot_so": null,
-        "score": {
-          "for": 9,
-          "against": 6
-        }
-      },
-      {
-        "date": "2026-09-16",
-        "home": false,
-        "result": "W",
-        "ot_so": "SO",
-        "score": {
-          "for": 5,
-          "against": 4
+          "for": 0,
+          "against": 1
         }
       }
     ],
     "starters_official": null,
     "starters_label": "Starter TBA",
     "opponent_goalie_history": {
-      "label": "Last 5 opponent starts (history only)",
+      "label": "Last 4 opponent starts (history only)",
       "entries": [
         {
-          "name": "Sean Hogan",
-          "starts": 3
+          "name": "Vincent Gladu",
+          "starts": 2
         },
         {
-          "name": "Jack Bell",
-          "starts": 2
+          "name": "Cesare Della Santina",
+          "starts": 1
+        },
+        {
+          "name": "Max Picard",
+          "starts": 1
         }
       ]
     }
@@ -191,8 +185,8 @@
       "id": "stakes-win",
       "kind": "matchup",
       "priority": 1,
-      "headline": "Win Saturday and the Ramblers climb to 4th in the South",
-      "detail": "A win makes 30 points. Now 5th with 28; Pictou County has 28 (28 GP). Top 4 make the playoffs.",
+      "headline": "Win Thursday and the Ramblers climb to 4th in the South",
+      "detail": "A win makes 30 points. Now 5th with 28; Pictou County has 28 (29 GP). Top 4 make the playoffs.",
       "stat": {
         "value": "30",
         "label": "points with a win"
@@ -200,7 +194,7 @@
       "player_id": null,
       "team_id": 1,
       "headshot_url": null,
-      "valid_until": "2026-12-20T02:30:00.000Z",
+      "valid_until": "2026-12-31T21:00:00.000Z",
       "confidence": "derived",
       "sources": [
         "board.json:standings",
@@ -209,14 +203,74 @@
       "category": "matchup"
     },
     {
-      "id": "active-goals-3867",
+      "id": "active-goals-2794",
       "kind": "streak",
       "priority": 2,
-      "headline": "Lyons has scored in 2 straight",
-      "detail": "Active run through Dec 18.",
+      "headline": "Miller has scored in 2 straight",
+      "detail": "Active run through Dec 19.",
       "stat": {
         "value": "2",
         "label": "game goal streak"
+      },
+      "player_id": 2794,
+      "team_id": 1,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
+      "valid_until": null,
+      "confidence": "fact",
+      "sources": [
+        "board.json:skaters[id=2794].last5"
+      ],
+      "category": "streaks"
+    },
+    {
+      "id": "active-points-3562",
+      "kind": "streak",
+      "priority": 2,
+      "headline": "Wright has a point in 3 straight",
+      "detail": "Active run through Dec 19.",
+      "stat": {
+        "value": "3",
+        "label": "game point streak"
+      },
+      "player_id": 3562,
+      "team_id": 1,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3562.jpg",
+      "valid_until": null,
+      "confidence": "fact",
+      "sources": [
+        "board.json:skaters[id=3562].last5"
+      ],
+      "category": "streaks"
+    },
+    {
+      "id": "active-points-3756",
+      "kind": "streak",
+      "priority": 2,
+      "headline": "Wheeler has a point in 3 straight",
+      "detail": "Active run through Dec 19.",
+      "stat": {
+        "value": "3",
+        "label": "game point streak"
+      },
+      "player_id": 3756,
+      "team_id": 1,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3756.jpg",
+      "valid_until": null,
+      "confidence": "fact",
+      "sources": [
+        "board.json:skaters[id=3756].last5"
+      ],
+      "category": "streaks"
+    },
+    {
+      "id": "active-points-3867",
+      "kind": "streak",
+      "priority": 2,
+      "headline": "Lyons has a point in 3 straight",
+      "detail": "Active run through Dec 19.",
+      "stat": {
+        "value": "3",
+        "label": "game point streak"
       },
       "player_id": 3867,
       "team_id": 1,
@@ -225,26 +279,6 @@
       "confidence": "fact",
       "sources": [
         "board.json:skaters[id=3867].last5"
-      ],
-      "category": "streaks"
-    },
-    {
-      "id": "active-points-4025",
-      "kind": "streak",
-      "priority": 2,
-      "headline": "Lau has a point in 3 straight",
-      "detail": "Active run through Dec 16.",
-      "stat": {
-        "value": "3",
-        "label": "game point streak"
-      },
-      "player_id": 4025,
-      "team_id": 1,
-      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4025.jpg",
-      "valid_until": null,
-      "confidence": "fact",
-      "sources": [
-        "board.json:skaters[id=4025].last5"
       ],
       "category": "streaks"
     },
@@ -273,7 +307,7 @@
       "kind": "team",
       "priority": 2,
       "headline": "12 of the Ramblers' 28 points came in extra time",
-      "detail": "Eight of 29 games went past regulation. Ramblers lost in OT at Valley most recently.",
+      "detail": "Eight of 30 games went past regulation. Ramblers lost in OT at Valley most recently.",
       "stat": {
         "value": "12 of 28",
         "label": "points in OT/SO games"
@@ -293,10 +327,10 @@
       "id": "first-goal-class",
       "kind": "player",
       "priority": 2,
-      "headline": "Four Ramblers scored their first MHL goals this season",
-      "detail": "Duval, Ginnish, Dyke and McNeil. Ages 17 to 18.",
+      "headline": "Three Ramblers scored their first MHL goals this season",
+      "detail": "Duval, Ginnish and McNeil. Ages 17 to 18.",
       "stat": {
-        "value": "4",
+        "value": "3",
         "label": "first career MHL goals"
       },
       "player_id": null,
@@ -307,7 +341,6 @@
       "sources": [
         "board.json:skaters[id=4119].career",
         "board.json:skaters[id=3903].career",
-        "board.json:skaters[id=3833].career",
         "board.json:skaters[id=4118].career"
       ],
       "category": "team"
@@ -316,16 +349,16 @@
       "id": "h2h-last-season",
       "kind": "matchup",
       "priority": 2,
-      "headline": "Last year vs Valley: 8-0",
-      "detail": "Won 8 of 8: 4-0 at home, 4-0 on the road. Last met Feb 20: won 5-1 on the road.",
+      "headline": "Last year vs Summerside: 6-2",
+      "detail": "Won 6 of 8: 4-0 at home, 2-2 on the road. Last met Feb 12: won 4-2 on the road.",
       "stat": {
-        "value": "8-0",
-        "label": "last season vs VAL"
+        "value": "6-2",
+        "label": "last season vs SWC"
       },
       "player_id": null,
-      "team_id": 4,
+      "team_id": 10,
       "headshot_url": null,
-      "valid_until": "2026-12-20T02:30:00.000Z",
+      "valid_until": "2026-12-31T21:00:00.000Z",
       "confidence": "fact",
       "sources": [
         "board.json:next_game.h2h_last_season"
@@ -336,16 +369,16 @@
       "id": "h2h-this-season",
       "kind": "matchup",
       "priority": 2,
-      "headline": "Season series vs Valley: 2-2",
-      "detail": "W 5-4 Sep 16, W 9-6 Nov 21, OTL 4-5 Nov 22, L 2-4 Dec 5.",
+      "headline": "Season series vs Summerside: 2-1",
+      "detail": "L 0-1 Oct 10, W 4-2 Oct 12, W 5-1 Dec 15.",
       "stat": {
-        "value": "2-2",
+        "value": "2-1",
         "label": "this season"
       },
       "player_id": null,
-      "team_id": 4,
+      "team_id": 10,
       "headshot_url": null,
-      "valid_until": "2026-12-20T02:30:00.000Z",
+      "valid_until": "2026-12-31T21:00:00.000Z",
       "confidence": "fact",
       "sources": [
         "board.json:next_game.h2h_this_season"
@@ -356,10 +389,10 @@
       "id": "milestone-2760",
       "kind": "milestone",
       "priority": 2,
-      "headline": "Reynolds is 4 games shy of 75 career MHL games",
-      "detail": "Darien Reynolds (#18, Sydney, NS) has 71 career MHL games, 32 points in 71 games.",
+      "headline": "Reynolds is 3 games shy of 75 career MHL games",
+      "detail": "Darien Reynolds (#18, Sydney, NS) has 72 career MHL games, 32 points in 72 games.",
       "stat": {
-        "value": "4",
+        "value": "3",
         "label": "games to 75"
       },
       "player_id": 2760,
@@ -377,10 +410,10 @@
       "id": "milestone-2794",
       "kind": "milestone",
       "priority": 2,
-      "headline": "Miller is 4 games shy of 100 career MHL games",
-      "detail": "Coen Miller (#16, Bedford, NS) has 96 career MHL games, 135 points in 96 games.",
+      "headline": "Miller is 3 games shy of 100 career MHL games",
+      "detail": "Coen Miller (#16, Bedford, NS) has 97 career MHL games, 137 points in 97 games.",
       "stat": {
-        "value": "4",
+        "value": "3",
         "label": "games to 100"
       },
       "player_id": 2794,
@@ -419,8 +452,8 @@
       "id": "milestone-3756",
       "kind": "milestone",
       "priority": 2,
-      "headline": "Wheeler: 1 point shy of 50, 2 games shy of 75, 3 goals shy o",
-      "detail": "Zach Wheeler (#19, Moncton, NB) has 49 career MHL points and 73 career MHL games and 22 career MHL goals.",
+      "headline": "Wheeler: 1 game shy of 75, 3 goals shy of 25 (career)",
+      "detail": "Zach Wheeler (#19, Moncton, NB) has 74 career MHL games and 22 career MHL goals.",
       "stat": {
         "value": "1",
         "label": "to the next mark"
@@ -440,10 +473,10 @@
       "id": "milestone-3848",
       "kind": "milestone",
       "priority": 2,
-      "headline": "Peddigrew: 2 points shy of 50, 2 games shy of 75 (career)",
-      "detail": "Ty Peddigrew (#7, St. John's, NL) has 48 career MHL points and 73 career MHL games.",
+      "headline": "Peddigrew: 1 game shy of 75, 2 points shy of 50 (career)",
+      "detail": "Ty Peddigrew (#7, St. John's, NL) has 74 career MHL games and 48 career MHL points.",
       "stat": {
-        "value": "2",
+        "value": "1",
         "label": "to the next mark"
       },
       "player_id": 3848,
@@ -461,16 +494,16 @@
       "id": "pp-vs-pk",
       "kind": "matchup",
       "priority": 2,
-      "headline": "Valley's power play meets the Ramblers' penalty kill",
-      "detail": "Valley scores on 29.5% of power plays (36 for 122, 3rd). Ramblers kill 73% (73 of 100).",
+      "headline": "Summerside's power play meets the Ramblers' penalty kill",
+      "detail": "Summerside scores on 30.1% of power plays (34 for 113, 1st). Ramblers kill 73.9%.",
       "stat": {
-        "value": "73%",
+        "value": "73.9%",
         "label": "Ramblers PK"
       },
       "player_id": null,
-      "team_id": 4,
+      "team_id": 10,
       "headshot_url": null,
-      "valid_until": "2026-12-20T02:30:00.000Z",
+      "valid_until": "2026-12-31T21:00:00.000Z",
       "confidence": "derived",
       "sources": [
         "board.json:standings",
@@ -482,10 +515,10 @@
       "id": "rookie-3867",
       "kind": "player",
       "priority": 2,
-      "headline": "17-year-old rookie Lyons has 26 points",
-      "detail": "15 goals, 11 assists. From Quispamsis, NB. 3rd on the team. 5th among MHL rookies.",
+      "headline": "17-year-old rookie Lyons has 28 points",
+      "detail": "15 goals, 13 assists. From Quispamsis, NB. 3rd on the team. Tied for 4th among MHL rookies.",
       "stat": {
-        "value": "26",
+        "value": "28",
         "label": "rookie points"
       },
       "player_id": 3867,
@@ -543,8 +576,8 @@
       "id": "division-race",
       "kind": "league",
       "priority": 3,
-      "headline": "South race: Valley 43, Truro 41, Summerside 38, Pictou Co...",
-      "detail": "Ramblers are 5th with 28 (29 GP). Yarmouth 23 follow. Top 4 qualify.",
+      "headline": "South race: Valley 45, Truro 43, Summerside 40, Pictou Co...",
+      "detail": "Ramblers are 5th with 28 (30 GP). Yarmouth 24 follow. Top 4 qualify.",
       "stat": {
         "value": "28",
         "label": "Ramblers points"
@@ -604,16 +637,16 @@
       "id": "opp-top-scorer",
       "kind": "matchup",
       "priority": 3,
-      "headline": "Watch Etienne Dupere: Valley's points leader",
-      "detail": "#16 has 44 points (18 goals, 26 assists). Bent is at 42.",
+      "headline": "Watch Justin Ouellette: Summerside's points leader",
+      "detail": "#77 has 46 points (21 goals, 25 assists).",
       "stat": {
-        "value": "44",
-        "label": "Dupere points"
+        "value": "46",
+        "label": "Ouellette points"
       },
       "player_id": null,
-      "team_id": 4,
-      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4109.jpg",
-      "valid_until": "2026-12-20T02:30:00.000Z",
+      "team_id": 10,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3904.jpg",
+      "valid_until": "2026-12-31T21:00:00.000Z",
       "confidence": "fact",
       "sources": [
         "board.json:next_game.opponent.leading_scorers[0]"
@@ -644,10 +677,10 @@
       "id": "team-points-leader",
       "kind": "player",
       "priority": 3,
-      "headline": "Miller leads the Ramblers with 39 points",
-      "detail": "17 goals, 22 assists; 8th in MHL scoring. Next: Wheeler 32, Lyons and Wright 26, Peddigrew 20.",
+      "headline": "Miller leads the Ramblers with 41 points",
+      "detail": "19 goals, 22 assists; 7th in MHL scoring. Next: Wheeler 33, Lyons 28, Wright 27, Peddigrew 20.",
       "stat": {
-        "value": "39",
+        "value": "41",
         "label": "Miller points"
       },
       "player_id": 2794,
@@ -666,7 +699,7 @@
       "kind": "team",
       "priority": 3,
       "headline": "17 different Ramblers have scored this season",
-      "detail": "Miller 17, Lyons 15, Wheeler 14, Wright 14, Peddigrew 7, Duval 6, Baxter 4, Reynolds 4, Ginnish 4, Fraser 4, Dyke 3, Lau 3, Weber 2, McNeil ",
+      "detail": "Miller 19, Lyons 15, Wheeler 14, Wright 14, Peddigrew 7, Duval 6, Dyke 4, Baxter 4, Ginnish 4, Reynolds 4, Fraser 4, Lau 3, Weber 2, McNeil ",
       "stat": {
         "value": "17",
         "label": "different goal scorers"
@@ -686,9 +719,9 @@
       "kind": "milestone",
       "priority": 4,
       "headline": "More career milestones within reach",
-      "detail": "Ben Manos: 1 point from 25. Louis-Thomas Bédard: 1 game from 25. Jonathan Lau: 2 games from 25. Nathan Weber: 3 goals from 10.",
+      "detail": "Jonathan Lau: 1 game from 25. Ben Manos: 1 point from 25. Max Sheppard: 2 games from 25. Nathan Weber: 3 goals from 10.",
       "stat": {
-        "value": "5",
+        "value": "4",
         "label": "players near a milestone"
       },
       "player_id": null,
@@ -702,19 +735,19 @@
       "category": "streaks"
     },
     {
-      "id": "rematch-swc",
+      "id": "rematch-yar",
       "kind": "matchup",
       "priority": 4,
-      "headline": "Summerside rematch is Thursday, Dec 31",
-      "detail": "Ramblers are 2-1 against Summerside this season (last meeting 5-1). The next one is at Amherst Stadium.",
+      "headline": "Yarmouth rematch is Saturday, Jan 2",
+      "detail": "Ramblers are 1-3 against Yarmouth this season (last meeting 7-6). The next one is at Amherst Stadium.",
       "stat": {
-        "value": "2-1",
-        "label": "vs SWC this year"
+        "value": "1-3",
+        "label": "vs YAR this year"
       },
       "player_id": null,
-      "team_id": 10,
+      "team_id": 5,
       "headshot_url": null,
-      "valid_until": "2026-12-31T23:59:59-03:00",
+      "valid_until": "2027-01-02T23:59:59-03:00",
       "confidence": "fact",
       "sources": [
         "board.json:season_results",
@@ -726,10 +759,10 @@
       "id": "rookie-class",
       "kind": "team",
       "priority": 4,
-      "headline": "The rookie class has 65 points and 31 goals",
-      "detail": "Nine rookie skaters: Lyons 26, Duval 14, Ginnish 10, Lau 9, McNeil 4, Boivin 1, Noah 1. That is 31 of the 102 skater goals.",
+      "headline": "The rookie class has 68 points and 31 goals",
+      "detail": "Nine rookie skaters: Lyons 28, Duval 14, Ginnish 11, Lau 9, McNeil 4, Boivin 1, Noah 1. That is 31 of the 105 skater goals.",
       "stat": {
-        "value": "65",
+        "value": "68",
         "label": "rookie points"
       },
       "player_id": null,
@@ -786,10 +819,10 @@
       "id": "league-scoring-race",
       "kind": "league",
       "priority": 5,
-      "headline": "MHL scoring race: Larochelle (Edmundston) leads with 51",
-      "detail": "Labranche 49, Ouellette 45, Dupere 44, Bent 42. Larochelle (Edmundston) is scoring 2.04 points a game.",
+      "headline": "MHL scoring race: Larochelle (Edmundston) leads with 54",
+      "detail": "Labranche 52, Dupere 47, Ouellette 46, Bent 44. Larochelle (Edmundston) is scoring 2.08 points a game.",
       "stat": {
-        "value": "51",
+        "value": "54",
         "label": "Larochelle points"
       },
       "player_id": null,
@@ -803,24 +836,6 @@
       "category": "league"
     },
     {
-      "id": "opp-goalie-history",
-      "kind": "goalie",
-      "priority": 5,
-      "headline": "Valley has split its goaltending this season",
-      "detail": "History only. Last 5 starts: Hogan 3, Bell 2. Season SV%: Hogan .919, Bell .899.",
-      "stat": null,
-      "player_id": null,
-      "team_id": 4,
-      "headshot_url": null,
-      "valid_until": "2026-12-20T02:30:00.000Z",
-      "confidence": "fact",
-      "sources": [
-        "board.json:next_game.opponent.goalie_starts_last5",
-        "board.json:next_game.opponent.goalies"
-      ],
-      "category": "matchup"
-    },
-    {
       "id": "starters-tba",
       "kind": "goalie",
       "priority": 5,
@@ -830,7 +845,7 @@
       "player_id": null,
       "team_id": null,
       "headshot_url": null,
-      "valid_until": "2026-12-20T02:30:00.000Z",
+      "valid_until": "2026-12-31T21:00:00.000Z",
       "confidence": "fact",
       "sources": [
         "board.json:next_game.official_starters"
@@ -846,13 +861,13 @@
       "pos": "LW",
       "pos_label": "Left Wing",
       "hometown": "Bedford, NS",
-      "gp": 29,
-      "g": 17,
+      "gp": 30,
+      "g": 19,
       "a": 22,
-      "pts": 39,
-      "ppg": 1.34,
+      "pts": 41,
+      "ppg": 1.37,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
-      "notable_rank_line": "8th in MHL points · 9th in MHL goals"
+      "notable_rank_line": "7th in MHL points · 8th in MHL goals"
     },
     "skaters": [
       {
@@ -861,13 +876,13 @@
         "number": 16,
         "pos": "LW",
         "rookie": false,
-        "gp": 29,
-        "g": 17,
+        "gp": 30,
+        "g": 19,
         "a": 22,
-        "pts": 39,
-        "ppg": 1.34,
-        "pp_goals": 5,
-        "last5_line": "3G, 7P in 5"
+        "pts": 41,
+        "ppg": 1.37,
+        "pp_goals": 7,
+        "last5_line": "4G, 8P in 5"
       },
       {
         "id": 3756,
@@ -875,10 +890,10 @@
         "number": 19,
         "pos": "C",
         "rookie": false,
-        "gp": 28,
+        "gp": 29,
         "g": 14,
-        "a": 18,
-        "pts": 32,
+        "a": 19,
+        "pts": 33,
         "ppg": 1.14,
         "pp_goals": 5,
         "last5_line": "2G, 5P in 5"
@@ -889,13 +904,13 @@
         "number": 9,
         "pos": "LW",
         "rookie": true,
-        "gp": 28,
+        "gp": 29,
         "g": 15,
-        "a": 11,
-        "pts": 26,
-        "ppg": 0.93,
+        "a": 13,
+        "pts": 28,
+        "ppg": 0.97,
         "pp_goals": 3,
-        "last5_line": "7G, 9P in 5"
+        "last5_line": "6G, 10P in 5"
       },
       {
         "id": 3562,
@@ -903,13 +918,13 @@
         "number": 13,
         "pos": "C",
         "rookie": false,
-        "gp": 29,
+        "gp": 30,
         "g": 14,
-        "a": 12,
-        "pts": 26,
+        "a": 13,
+        "pts": 27,
         "ppg": 0.9,
         "pp_goals": 1,
-        "last5_line": "1G, 3P in 5"
+        "last5_line": "1G, 4P in 5"
       },
       {
         "id": 3848,
@@ -917,11 +932,11 @@
         "number": 7,
         "pos": "C",
         "rookie": false,
-        "gp": 26,
+        "gp": 27,
         "g": 7,
         "a": 13,
         "pts": 20,
-        "ppg": 0.77,
+        "ppg": 0.74,
         "pp_goals": 3,
         "last5_line": "3G, 3P in 5"
       },
@@ -931,13 +946,13 @@
         "number": 82,
         "pos": "D",
         "rookie": false,
-        "gp": 25,
-        "g": 3,
+        "gp": 26,
+        "g": 4,
         "a": 12,
-        "pts": 15,
-        "ppg": 0.6,
+        "pts": 16,
+        "ppg": 0.62,
         "pp_goals": 0,
-        "last5_line": "0G, 4P in 5"
+        "last5_line": "1G, 3P in 5"
       },
       {
         "id": 4119,
@@ -945,11 +960,11 @@
         "number": 27,
         "pos": "C",
         "rookie": true,
-        "gp": 28,
+        "gp": 29,
         "g": 6,
         "a": 8,
         "pts": 14,
-        "ppg": 0.5,
+        "ppg": 0.48,
         "pp_goals": 1,
         "last5_line": "1G, 3P in 5"
       },
@@ -959,27 +974,13 @@
         "number": 37,
         "pos": "LW",
         "rookie": false,
-        "gp": 27,
+        "gp": 28,
         "g": 4,
         "a": 8,
         "pts": 12,
-        "ppg": 0.44,
+        "ppg": 0.43,
         "pp_goals": 0,
         "last5_line": "0G, 1P in 5"
-      },
-      {
-        "id": 2760,
-        "name": "Darien Reynolds",
-        "number": 18,
-        "pos": "RW",
-        "rookie": false,
-        "gp": 26,
-        "g": 4,
-        "a": 6,
-        "pts": 10,
-        "ppg": 0.38,
-        "pp_goals": 2,
-        "last5_line": "1G, 3P in 5"
       },
       {
         "id": 3903,
@@ -987,13 +988,27 @@
         "number": 91,
         "pos": "D",
         "rookie": true,
-        "gp": 12,
+        "gp": 13,
+        "g": 4,
+        "a": 7,
+        "pts": 11,
+        "ppg": 0.85,
+        "pp_goals": 2,
+        "last5_line": "0G, 3P in 5"
+      },
+      {
+        "id": 2760,
+        "name": "Darien Reynolds",
+        "number": 18,
+        "pos": "RW",
+        "rookie": false,
+        "gp": 27,
         "g": 4,
         "a": 6,
         "pts": 10,
-        "ppg": 0.83,
+        "ppg": 0.37,
         "pp_goals": 2,
-        "last5_line": "0G, 2P in 5"
+        "last5_line": "1G, 3P in 5"
       }
     ],
     "milestones": [
@@ -1001,11 +1016,31 @@
         "id": 3756,
         "name": "Zach Wheeler",
         "number": 19,
-        "current": 49,
-        "milestone": 50,
+        "current": 74,
+        "milestone": 75,
         "needs": 1,
-        "stat": "career MHL points",
-        "summary": "1 point from 50 career MHL points"
+        "stat": "career MHL games",
+        "summary": "1 game from 75 career MHL games"
+      },
+      {
+        "id": 3848,
+        "name": "Ty Peddigrew",
+        "number": 7,
+        "current": 74,
+        "milestone": 75,
+        "needs": 1,
+        "stat": "career MHL games",
+        "summary": "1 game from 75 career MHL games"
+      },
+      {
+        "id": 4025,
+        "name": "Jonathan Lau",
+        "number": 99,
+        "current": 24,
+        "milestone": 25,
+        "needs": 1,
+        "stat": "career MHL games",
+        "summary": "1 game from 25 career MHL games"
       },
       {
         "id": 3192,
@@ -1018,26 +1053,6 @@
         "summary": "1 point from 25 career MHL points"
       },
       {
-        "id": 4023,
-        "name": "Louis-Thomas Bédard",
-        "number": 21,
-        "current": 24,
-        "milestone": 25,
-        "needs": 1,
-        "stat": "career MHL games",
-        "summary": "1 game from 25 career MHL games"
-      },
-      {
-        "id": 3756,
-        "name": "Zach Wheeler",
-        "number": 19,
-        "current": 73,
-        "milestone": 75,
-        "needs": 2,
-        "stat": "career MHL games",
-        "summary": "2 games from 75 career MHL games"
-      },
-      {
         "id": 3848,
         "name": "Ty Peddigrew",
         "number": 7,
@@ -1048,14 +1063,14 @@
         "summary": "2 points from 50 career MHL points"
       },
       {
-        "id": 3848,
-        "name": "Ty Peddigrew",
-        "number": 7,
-        "current": 73,
-        "milestone": 75,
+        "id": 4138,
+        "name": "Max Sheppard",
+        "number": 58,
+        "current": 23,
+        "milestone": 25,
         "needs": 2,
         "stat": "career MHL games",
-        "summary": "2 games from 75 career MHL games"
+        "summary": "2 games from 25 career MHL games"
       }
     ]
   },
@@ -1126,13 +1141,13 @@
         "number": 30,
         "hometown": "Charlottetown, PE",
         "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3187.jpg",
-        "gp": 9,
+        "gp": 10,
         "gs": 6,
         "w": 4,
         "l": 2,
         "otl": 2,
-        "sv_pct": 0.893,
-        "gaa": 4.32,
+        "sv_pct": 0.888,
+        "gaa": 4.55,
         "so": 0,
         "last_start_date": "2026-12-05",
         "recent_starts": [
@@ -1157,16 +1172,16 @@
       {
         "id": 4049,
         "name": "Colby O'Shaughnessy",
-        "number": 0,
+        "number": 39,
         "hometown": "Cole Harbour, NS",
         "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4049.jpg",
-        "gp": 0,
+        "gp": 1,
         "gs": 0,
         "w": 0,
-        "l": 0,
+        "l": 1,
         "otl": 0,
-        "sv_pct": 0,
-        "gaa": 0,
+        "sv_pct": 0.893,
+        "gaa": 3.95,
         "so": 0,
         "last_start_date": null,
         "recent_starts": []
@@ -1185,13 +1200,13 @@
         "abbr": "VAL",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/4.jpg",
         "is_ramblers": false,
-        "gp": 31,
-        "w": 21,
+        "gp": 32,
+        "w": 22,
         "l": 9,
         "ot": 1,
-        "pts": 43,
-        "diff": 30,
-        "streak": "0-1-0-0",
+        "pts": 45,
+        "diff": 34,
+        "streak": "1-0-0-0",
         "last10": "5⁠–⁠5⁠–⁠0⁠–⁠0"
       },
       {
@@ -1200,13 +1215,13 @@
         "abbr": "TRU",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/3.jpg",
         "is_ramblers": false,
-        "gp": 29,
-        "w": 19,
+        "gp": 30,
+        "w": 20,
         "l": 7,
         "ot": 3,
-        "pts": 41,
-        "diff": 40,
-        "streak": "3-0-0-0",
+        "pts": 43,
+        "diff": 43,
+        "streak": "4-0-0-0",
         "last10": "7⁠–⁠3⁠–⁠0⁠–⁠0"
       },
       {
@@ -1215,14 +1230,14 @@
         "abbr": "SWC",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/10.jpg",
         "is_ramblers": false,
-        "gp": 31,
-        "w": 18,
+        "gp": 32,
+        "w": 19,
         "l": 11,
         "ot": 2,
-        "pts": 38,
-        "diff": 10,
-        "streak": "0-2-0-0",
-        "last10": "6⁠–⁠4⁠–⁠0⁠–⁠0"
+        "pts": 40,
+        "diff": 11,
+        "streak": "1-0-0-0",
+        "last10": "7⁠–⁠3⁠–⁠0⁠–⁠0"
       },
       {
         "rank": 4,
@@ -1230,14 +1245,14 @@
         "abbr": "PCC",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/7.jpg",
         "is_ramblers": false,
-        "gp": 28,
+        "gp": 29,
         "w": 12,
-        "l": 12,
+        "l": 13,
         "ot": 4,
         "pts": 28,
-        "diff": -10,
-        "streak": "0-1-0-0",
-        "last10": "6⁠–⁠3⁠–⁠1⁠–⁠0"
+        "diff": -13,
+        "streak": "0-2-0-0",
+        "last10": "5⁠–⁠4⁠–⁠1⁠–⁠0"
       },
       {
         "rank": 5,
@@ -1245,14 +1260,14 @@
         "abbr": "AMH",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/1.jpg",
         "is_ramblers": true,
-        "gp": 29,
+        "gp": 30,
         "w": 12,
-        "l": 13,
+        "l": 14,
         "ot": 4,
         "pts": 28,
-        "diff": -19,
-        "streak": "2-0-0-0",
-        "last10": "5⁠–⁠4⁠–⁠1⁠–⁠0"
+        "diff": -23,
+        "streak": "0-1-0-0",
+        "last10": "4⁠–⁠5⁠–⁠1⁠–⁠0"
       },
       {
         "rank": 6,
@@ -1260,50 +1275,68 @@
         "abbr": "YAR",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/5.jpg",
         "is_ramblers": false,
-        "gp": 34,
+        "gp": 35,
         "w": 10,
         "l": 21,
-        "ot": 3,
-        "pts": 23,
-        "diff": -47,
-        "streak": "1-0-1-1",
-        "last10": "3⁠–⁠5⁠–⁠1⁠–⁠1"
+        "ot": 4,
+        "pts": 24,
+        "diff": -48,
+        "streak": "1-0-2-1",
+        "last10": "3⁠–⁠4⁠–⁠2⁠–⁠1"
       }
     ],
     "team_numbers": [
       {
-        "value": "12⁠–⁠13⁠–⁠2⁠–⁠2",
+        "value": "12⁠–⁠14⁠–⁠2⁠–⁠2",
         "label": "Overall Record",
         "badge": null
       },
       {
         "value": "6⁠–⁠5⁠–⁠1⁠–⁠1",
-        "label": "Home · Road 6⁠–⁠8⁠–⁠1⁠–⁠1",
+        "label": "Home · Road 6⁠–⁠9⁠–⁠1⁠–⁠1",
         "badge": null
       },
       {
-        "value": "3.45",
+        "value": "3.43",
         "label": "Goals For / Game",
         "badge": null
       },
       {
-        "value": "4.10",
+        "value": "4.20",
         "label": "Goals Against / Game",
         "badge": null
       },
       {
-        "value": "19.2%",
+        "value": "19.4%",
         "label": "Power Play",
         "badge": null
       },
       {
-        "value": "73.0%",
+        "value": "73.9%",
         "label": "Penalty Kill",
         "badge": null
       }
     ]
   },
   "recent_form": [
+    {
+      "id": 5176,
+      "date": "2026-12-19",
+      "home": false,
+      "result": "L",
+      "ot_so": null,
+      "score": {
+        "for": 3,
+        "against": 7
+      },
+      "opponent": {
+        "name": "Valley Wildcats",
+        "abbr": "VAL",
+        "short_name": "Wildcats",
+        "logo_url": "https://assets.leaguestat.com/mhl/logos/4.jpg"
+      },
+      "scorers_count": 0
+    },
     {
       "id": 5171,
       "date": "2026-12-18",
@@ -1429,39 +1462,9 @@
         "logo_url": "https://assets.leaguestat.com/mhl/logos/3.jpg"
       },
       "scorers_count": 4
-    },
-    {
-      "id": 5128,
-      "date": "2026-11-22",
-      "home": false,
-      "result": "OTL",
-      "ot_so": "OT",
-      "score": {
-        "for": 4,
-        "against": 5
-      },
-      "opponent": {
-        "name": "Valley Wildcats",
-        "abbr": "VAL",
-        "short_name": "Wildcats",
-        "logo_url": "https://assets.leaguestat.com/mhl/logos/4.jpg"
-      },
-      "scorers_count": 4
     }
   ],
   "upcoming": [
-    {
-      "id": 5176,
-      "start_iso": "2026-12-19T19:30:00-04:00",
-      "home": false,
-      "venue": "Kings Mutual Century Centre",
-      "opponent": {
-        "name": "Valley Wildcats",
-        "abbr": "VAL",
-        "short_name": "Wildcats",
-        "logo_url": "https://assets.leaguestat.com/mhl/logos/4.jpg"
-      }
-    },
     {
       "id": 5179,
       "start_iso": "2026-12-31T14:00:00-04:00",
@@ -1533,8 +1536,20 @@
         "short_name": "Mariners",
         "logo_url": "https://assets.leaguestat.com/mhl/logos/5.jpg"
       }
+    },
+    {
+      "id": 5215,
+      "start_iso": "2027-01-22T19:00:00-04:00",
+      "home": true,
+      "venue": "Amherst Stadium",
+      "opponent": {
+        "name": "Edmundston Blizzard",
+        "abbr": "EDM",
+        "short_name": "Blizzard",
+        "logo_url": "https://assets.leaguestat.com/mhl/logos/2.jpg"
+      }
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "604f878a712766cee69c1012c7a4e08111bab32d6fc1140cb527f743df9dd646"
+  "content_hash": "bd61377531af118bb62bbe75169289b0cc90b7e4a1db45c0edfc9c0ff694dab7"
 }

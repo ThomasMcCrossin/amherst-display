@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 4,
-  "updated_at": "2026-12-19T12:38:37.688Z",
+  "updated_at": "2026-12-20T12:44:56.659Z",
   "player_count": 25,
   "players": [
     {
@@ -67,12 +67,12 @@
       "headshot": "assets/headshots/Valley-Wildcats/4-william-patey.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3552.jpg",
       "stats": {
-        "games_played": 28,
+        "games_played": 29,
         "goals": 1,
         "assists": 6,
         "points": 7,
         "plus_minus": 0,
-        "penalty_minutes": 38,
+        "penalty_minutes": 42,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -81,7 +81,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.25
+        "points_per_game": 0.24
       },
       "hockeytech_id": "3552",
       "person_id": "4134",
@@ -135,12 +135,12 @@
       "headshot": "assets/headshots/Valley-Wildcats/7-carter-morrison.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3507.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 2,
         "assists": 16,
         "points": 18,
         "plus_minus": 0,
-        "penalty_minutes": 76,
+        "penalty_minutes": 80,
         "power_play_goals": 1,
         "power_play_assists": 8,
         "power_play_points": 9,
@@ -149,7 +149,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.67
+        "points_per_game": 0.64
       },
       "hockeytech_id": "3507",
       "person_id": "4070",
@@ -202,12 +202,12 @@
       "headshot": "assets/headshots/Valley-Wildcats/9-felix-belanger.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3615.jpg",
       "stats": {
-        "games_played": 31,
-        "goals": 10,
-        "assists": 20,
-        "points": 30,
+        "games_played": 32,
+        "goals": 11,
+        "assists": 23,
+        "points": 34,
         "plus_minus": 0,
-        "penalty_minutes": 48,
+        "penalty_minutes": 50,
         "power_play_goals": 3,
         "power_play_assists": 10,
         "power_play_points": 13,
@@ -216,7 +216,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 1,
-        "points_per_game": 0.97
+        "points_per_game": 1.06
       },
       "hockeytech_id": "3615",
       "person_id": "4230",
@@ -268,10 +268,10 @@
       "headshot": "assets/headshots/Valley-Wildcats/11-jared-pitman.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2656.jpg",
       "stats": {
-        "games_played": 30,
-        "goals": 9,
-        "assists": 19,
-        "points": 28,
+        "games_played": 31,
+        "goals": 10,
+        "assists": 21,
+        "points": 31,
         "plus_minus": 0,
         "penalty_minutes": 42,
         "power_play_goals": 1,
@@ -282,7 +282,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 0.93
+        "points_per_game": 1
       },
       "hockeytech_id": "2656",
       "person_id": "3081",
@@ -334,7 +334,7 @@
       "headshot": "assets/headshots/Valley-Wildcats/15-felix-pronovost.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4128.jpg",
       "stats": {
-        "games_played": 29,
+        "games_played": 30,
         "goals": 10,
         "assists": 14,
         "points": 24,
@@ -348,7 +348,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 3,
         "overtime_goals": 0,
-        "points_per_game": 0.83
+        "points_per_game": 0.8
       },
       "hockeytech_id": "4128",
       "person_id": "4803",
@@ -377,10 +377,10 @@
       "headshot": "assets/headshots/Valley-Wildcats/16-etienne-dupere.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4109.jpg",
       "stats": {
-        "games_played": 31,
-        "goals": 18,
-        "assists": 26,
-        "points": 44,
+        "games_played": 32,
+        "goals": 19,
+        "assists": 28,
+        "points": 47,
         "plus_minus": 0,
         "penalty_minutes": 36,
         "power_play_goals": 5,
@@ -389,9 +389,9 @@
         "short_handed_goals": 1,
         "short_handed_assists": 2,
         "short_handed_points": 3,
-        "game_winning_goals": 1,
+        "game_winning_goals": 2,
         "overtime_goals": 1,
-        "points_per_game": 1.42
+        "points_per_game": 1.47
       },
       "hockeytech_id": "4109",
       "person_id": "4783",
@@ -444,10 +444,10 @@
       "headshot": "assets/headshots/Valley-Wildcats/18-antoine-pilotte.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3844.jpg",
       "stats": {
-        "games_played": 29,
-        "goals": 10,
+        "games_played": 30,
+        "goals": 12,
         "assists": 14,
-        "points": 24,
+        "points": 26,
         "plus_minus": 0,
         "penalty_minutes": 6,
         "power_play_goals": 2,
@@ -458,7 +458,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.83
+        "points_per_game": 0.87
       },
       "hockeytech_id": "3844",
       "person_id": "4471",
@@ -485,12 +485,12 @@
       "headshot": "assets/headshots/Valley-Wildcats/19-jacob-pineau.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3072.jpg",
       "stats": {
-        "games_played": 31,
+        "games_played": 32,
         "goals": 7,
         "assists": 8,
         "points": 15,
         "plus_minus": 0,
-        "penalty_minutes": 18,
+        "penalty_minutes": 22,
         "power_play_goals": 1,
         "power_play_assists": 0,
         "power_play_points": 1,
@@ -499,7 +499,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.48
+        "points_per_game": 0.47
       },
       "hockeytech_id": "3072",
       "person_id": "3590",
@@ -526,10 +526,10 @@
       "headshot": "assets/headshots/Valley-Wildcats/20-drew-lutz.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2778.jpg",
       "stats": {
-        "games_played": 30,
-        "goals": 10,
-        "assists": 24,
-        "points": 34,
+        "games_played": 31,
+        "goals": 12,
+        "assists": 26,
+        "points": 38,
         "plus_minus": 0,
         "penalty_minutes": 44,
         "power_play_goals": 3,
@@ -540,7 +540,7 @@
         "short_handed_points": 2,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 1.13
+        "points_per_game": 1.23
       },
       "hockeytech_id": "2778",
       "person_id": "3205",
@@ -593,12 +593,12 @@
       "headshot": "assets/headshots/Valley-Wildcats/22-aidan-bent.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3043.jpg",
       "stats": {
-        "games_played": 31,
+        "games_played": 32,
         "goals": 22,
-        "assists": 20,
-        "points": 42,
+        "assists": 22,
+        "points": 44,
         "plus_minus": 0,
-        "penalty_minutes": 26,
+        "penalty_minutes": 30,
         "power_play_goals": 8,
         "power_play_assists": 6,
         "power_play_points": 14,
@@ -607,7 +607,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 3,
         "overtime_goals": 0,
-        "points_per_game": 1.35
+        "points_per_game": 1.38
       },
       "hockeytech_id": "3043",
       "person_id": "3561",
@@ -634,7 +634,7 @@
       "headshot": "assets/headshots/Valley-Wildcats/23-jesse-sinclair.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3517.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "goals": 3,
         "assists": 4,
         "points": 7,
@@ -648,7 +648,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.32
+        "points_per_game": 0.3
       },
       "hockeytech_id": "3517",
       "person_id": "4083",
@@ -677,12 +677,12 @@
       "headshot": "assets/headshots/Valley-Wildcats/24-colin-boulianne.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4120.jpg",
       "stats": {
-        "games_played": 29,
+        "games_played": 30,
         "goals": 7,
         "assists": 10,
         "points": 17,
         "plus_minus": 0,
-        "penalty_minutes": 44,
+        "penalty_minutes": 46,
         "power_play_goals": 3,
         "power_play_assists": 3,
         "power_play_points": 6,
@@ -691,7 +691,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.59
+        "points_per_game": 0.57
       },
       "hockeytech_id": "4120",
       "person_id": "4794",
@@ -764,10 +764,10 @@
       "headshot": "assets/headshots/Valley-Wildcats/26-ryan-fletcher.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2987.jpg",
       "stats": {
-        "games_played": 30,
+        "games_played": 31,
         "goals": 1,
-        "assists": 19,
-        "points": 20,
+        "assists": 20,
+        "points": 21,
         "plus_minus": 0,
         "penalty_minutes": 22,
         "power_play_goals": 0,
@@ -778,7 +778,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.67
+        "points_per_game": 0.68
       },
       "hockeytech_id": "2987",
       "person_id": "3465",
@@ -805,7 +805,7 @@
       "headshot": "assets/headshots/Valley-Wildcats/27-jacob-denomme.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3186.jpg",
       "stats": {
-        "games_played": 18,
+        "games_played": 19,
         "goals": 1,
         "assists": 5,
         "points": 6,
@@ -819,7 +819,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.33
+        "points_per_game": 0.32
       },
       "hockeytech_id": "3186",
       "person_id": "3706",
@@ -846,7 +846,7 @@
       "headshot": "assets/headshots/Valley-Wildcats/28-sam-hope.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2655.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 7,
         "assists": 12,
         "points": 19,
@@ -860,7 +860,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.76
+        "points_per_game": 0.73
       },
       "hockeytech_id": "2655",
       "person_id": "3080",
@@ -926,14 +926,14 @@
       "headshot": "assets/headshots/Valley-Wildcats/70-sean-hogan.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3618.jpg",
       "stats": {
-        "games_played": 18,
-        "wins": 11,
+        "games_played": 19,
+        "wins": 12,
         "losses": 7,
         "ot_losses": 0,
-        "minutes_played": 1050,
-        "saves": 624,
-        "shots": 679,
-        "goals_against": 55,
+        "minutes_played": 1110,
+        "saves": 654,
+        "shots": 712,
+        "goals_against": 58,
         "shutouts": 0,
         "save_percentage": 0.919,
         "goals_against_average": 3.14
