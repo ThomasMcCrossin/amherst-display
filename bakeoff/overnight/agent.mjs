@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -331,15 +331,14 @@ export function runAgent(run, stage, input) {
     delete env.HOCKEYTECH_API_KEY;
     if (spec.harness === 'agy') {
       try {
-        const reviewRun = runAgyReview({
+        runAgyReview({
           cwd, prompt, viaStdin: true, timeoutMs: STANDARD_AGENT_TIMEOUT_MS,
           model: spec.model, effort: spec.effort, env,
           allowedReadPaths: [], requireReadPaths: [], allowReadOnlyCommands: false,
+          tracePath: path.join(dir, 'agy.jsonl'), stderrPath: path.join(dir, 'stderr.log'),
         });
-        writeFileSync(path.join(dir, 'agy.jsonl'), reviewRun.raw, { mode: 0o600 });
-        writeFileSync(path.join(dir, 'stderr.log'), reviewRun.stderr ?? '', { mode: 0o600 });
       } catch (error) {
-        writeFileSync(path.join(dir, 'stderr.log'), String(error?.message ?? error) + '\n', { mode: 0o600 });
+        appendFileSync(path.join(dir, 'stderr.log'), String(error?.message ?? error) + '\n', { mode: 0o600 });
         throw new Error(`${stage} agent failed: ${error.message} (see ${dir})`);
       }
       try {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, readdirSync, readFileSync, readlinkSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 // First-party Antigravity review route (#1674/#1239): never --agent, never a provider-qualified
@@ -31,7 +31,7 @@ const MUTATING_TOOL_NAMES = new Set([
   'mkdir',
 ]);
 const SAFE_READ_ONLY_COMMAND = /^(?:file|stat|identify|ls|sha256sum)\b/;
-const SHELL_METACHARACTERS = /[;&|<>`$\\]/;
+const SHELL_METACHARACTERS = /[\u0000\r\n;&|<>`$\\]/;
 const ARGV_PROMPT_LIMIT = 120_000; // Linux caps one argv string at 128 KiB.
 
 export function assertAllowedAgyModel({ model, effort } = {}) {
@@ -110,15 +110,15 @@ export function parseAgyStream(raw, { model, effort } = {}) {
       throw new Error(`Invalid Antigravity stream event: ${error.message}`);
     }
   });
-  const initEvents = events.filter(event => event?.event === 'init');
-  assert.equal(initEvents.length, 1, 'Expected one Antigravity init event');
-  const init = initEvents[0].init ?? {};
-  assert.equal(init.model, model, 'Antigravity init model does not match review policy');
   const resultEvents = events.filter(event => event?.event === 'result');
   assert.equal(resultEvents.length, 1, 'Expected one Antigravity result event');
   const result = resultEvents[0].result ?? {};
   assert.equal(result.status, 'SUCCESS',
     `Antigravity review did not succeed (${result.status ?? 'missing'}${result.error ? `: ${result.error}` : ''})`);
+  const initEvents = events.filter(event => event?.event === 'init');
+  assert.equal(initEvents.length, 1, 'Expected one Antigravity init event');
+  const init = initEvents[0].init ?? {};
+  assert.equal(init.model, model, 'Antigravity init model does not match review policy');
   assert.ok(typeof result.response === 'string' && result.response.trim().length > 0,
     'Antigravity returned an empty response');
   assert.ok(typeof result.conversation_id === 'string' && result.conversation_id.length > 0,
@@ -195,6 +195,8 @@ export function runAgyReview({
   allowedReadPaths = [],
   requireReadPaths = [],
   allowReadOnlyCommands = false,
+  tracePath = null,
+  stderrPath = null,
 }) {
   assert.ok(typeof cwd === 'string' && cwd.length > 0, 'Missing Antigravity working directory');
   assert.ok(Number.isFinite(timeoutMs) && timeoutMs > 0, 'Missing Antigravity timeout');
@@ -209,6 +211,9 @@ export function runAgyReview({
     killSignal: 'SIGKILL',
     maxBuffer: 32 * 1024 * 1024,
   });
+  const after = snapshotDirectory(cwd);
+  if (tracePath) writeFileSync(tracePath, child.stdout ?? '', { mode: 0o600 });
+  if (stderrPath) writeFileSync(stderrPath, child.stderr ?? '', { mode: 0o600 });
   assert.equal(child.status, 0,
     `Antigravity review failed: ${child.error?.message ?? child.signal ?? child.status}${child.stderr?.trim() ? ` (${child.stderr.trim().split('\n').at(-1).slice(0, 200)})` : ''}`);
   assert.ok(typeof child.stdout === 'string' && child.stdout.trim().length > 0,
@@ -220,7 +225,7 @@ export function runAgyReview({
     requireReadPaths,
     allowReadOnlyCommands,
   });
-  assert.deepEqual(snapshotDirectory(cwd), before, 'Antigravity review modified the working directory');
+  assert.deepEqual(after, before, 'Antigravity review modified the working directory');
   const receipt = {
     harness: 'agy',
     provider: AGY_REVIEW_POLICY.provider,

@@ -160,8 +160,8 @@ test('reads first-party agy review receipts and rejects model drift, tool calls 
   write([init, { event: 'step_update', step_update: { step_index: 1, state: 'DONE', step_type: 'tool',
     tool_name: 'read_file', tool_info: { name: 'read_file', parameters: { Path: '/etc/passwd' } } } }, result]);
   assert.throws(() => readResult(dir, 'review'), /unexpected file/);
-  write([init, { ...result, result: { ...result.result, status: 'ERROR', error: 'quota' } }]);
-  assert.throws(() => readResult(dir, 'review'), /did not succeed/);
+  write([{ ...result, result: { ...result.result, status: 'ERROR', error: 'quota' } }]);
+  assert.throws(() => readResult(dir, 'review'), /Antigravity review did not succeed \(ERROR: quota\)/);
 });
 
 test('names the provider error when an assistant ends in error without a completion', t => {

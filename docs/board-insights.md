@@ -194,8 +194,9 @@ angles from verified facts about the same player. A separate independent high-ef
 first-party Antigravity review (`agy --model gemini-helium-high`, never `--agent`) ranks
 the full pool, with a 10-minute budget per call so a long post-game review is not killed
 early. The generation wire trace must confirm its provider, model, effort, zero tools and
-standard/default tier; the Antigravity stream trace must confirm the first-party init model,
-`high` effort, `SUCCESS`, zero tool calls and no working-directory change. Both reject
+standard/default tier; the Antigravity stream trace must confirm the first-party init model
+(`gemini-helium-high`, launched with `--effort high`), `SUCCESS`, zero tool calls and no
+working-directory change. Both reject
 OpenAI/Codex, `kimi-k3`, direct `deepseek/*`, Claude, retired `xai`/Grok, `ultrafast`, and
 third-party-router frontier/Gemini models such as `opencode-go/gemini-*`. The validator approves the review against the exact
 candidate pool the reviewer received and accepts only referenced facts, re-checking their

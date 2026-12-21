@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   assertAllowedAgyModel, assertAllowedAgyTools, agyArgs, runAgyReview,
@@ -124,8 +124,8 @@ export function review(dir, snapshot, hash) {
   const run = runAgyReview({
     cwd: dir, prompt, viaStdin: false, timeoutMs: 300_000, model, effort, env,
     allowedReadPaths: [frame], requireReadPaths: [frame], allowReadOnlyCommands: true,
+    tracePath: join(dir, 'agy-events.jsonl'),
   });
-  writeFileSync(join(dir, 'agy-events.jsonl'), run.raw, { mode: 0o600 });
   const receipt = {
     ...run.receipt,
     attachments: [{ name: 'frame.png', sha256: actualHash, read: true }],

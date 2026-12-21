@@ -48,6 +48,9 @@ test('review accepts only a verified first-party agy receipt, frame read, and a 
   assert.throws(() => verifyReview(raw, { ...receipt(), tool_calls: [
     { name: 'run_command', command: 'rm -rf /' }, { name: 'read_file', path: 'frame.png' },
   ] }, 'exact', games), /Disallowed Antigravity review command/);
+  assert.throws(() => verifyReview(raw, { ...receipt(), tool_calls: [
+    { name: 'run_command', command: 'file frame.png\nrm -rf /' }, { name: 'read_file', path: 'frame.png' },
+  ] }, 'exact', games), /Disallowed Antigravity review command/);
   for (const delta of [
     { harness: 'pi' }, { provider: 'opencode-go' }, { model: 'gemini-4-argon' }, { effort: 'low' },
     { status: 'ERROR' }, { tool_calls: [] },
