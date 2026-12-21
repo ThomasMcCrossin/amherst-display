@@ -49,7 +49,7 @@ def hexc(rgb):
 
 
 def sampled(logo: Path):
-    img = Image.open(logo).convert("RGBA").resize((96, 96))
+    img = Image.open(logo, formats=("PNG",)).convert("RGBA").resize((96, 96))
     counts = Counter()
     for r, g, b, a in img.getdata():
         if a < 200:

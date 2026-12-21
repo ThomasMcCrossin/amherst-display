@@ -159,50 +159,55 @@ async function main() {
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
 
-  const context = await browser.newContext({
-    viewport: { width: 1920, height: 1080 }
-  });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1920, height: 1080 }
+    });
 
-  const page = await context.newPage();
+    const page = await context.newPage();
 
-  // Capture network requests
-  const apiCalls = [];
-  page.on('request', request => {
-    const url = request.url();
-    if (url.includes('hockeytech') || url.includes('lscluster') ||
-        (url.includes('api') && !url.includes('google'))) {
-      apiCalls.push(url);
-    }
-  });
-
-  // Explore each page
-  for (const pageInfo of PAGES_TO_EXPLORE) {
-    await explorePage(page, pageInfo.url, pageInfo.name);
-  }
-
-  // Print discovered API endpoints
-  if (apiCalls.length > 0) {
-    console.log(`\n${'='.repeat(60)}`);
-    console.log('DISCOVERED API ENDPOINTS:');
-    console.log('='.repeat(60));
-    const uniqueUrls = [...new Set(apiCalls)];
-    uniqueUrls.forEach(url => {
-      // Parse and show key parameters
-      try {
-        const parsed = new URL(url);
-        const view = parsed.searchParams.get('view');
-        const feed = parsed.searchParams.get('feed');
-        const type = parsed.searchParams.get('type');
-        console.log(`\n  ${feed || 'unknown'}/${view || 'unknown'}${type ? '/' + type : ''}`);
-        console.log(`    ${url.substring(0, 150)}...`);
-      } catch {
-        console.log(`  ${url.substring(0, 150)}`);
+    // Capture network requests
+    const apiCalls = [];
+    page.on('request', request => {
+      const url = request.url();
+      if (url.includes('hockeytech') || url.includes('lscluster') ||
+          (url.includes('api') && !url.includes('google'))) {
+        apiCalls.push(url);
       }
     });
-  }
 
-  await browser.close();
+    // Explore each page
+    for (const pageInfo of PAGES_TO_EXPLORE) {
+      await explorePage(page, pageInfo.url, pageInfo.name);
+    }
+
+    // Print discovered API endpoints
+    if (apiCalls.length > 0) {
+      console.log(`\n${'='.repeat(60)}`);
+      console.log('DISCOVERED API ENDPOINTS:');
+      console.log('='.repeat(60));
+      const uniqueUrls = [...new Set(apiCalls)];
+      uniqueUrls.forEach(url => {
+        // Parse and show key parameters
+        try {
+          const parsed = new URL(url);
+          const view = parsed.searchParams.get('view');
+          const feed = parsed.searchParams.get('feed');
+          const type = parsed.searchParams.get('type');
+          console.log(`\n  ${feed || 'unknown'}/${view || 'unknown'}${type ? '/' + type : ''}`);
+          console.log(`    ${url.substring(0, 150)}...`);
+        } catch {
+          console.log(`  ${url.substring(0, 150)}`);
+        }
+      });
+    }
+  } finally {
+    await browser.close();
+  }
   console.log('\n\nExploration complete!');
 }
 
-main().catch(console.error);
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});

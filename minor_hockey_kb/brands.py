@@ -60,7 +60,7 @@ def extract_colours(path, clusters=10):
     """
     from PIL import Image
 
-    image = Image.open(path).convert("RGBA")
+    image = Image.open(path, formats=("PNG",)).convert("RGBA")
     image.thumbnail((256, 256))
     pixels = [p[:3] for p in image.getdata() if p[3] >= 128]
     if not pixels:
