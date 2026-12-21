@@ -9,12 +9,10 @@ export function registerWire(pi, {
 } = {}) {
   let attemptCompleted = false;
   let chatCompletion = null;
-  let geminiCompletion = null;
 
   pi.on('before_provider_request', ({ payload }, ctx) => {
     attemptCompleted = false;
     chatCompletion = null;
-    geminiCompletion = null;
     const next = requestDefaultTier ? { ...payload, service_tier: 'default' } : payload;
     const rawEffort = next.reasoning?.effort ?? next.reasoning_effort ?? next.config?.thinkingConfig?.thinkingLevel ?? null;
     const effort = typeof rawEffort === 'string' ? rawEffort.toLowerCase() : rawEffort ?? null;
@@ -58,22 +56,6 @@ export function registerWire(pi, {
       if (finish) chatCompletion.finish_reason = finish;
       if (data.usage) chatCompletion.usage = data.usage;
     }
-    // Gemini SDK stream chunks (opencode-go/gemini-4-argon review): candidates/usageMetadata.
-    if (Array.isArray(data.candidates)) {
-      geminiCompletion ??= { provider, id: null, model: null, service_tier: null, finish_reason: null, usage: null };
-      if (provider) geminiCompletion.provider = provider;
-      if (data.responseId) geminiCompletion.id = data.responseId;
-      if (data.modelVersion) geminiCompletion.model = data.modelVersion;
-      const candidate = data.candidates[0];
-      if (candidate?.finishReason) geminiCompletion.finish_reason = String(candidate.finishReason).toLowerCase();
-      if (data.usageMetadata) {
-        geminiCompletion.usage = {
-          input_tokens: data.usageMetadata.promptTokenCount,
-          output_tokens: data.usageMetadata.candidatesTokenCount,
-          reasoning_tokens: data.usageMetadata.thoughtsTokenCount ?? null,
-        };
-      }
-    }
   });
 
   pi.on('agent_end', () => {
@@ -89,20 +71,7 @@ export function registerWire(pi, {
         usage: chatCompletion.usage,
       });
     }
-    if (!attemptCompleted && geminiCompletion?.finish_reason === 'stop') {
-      attemptCompleted = true;
-      log({
-        event: 'completed',
-        provider: geminiCompletion.provider,
-        id: geminiCompletion.id,
-        model: geminiCompletion.model,
-        service_tier: null,
-        finish_reason: geminiCompletion.finish_reason,
-        usage: geminiCompletion.usage,
-      });
-    }
     chatCompletion = null;
-    geminiCompletion = null;
   });
 }
 

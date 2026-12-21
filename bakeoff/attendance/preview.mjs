@@ -37,12 +37,15 @@ async function buildPreview(accepted, dest, piProof) {
     assert.ok(proof.src === `file:///home/canteenpi/canteen-promo/slides/${receipt.frameSha256}.png` && proof.captureSha256 === hash(capture), 'Pi proof must match the accepted slide and kiosk capture');
     panels.push([`Live Pi 4 rotation · ${proof.at} · ${receipt.frameSha256.slice(0, 12)}`, capture]);
   }
-  const [req, res] = receipt.review.wire;
+  const meta = receipt.review.receipt ?? null;
+  const legacy = !meta && Array.isArray(receipt.review.wire) ? receipt.review.wire : null;
+  const req = meta ?? { model: legacy?.[0]?.model, effort: legacy?.[0]?.effort, service_tier: legacy?.[0]?.service_tier };
+  const res = { service_tier: legacy?.[1]?.service_tier ?? meta?.status ?? null };
   const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ramblers | Attendance preview</title>
 <style>:root{color-scheme:dark;font:112.5%/1.5 system-ui,sans-serif;background:oklch(18% .035 300);color:oklch(97% .01 300)}body{max-inline-size:90rem;margin-inline:auto;padding:clamp(1rem,.6rem + 2vw,3rem)}h1{font-size:clamp(2rem,1.5rem + 2vw,4rem);margin-block:0}.status,strong{color:oklch(87% .151 86)}figure{margin:0;margin-block:2.5rem}figcaption{font-weight:700;margin-block-end:.7rem}img{display:block;inline-size:100%;block-size:auto}.report{max-inline-size:70ch}li+li{margin-block-start:.5rem}</style>
 <main><p class="status">Game TV · ${piProof ? 'Verified on the Pi 4' : 'Design proof'}</p><h1>Ramblers home attendance</h1><p>The first frame uses official home finals. A green W is a Ramblers win; a red L is a loss. The next two frames use synthetic scores and crowds to test spacing.</p>
 ${panels.map(([label, png], i) => `<figure><figcaption>${i + 1}. ${escape(label)}</figcaption><img alt="${escape(label)} attendance graph" width="1920" height="1080" src="data:image/png;base64,${png.toString('base64')}"></figure>`).join('')}
-<section class="report"><h2>Current frame: visual review <strong>PASS</strong></h2><p>${escape(req.model)} · ${escape(req.effort)} reasoning · requested tier ${escape(req.service_tier ?? 'default (omitted)')} · provider tier ${escape(res.service_tier ?? 'not reported')}</p><ul>${receipt.review.observations.map(s => `<li>${escape(s)}</li>`).join('')}</ul></section></main></html>`;
+<section class="report"><h2>Current frame: visual review <strong>PASS</strong></h2><p>${escape(req.model ?? '')} · ${escape(req.effort ?? '')} reasoning · ${meta ? `first-party Antigravity ${escape(meta.status ?? '')}` : `requested tier ${escape(req.service_tier ?? 'default (omitted)')} · provider tier ${escape(res.service_tier ?? 'not reported')}`}</p><ul>${receipt.review.observations.map(s => `<li>${escape(s)}</li>`).join('')}</ul></section></main></html>`;
   await fs.writeFile(path.join(dest, 'attendance.html'), html);
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await buildPreview(process.argv[2], process.argv[3], process.argv[4]);

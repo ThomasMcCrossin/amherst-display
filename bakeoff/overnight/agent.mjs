@@ -1,28 +1,26 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { InvalidAgentPayload } from './cards.mjs';
+import {
+  AGY_REVIEW_POLICY, assertAllowedAgyModel, assertAllowedAgyTools, parseAgyStream, runAgyReview,
+} from '../agy-review.mjs';
 
-// Active non-retired fleet routes on cubuntucanteen: distinct models for generation vs
-// independent review, both with >=500K context for full-season snapshots.
+// Active non-retired fleet routes on cubuntucanteen (#1674): generation stays on the approved
+// opencode-go DeepSeek allowlist; independent review runs on first-party Antigravity Gemini Helium.
 export const STAGE_MODELS = Object.freeze({
   generation: Object.freeze({
+    harness: 'pi',
     provider: 'opencode-go',
     model: 'deepseek-v4.1-flash',
     effort: 'high',
     requestDefaultTier: false,
     requireProviderDefaultTier: false,
   }),
-  review: Object.freeze({
-    provider: 'opencode-go',
-    model: 'gemini-4-argon',
-    effort: 'high',
-    requestDefaultTier: false,
-    requireProviderDefaultTier: false,
-  }),
+  review: Object.freeze({ ...AGY_REVIEW_POLICY }),
 });
 
 // A complex post-game generation or review can exceed five minutes. The full run reuses any
@@ -46,9 +44,17 @@ const DENIED_MODEL_PATTERNS = [
   /(?:^|[/:_-])gpt-\d/i,
   /(?:^|[/:_-])codex(?:$|[/:_-])/i,
   /(?:^|[/:_-])claude(?:$|[/:_-])/i,
+  /(?:^|[/:_-])gemini(?:$|[/:_-])/i,
   /(?:^|[/:_-])grok(?:$|[/:_-])/i,
   /(?:^|[/:_-])ultrafast(?:$|[/:_-])/i,
 ];
+const THIRD_PARTY_ROUTER_PROVIDERS = new Set(['opencode-go', 'ollama-cloud', 'vercel-ai-gateway']);
+const THIRD_PARTY_ROUTER_ALLOWLISTS = Object.freeze({
+  'opencode-go': new Set(['deepseek-v4.1-flash']),
+  'ollama-cloud': new Set(['deepseek-v4.1-flash', 'deepseek-v4.1-flash:1214', 'gemma4:31b']),
+  'vercel-ai-gateway': new Set(['deepseek/deepseek-v4.1-flash']),
+});
+const THIRD_PARTY_FRONTIER_MODEL = /(?:^|[/:_-])(?:gemini|claude|gpt|grok|kimi|o[1345])(?:$|[/:_-])/i;
 
 export function assertAllowedModel({ provider, model, effort, service_tier } = {}) {
   const prov = String(provider ?? '').trim();
@@ -60,6 +66,13 @@ export function assertAllowedModel({ provider, model, effort, service_tier } = {
   }
   for (const pattern of DENIED_MODEL_PATTERNS) {
     assert.ok(!pattern.test(mod), `Disallowed inference model: ${mod}`);
+  }
+  const providerKey = prov.toLowerCase();
+  if (THIRD_PARTY_ROUTER_PROVIDERS.has(providerKey)) {
+    assert.ok(!THIRD_PARTY_FRONTIER_MODEL.test(mod),
+      `Disallowed third-party router frontier model: ${prov}/${mod}`);
+    const allowed = THIRD_PARTY_ROUTER_ALLOWLISTS[providerKey];
+    assert.ok(allowed?.has(mod), `Disallowed inference model for third-party router: ${prov}/${mod}`);
   }
   assert.ok(ALLOWED_EFFORTS.has(effort), `Disallowed reasoning effort: ${effort ?? 'missing'}`);
   assert.ok(service_tier == null || service_tier === 'default',
@@ -103,12 +116,14 @@ function jsonLines(filename) {
 export function stageModel(stage) {
   const spec = STAGE_MODELS[stage];
   assert.ok(spec, `Unknown overnight stage: ${stage}`);
-  assertAllowedModel({ provider: spec.provider, model: spec.model, effort: spec.effort, service_tier: 'default' });
+  if (spec.harness === 'agy') assertAllowedAgyModel({ model: spec.model, effort: spec.effort });
+  else assertAllowedModel({ provider: spec.provider, model: spec.model, effort: spec.effort, service_tier: 'default' });
   return spec;
 }
 
 function verifyRequest(stage, request) {
   const spec = stageModel(stage);
+  assert.equal(spec.harness, 'pi', `${stage} no longer uses the Pi inference wire`);
   const wireTier = request.wire_service_tier ?? request.service_tier ?? null;
   assertAllowedModel({
     provider: request.provider,
@@ -150,6 +165,7 @@ export function verifyInference(stage, request, response, assistant = null) {
 
 export function piArgs(stage, wireExtension = fileURLToPath(new URL('./wire.mjs', import.meta.url))) {
   const spec = stageModel(stage);
+  assert.equal(spec.harness, 'pi', `${stage} no longer uses Pi`);
   return [
     '--print', '--mode', 'json', '--no-session', '--no-extensions', '--no-context-files',
     '--no-skills', '--no-mcp', '--no-tools', '--no-prompt-templates', '--no-approve',
@@ -169,7 +185,21 @@ export function parseStageJson(text) {
   }
 }
 
-export function turnCompleted(dir) {
+export function turnCompleted(dir, stage) {
+  if (stage && STAGE_MODELS[stage]?.harness === 'agy') {
+    try {
+      const spec = STAGE_MODELS[stage];
+      const parsed = parseAgyStream(readFileSync(path.join(dir, 'agy.jsonl'), 'utf8'), {
+        model: spec.model, effort: spec.effort,
+      });
+      assertAllowedAgyTools(parsed.toolCalls, {
+        cwd: path.join(dir, 'workspace'), allowedReadPaths: [], requireReadPaths: [], allowReadOnlyCommands: false,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
   const eventsPath = path.join(dir, 'events.jsonl');
   const wirePath = path.join(dir, 'wire.jsonl');
   if (!existsSync(eventsPath) || !existsSync(wirePath)) return false;
@@ -187,6 +217,31 @@ export function turnCompleted(dir) {
 
 export function readResult(dir, stage) {
   const spec = stageModel(stage);
+  if (spec.harness === 'agy') {
+    const parsed = parseAgyStream(readFileSync(path.join(dir, 'agy.jsonl'), 'utf8'), {
+      model: spec.model, effort: spec.effort,
+    });
+    assertAllowedAgyTools(parsed.toolCalls, {
+      cwd: path.join(dir, 'workspace'), allowedReadPaths: [], requireReadPaths: [], allowReadOnlyCommands: false,
+    });
+    const result = parseStageJson(parsed.response);
+    return {
+      result,
+      receipt: {
+        harness: spec.harness,
+        provider: spec.provider,
+        model: spec.model,
+        effort: spec.effort,
+        status: parsed.result.status,
+        conversation_id: parsed.result.conversation_id,
+        duration_seconds: parsed.result.duration_seconds ?? null,
+        num_turns: parsed.result.num_turns ?? null,
+        usage: parsed.result.usage ?? null,
+        tool_calls: [],
+        agy: 'agy.jsonl',
+      },
+    };
+  }
   const events = jsonLines(path.join(dir, 'events.jsonl'));
   assert.ok(!events.some(row => row.type === 'tool_execution_start' || row.type === 'tool_execution_end'),
     'Expected zero tool executions');
@@ -246,7 +301,9 @@ export function invalidateAgent(run, stage) {
 
 export function runAgent(run, stage, input) {
   const spec = stageModel(stage);
-  const prompt = prompts[stage] + '\n\n' + JSON.stringify(input);
+  const prompt = spec.harness === 'agy'
+    ? [systemPrompts[stage], prompts[stage], JSON.stringify(input)].join('\n\n')
+    : prompts[stage] + '\n\n' + JSON.stringify(input);
   for (let attempt = 1; ; attempt++) {
     const dir = path.join(run, `${stage}-${attempt}`);
     try {
@@ -254,7 +311,7 @@ export function runAgent(run, stage, input) {
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
       const previous = path.join(dir, 'prompt.txt');
-      if (existsSync(previous) && readFileSync(previous, 'utf8') === prompt && turnCompleted(dir)) {
+      if (existsSync(previous) && readFileSync(previous, 'utf8') === prompt && turnCompleted(dir, stage)) {
         try {
           return readResult(dir, stage);
         } catch (parseError) {
@@ -265,22 +322,44 @@ export function runAgent(run, stage, input) {
       continue;
     }
     const cwd = path.join(dir, 'workspace');
-    const wire = path.join(dir, 'wire.jsonl');
     writeFileSync(path.join(dir, 'prompt.txt'), prompt);
     mkdirSync(cwd);
-    const stdout = openSync(path.join(dir, 'events.jsonl'), 'wx');
-    const stderr = openSync(path.join(dir, 'stderr.log'), 'wx');
     const env = {
       ...process.env,
-      OVERNIGHT_WIRE: wire,
-      OVERNIGHT_REQUEST_DEFAULT_TIER: spec.requestDefaultTier ? '1' : '0',
       CURLYS_WORK: 'ThomasMcCrossin/watch-rams#110',
     };
     delete env.HOCKEYTECH_API_KEY;
+    if (spec.harness === 'agy') {
+      try {
+        runAgyReview({
+          cwd, prompt, viaStdin: true, timeoutMs: STANDARD_AGENT_TIMEOUT_MS,
+          model: spec.model, effort: spec.effort, env,
+          allowedReadPaths: [], requireReadPaths: [], allowReadOnlyCommands: false,
+          tracePath: path.join(dir, 'agy.jsonl'), stderrPath: path.join(dir, 'stderr.log'),
+        });
+      } catch (error) {
+        appendFileSync(path.join(dir, 'stderr.log'), String(error?.message ?? error) + '\n', { mode: 0o600 });
+        throw new Error(`${stage} agent failed: ${error.message} (see ${dir})`);
+      }
+      try {
+        return readResult(dir, stage);
+      } catch (parseError) {
+        if (parseError instanceof InvalidAgentPayload) invalidateAgent(run, stage);
+        throw parseError;
+      }
+    }
+    const wire = path.join(dir, 'wire.jsonl');
+    const stdout = openSync(path.join(dir, 'events.jsonl'), 'wx');
+    const stderr = openSync(path.join(dir, 'stderr.log'), 'wx');
+    const piEnv = {
+      ...env,
+      OVERNIGHT_WIRE: wire,
+      OVERNIGHT_REQUEST_DEFAULT_TIER: spec.requestDefaultTier ? '1' : '0',
+    };
     let child;
     try {
       child = spawnSync('pi', piArgs(stage), {
-        cwd, env, input: prompt, stdio: ['pipe', stdout, stderr],
+        cwd, env: piEnv, input: prompt, stdio: ['pipe', stdout, stderr],
         timeout: STANDARD_AGENT_TIMEOUT_MS, killSignal: 'SIGKILL',
       });
     } finally {

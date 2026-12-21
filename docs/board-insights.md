@@ -191,10 +191,14 @@ A new run refetches HockeyTech schedules, standings, skater and goalie stats and
 completed Ramblers game sheet in an isolated directory. The generation agent
 (`opencode-go/deepseek-v4.1-flash` at `high` reasoning via no-tools Pi) composes
 angles from verified facts about the same player. A separate independent high-effort
-`opencode-go/gemini-4-argon` review at the standard/default tier ranks the full pool, with a
-10-minute budget per call so a long post-game review is not killed early. Each agent's wire
-trace must confirm its provider, model, effort and tier (rejecting OpenAI/Codex, `kimi-k3`,
-direct `deepseek/*`, Claude, retired `xai`/Grok and `ultrafast`). The validator approves the review against the exact
+first-party Antigravity review (`agy --model gemini-helium-high`, never `--agent`) ranks
+the full pool, with a 10-minute budget per call so a long post-game review is not killed
+early. The generation wire trace must confirm its provider, model, effort, zero tools and
+standard/default tier; the Antigravity stream trace must confirm the first-party init model
+(`gemini-helium-high`, launched with `--effort high`), `SUCCESS`, zero tool calls and no
+working-directory change. Both reject
+OpenAI/Codex, `kimi-k3`, direct `deepseek/*`, Claude, retired `xai`/Grok, `ultrafast`, and
+third-party-router frontier/Gemini models such as `opencode-go/gemini-*`. The validator approves the review against the exact
 candidate pool the reviewer received and accepts only referenced facts, re-checking their
 freshness at the publication clock. A fact that expires or goes stale between generation
 and publication is a freshness failure, not a malformed answer: the attempt is recorded as
@@ -217,7 +221,7 @@ to appear naturally on the Pi. A verification failure or interrupted publish res
 previous file byte-for-byte. The normal board refresh continues publishing its regular
 insights. The board uses those when the curated cards expire or the game revision changes.
 
-Deploy the isolated runtime and install the rendered user units via `ops/runtime/install_runtime.sh` (see [runtime isolation](runtime-isolation.md); `ops/systemd/game-board-overnight.{service,timer}` is a reference copy only — do not install it directly before `--deploy` creates `~/.local/share/amherst-display/runtime`). The service allows 60 minutes for one home final (attendance hook, two 10-minute high-effort non-OpenAI Pi calls, render and kiosk proof). Ensure local Node can import Playwright, Google Chrome is available, the official feed credential exists in `~/.local/state/watch-rams/amherst-highlights.env`, and the Game TV CDP tunnel is running on loopback port 19223. The service supports `BOARD_NODE`, `BOARD_BROWSER` and `BOARD_PI_CDP` overrides in `~/.config/watch-rams/game-board-overnight.env`.
+Deploy the isolated runtime and install the rendered user units via `ops/runtime/install_runtime.sh` (see [runtime isolation](runtime-isolation.md); `ops/systemd/game-board-overnight.{service,timer}` is a reference copy only — do not install it directly before `--deploy` creates `~/.local/share/amherst-display/runtime`). The service allows 60 minutes for one home final (attendance hook, a 10-minute high-effort non-OpenAI Pi generation call, a 10-minute high-effort Antigravity review call, render and kiosk proof). Ensure local Node can import Playwright, Google Chrome is available, the official feed credential exists in `~/.local/state/watch-rams/amherst-highlights.env`, and the Game TV CDP tunnel is running on loopback port 19223. The service supports `BOARD_NODE`, `BOARD_BROWSER` and `BOARD_PI_CDP` overrides in `~/.config/watch-rams/game-board-overnight.env`.
 
 ```sh
 bash ops/runtime/install_runtime.sh --deploy --release <approved-origin-main-sha>

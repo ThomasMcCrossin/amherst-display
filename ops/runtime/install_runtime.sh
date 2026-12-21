@@ -154,8 +154,9 @@ Environment=BOARD_BROWSER=/usr/bin/google-chrome
 EnvironmentFile=-%h/.config/watch-rams/game-board-overnight.env
 ExecStartPre=${rt}/ops/runtime/checkout_guard.sh game-board-overnight.service
 ExecStart=${rt}/bakeoff/overnight-storylines.sh
-# A home final includes the attendance hook, two high-effort non-OpenAI Pi calls (10 min each), the
-# 1920x1080 render and the kiosk proof; leave room for a long review plus a reused-receipt retry.
+# A home final includes the attendance hook, one high-effort non-OpenAI Pi generation call and
+# one high-effort first-party Antigravity review (10 min each), the 1920x1080 render and the kiosk
+# proof; leave room for a long review plus a reused-receipt retry.
 TimeoutStartSec=60min
 Nice=10
 SuccessExitStatus=75

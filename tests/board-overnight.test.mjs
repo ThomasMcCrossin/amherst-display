@@ -6,6 +6,7 @@ import test from 'node:test';
 import {
   assertAllowedModel, parseStageJson, piArgs, readResult, STAGE_MODELS, STANDARD_AGENT_TIMEOUT_MS, turnCompleted, verifyInference,
 } from '../bakeoff/overnight/agent.mjs';
+import { agyArgs } from '../bakeoff/agy-review.mjs';
 import { registerWire } from '../bakeoff/overnight/wire.mjs';
 import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure, InvalidAgentPayload } from '../bakeoff/overnight/cards.mjs';
 import { exitCode, runOvernight, selectGame } from '../bakeoff/overnight/run.mjs';
@@ -48,28 +49,28 @@ test('selects only the latest recent final during the Halifax overnight window',
   assert.throws(() => selectGame(board, () => false, now, gameId - 1), /latest official final/);
 });
 
-test('requires active non-retired non-OpenAI models, high effort, zero tools and standard tier on the inference wire', () => {
+test('requires active non-retired models, high effort, zero tools and standard tier on the generation wire', () => {
   const genReq = { provider: 'opencode-go', model: 'deepseek-v4.1-flash', effort: 'high', wire_service_tier: null, tool_count: 0 };
   const genRes = { provider: 'opencode-go', id: 'chatcmpl-1', model: 'deepseek-v4.1-flash', service_tier: null, finish_reason: 'stop' };
   const genMsg = { provider: 'opencode-go', model: 'deepseek-v4.1-flash', stopReason: 'stop', content: [{ type: 'thinking', thinking: 'ok' }, { type: 'text', text: '{"ideas":[]}' }] };
   assert.doesNotThrow(() => verifyInference('generation', genReq, genRes, genMsg));
-
-  const revReq = { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', wire_service_tier: null, tool_count: 0 };
-  const revRes = { provider: 'opencode-go', id: 'resp-1', model: 'gemini-4-argon', service_tier: null };
-  const revMsg = { provider: 'opencode-go', model: 'gemini-4-argon', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] };
-  assert.doesNotThrow(() => verifyInference('review', revReq, revRes, revMsg));
+  assert.doesNotThrow(() => assertAllowedModel({ provider: 'opencode-go', model: 'deepseek-v4.1-flash', effort: 'high', service_tier: null }));
 
   assert.throws(() => verifyInference('generation', { ...genReq, provider: null }, genRes, genMsg), /Missing inference provider/);
-  assert.throws(() => verifyInference('review', revReq, { ...revRes, provider: 'ollama-cloud' }, revMsg), /Provider completion does not match/);
+  assert.throws(() => verifyInference('generation', genReq, { ...genRes, provider: 'ollama-cloud' }, genMsg), /Provider completion does not match/);
   assert.throws(() => verifyInference('generation', { ...genReq, tool_count: undefined }, genRes, genMsg), /zero exposed tools/);
   assert.throws(() => verifyInference('generation', genReq, { ...genRes, finish_reason: 'length' }, genMsg), /incomplete finish reason/);
   assert.throws(() => verifyInference('generation', { ...genReq, wire_service_tier: 'ultrafast' }, genRes, genMsg), /standard\/default inference tier/);
-  assert.throws(() => verifyInference('review', { ...revReq, wire_service_tier: 'ultrafast' }, revRes, revMsg), /standard\/default inference tier/);
-  assert.throws(() => verifyInference('review', revReq, { ...revRes, service_tier: 'ultrafast' }, revMsg), /nonstandard tier/);
-  assert.throws(() => verifyInference('generation', { ...genReq, model: 'wrong-model' }, genRes, genMsg), /Wrong model/);
-  assert.throws(() => verifyInference('review', { ...revReq, effort: 'low' }, revRes, revMsg), /Disallowed reasoning effort/);
-  assert.throws(() => verifyInference('review', { ...revReq, tool_count: 1 }, revRes, revMsg), /zero exposed tools/);
-  assert.throws(() => verifyInference('review', revReq, revRes, { ...revMsg, content: [{ type: 'toolCall', name: 'bash' }] }), /tool call/);
+  assert.throws(() => verifyInference('generation', genReq, { ...genRes, service_tier: 'ultrafast' }, genMsg), /nonstandard tier/);
+  assert.throws(() => verifyInference('generation', { ...genReq, model: 'wrong-model' }, genRes, genMsg),
+    /Disallowed inference model for third-party router/);
+  assert.throws(() => verifyInference('generation', { ...genReq, effort: 'low' }, genRes, genMsg), /Disallowed reasoning effort/);
+  assert.throws(() => verifyInference('generation', { ...genReq, tool_count: 1 }, genRes, genMsg), /zero exposed tools/);
+  assert.throws(() => verifyInference('generation', genReq, genRes, { ...genMsg, content: [{ type: 'toolCall', name: 'bash' }] }), /tool call/);
+  assert.equal(STAGE_MODELS.review.harness, 'agy');
+  assert.equal(STAGE_MODELS.review.provider, 'antigravity');
+  assert.equal(STAGE_MODELS.review.model, 'gemini-helium-high');
+  assert.equal(STAGE_MODELS.review.effort, 'high');
 
   for (const bad of [
     { provider: 'openai-codex', model: 'gpt-6.2-sol', effort: 'high' },
@@ -82,7 +83,12 @@ test('requires active non-retired non-OpenAI models, high effort, zero tools and
     { provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'default' },
     { provider: 'ollama-cloud', model: 'grok-4.7', effort: 'high' },
     { provider: 'opencode-go', model: 'grok-4.7', effort: 'high' },
+    { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high' },
     { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: 'ultrafast' },
+    { provider: 'ollama-cloud', model: 'gemini-4-neon-high', effort: 'high' },
+    { provider: 'google', model: 'gemini-4-neon-high', effort: 'high' },
+    { provider: 'opencode-go', model: 'claude-opus-5-5', effort: 'high' },
+    { provider: 'opencode-go', model: 'deepseek-v4.1-flash-fast', effort: 'high' },
   ]) {
     assert.throws(() => assertAllowedModel(bad), /Disallowed|standard\/default/);
   }
@@ -115,20 +121,47 @@ test('parses fenced stage JSON, rejects invalid JSON as InvalidAgentPayload, and
   const dir = mkdtempSync(path.join(parent, 'agent-read-test-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   assert.equal(turnCompleted(dir), false);
-  const req = { event: 'request', provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', configured_tier: 'default', wire_service_tier: null, tool_count: 0 };
-  const res = { event: 'completed', provider: 'opencode-go', id: 'resp-2', model: 'gemini-4-argon', service_tier: null };
+  const req = { event: 'request', provider: 'opencode-go', model: 'deepseek-v4.1-flash', effort: 'high', configured_tier: 'default', wire_service_tier: null, tool_count: 0 };
+  const res = { event: 'completed', provider: 'opencode-go', id: 'resp-2', model: 'deepseek-v4.1-flash', service_tier: null };
   writeFileSync(path.join(dir, 'wire.jsonl'), [req, req, res].map(r => JSON.stringify(r)).join('\n') + '\n');
   writeFileSync(path.join(dir, 'events.jsonl'), [
-    { type: 'message_end', message: { role: 'assistant', provider: 'opencode-go', model: 'gemini-4-argon', stopReason: 'error', content: [] } },
-    { type: 'message_end', message: { role: 'assistant', provider: 'opencode-go', model: 'gemini-4-argon', stopReason: 'stop', content: [{ type: 'text', text: '{"decisions":[]}' }] } },
+    { type: 'message_end', message: { role: 'assistant', provider: 'opencode-go', model: 'deepseek-v4.1-flash', stopReason: 'error', content: [] } },
+    { type: 'message_end', message: { role: 'assistant', provider: 'opencode-go', model: 'deepseek-v4.1-flash', stopReason: 'stop', content: [{ type: 'text', text: '{"ideas":[]}' }] } },
   ].map(r => JSON.stringify(r)).join('\n') + '\n');
-  assert.equal(turnCompleted(dir), true);
-  const parsed = readResult(dir, 'review');
-  assert.deepEqual(parsed.result, { decisions: [] });
+  assert.equal(turnCompleted(dir, 'generation'), true);
+  const parsed = readResult(dir, 'generation');
+  assert.deepEqual(parsed.result, { ideas: [] });
   assert.equal(parsed.receipt.wire_attempts, 2);
   // A disallowed provider on an earlier retried request still fails closed.
   writeFileSync(path.join(dir, 'wire.jsonl'), [{ ...req, provider: 'ollama-cloud' }, req, res].map(r => JSON.stringify(r)).join('\n') + '\n');
-  assert.throws(() => readResult(dir, 'review'), /Wrong provider on inference wire/);
+  assert.throws(() => readResult(dir, 'generation'), /Wrong provider on inference wire/);
+});
+
+test('reads first-party agy review receipts and rejects model drift, tool calls and failed status', t => {
+  const parent = path.join(homedir(), '.local/state/watch-rams');
+  mkdirSync(parent, { recursive: true });
+  const dir = mkdtempSync(path.join(parent, 'agent-agy-read-test-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(path.join(dir, 'workspace'));
+  const init = { event: 'init', conversation_id: 'conv-1', init: { model: 'gemini-helium-high', cwd: path.join(dir, 'workspace') } };
+  const result = { event: 'result', result: { conversation_id: 'conv-1', status: 'SUCCESS',
+    response: '```json\n{"decisions":[]}\n```', duration_seconds: 1, num_turns: 1, usage: { input_tokens: 10 } } };
+  const write = events => writeFileSync(path.join(dir, 'agy.jsonl'), events.map(row => JSON.stringify(row)).join('\n') + '\n');
+  write([init, result]);
+  assert.equal(turnCompleted(dir, 'review'), true);
+  const parsed = readResult(dir, 'review');
+  assert.deepEqual(parsed.result, { decisions: [] });
+  assert.deepEqual([parsed.receipt.harness, parsed.receipt.provider, parsed.receipt.model, parsed.receipt.effort],
+    ['agy', 'antigravity', 'gemini-helium-high', 'high']);
+  assert.deepEqual(parsed.receipt.tool_calls, []);
+  write([{ ...init, init: { ...init.init, model: 'gemini-4-neon-high' } }, result]);
+  assert.throws(() => readResult(dir, 'review'), /init model does not match/);
+  assert.equal(turnCompleted(dir, 'review'), false);
+  write([init, { event: 'step_update', step_update: { step_index: 1, state: 'DONE', step_type: 'tool',
+    tool_name: 'read_file', tool_info: { name: 'read_file', parameters: { Path: '/etc/passwd' } } } }, result]);
+  assert.throws(() => readResult(dir, 'review'), /unexpected file/);
+  write([{ ...result, result: { ...result.result, status: 'ERROR', error: 'quota' } }]);
+  assert.throws(() => readResult(dir, 'review'), /Antigravity review did not succeed \(ERROR: quota\)/);
 });
 
 test('names the provider error when an assistant ends in error without a completion', t => {
@@ -146,21 +179,27 @@ test('names the provider error when an assistant ends in error without a complet
     error => /monthly usage limit/.test(error.message) && !/0 !== 1/.test(error.message));
 });
 
-test('uses distinct active non-retired non-OpenAI Pi routes with a ten-minute budget and zero tools or OpenAI flags', () => {
+test('uses a distinct first-party agy review route beside the Pi generation route with a ten-minute budget', () => {
   assert.equal(STANDARD_AGENT_TIMEOUT_MS, 10 * 60_000);
   assert.notEqual(STAGE_MODELS.generation.model, STAGE_MODELS.review.model);
-  for (const stage of ['generation', 'review']) {
-    assert.ok(!/^xai$/i.test(STAGE_MODELS[stage].provider), `${stage} must not use retired xai`);
-    assert.ok(!/grok/i.test(STAGE_MODELS[stage].model), `${stage} must not use retired grok`);
-    const args = piArgs(stage, '/tmp/wire.mjs');
-    assert.equal(args[args.indexOf('--provider') + 1], STAGE_MODELS[stage].provider);
-    assert.equal(args[args.indexOf('--model') + 1], STAGE_MODELS[stage].model);
-    assert.equal(args[args.indexOf('--thinking') + 1], 'high');
-    assert.ok(args.includes('--no-tools'));
-    assert.ok(args.includes('--no-session'));
-    assert.ok(args.includes('--no-mcp'));
-    assert.ok(!/openai|codex|gpt-|kimi|grok|xai|ultrafast/i.test(args.join(' ')));
-  }
+  assert.equal(STAGE_MODELS.generation.harness, 'pi');
+  assert.ok(!/^xai$/i.test(STAGE_MODELS.generation.provider));
+  assert.ok(!/grok/i.test(STAGE_MODELS.generation.model));
+  const args = piArgs('generation', '/tmp/wire.mjs');
+  assert.equal(args[args.indexOf('--provider') + 1], STAGE_MODELS.generation.provider);
+  assert.equal(args[args.indexOf('--model') + 1], STAGE_MODELS.generation.model);
+  assert.equal(args[args.indexOf('--thinking') + 1], 'high');
+  assert.ok(args.includes('--no-tools'));
+  assert.ok(args.includes('--no-session'));
+  assert.ok(args.includes('--no-mcp'));
+  assert.ok(!/openai|codex|gpt-|kimi|grok|xai|ultrafast/i.test(args.join(' ')));
+  const review = STAGE_MODELS.review;
+  assert.deepEqual([review.harness, review.provider, review.model, review.effort],
+    ['agy', 'antigravity', 'gemini-helium-high', 'high']);
+  const agy = agyArgs({ prompt: 'review', viaStdin: true });
+  assert.ok(!agy.includes('--agent'));
+  assert.deepEqual(agy.slice(0, 2), ['--model', 'gemini-helium-high']);
+  assert.ok(!/opencode-go|ollama-cloud/.test(agy.join(' ')));
 });
 
 test('back-to-back finals pick the freshest unpublished final and never resurrect an older one', () => {
