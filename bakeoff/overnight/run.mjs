@@ -299,6 +299,106 @@ export function reconcileAttendance(state, board, now, replayGame = null, invoke
   return { status: results.length ? 'ran' : 'settled', results };
 }
 
+function callWinPct(id) {
+  return spawnSync('timeout', ['--kill-after=5s', '7m', 'bash', path.join(here, 'win_pct/postgame.sh'), String(id)], {
+    cwd: path.dirname(here), encoding: 'utf8',
+  });
+}
+
+const winPctState = () => process.env.WIN_PCT_GRAPH_STATE ??
+  path.join(process.env.HOME ?? '', '.local/state/watch-rams/win-pct-graph');
+
+// The winning-percentage game already accepted into the graph's live dataset, or null when the
+// game (or whole dataset) is not published yet.
+function acceptedWinPctGame(id) {
+  try {
+    const data = JSON.parse(readFileSync(path.join(winPctState(), 'current', 'data.json'), 'utf8'));
+    return (Array.isArray(data.games) ? data.games : []).find(row => String(row.id) === String(id)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Official final scores and results are the graph's settled input: a later league scoring or
+// overtime correction changes the signature and re-runs the hook automatically.
+function gameSignature(game) {
+  const goalsFor = game?.score?.for;
+  const goalsAgainst = game?.score?.against;
+  const result = game?.result;
+  if (!Number.isSafeInteger(goalsFor) || !Number.isSafeInteger(goalsAgainst) || typeof result !== 'string') return null;
+  return `${goalsFor}-${goalsAgainst}:${result}`;
+}
+
+function acceptedSignature(row) {
+  const goalsFor = row?.goalsFor;
+  const goalsAgainst = row?.goalsAgainst;
+  const result = row?.result;
+  if (!Number.isSafeInteger(goalsFor) || !Number.isSafeInteger(goalsAgainst) || typeof result !== 'string') return null;
+  return `${goalsFor}-${goalsAgainst}:${result}`;
+}
+
+function refusedSameWinPct(previous, signature) {
+  try {
+    const prior = JSON.parse(previous);
+    return prior?.status === 'ineligible' && prior.signature === signature;
+  } catch {
+    return false;
+  }
+}
+
+export function runWinPct(state, id, now, replay = false, invoke = callWinPct, board = null) {
+  if (process.env.BOARD_WIN_PCT_HOOK !== '1') return 'disabled';
+  const eventDir = path.join(state, 'win-pct-finals');
+  const event = path.join(eventDir, `${id}.json`);
+  if (board) {
+    const game = gameFor(board, id);
+    if (!game || !game.final) return 'not-final';
+    // A final accepted before the event file existed still needs its record and graph row.
+    if (!existsSync(event)) {
+      mkdirSync(eventDir, { recursive: true, mode: 0o700 });
+      save(event, { game_id: id, home: Boolean(game.home), snapshot: null,
+        source_generated_at: board.generated_at ?? null, backfilled: true });
+    }
+  }
+  if (!existsSync(event)) return 'no-event';
+  const statusFile = path.join(eventDir, `${id}-win-pct.json`);
+  const previous = readOptional(statusFile);
+  const signature = board ? gameSignature(gameFor(board, id)) : null;
+  if (!replay) {
+    if (board) {
+      const accepted = acceptedWinPctGame(id);
+      const acceptedSig = acceptedSignature(accepted);
+      if ((acceptedSig !== null && signature !== null && acceptedSig === signature) ||
+        (accepted !== null && signature === null && settledAcknowledged(previous)) ||
+        refusedSameWinPct(previous, signature)) return 'settled';
+    } else if (previous !== null && settledAcknowledged(previous)) return 'settled';
+  }
+  const result = invoke(id);
+  const output = result.stdout?.trim() ?? '';
+  const status = result.status !== 0 ? 'failed' : output === 'ineligible' ? 'ineligible' :
+    (output === 'unchanged' || output.startsWith('accepted ')) ? 'ok' : 'failed';
+  save(statusFile, { status, signature, attempted_at: iso(now), exit_code: result.status,
+    error: result.error?.message ?? null, output: (result.stdout ?? '') + (result.stderr ?? '') });
+  if (status !== 'ok') console.error(`Win-pct hook ${status} for ${id}; see ${statusFile}`);
+  return status;
+}
+
+// Unlike attendance, both home and road official finals feed the winning-percentage graph. One
+// hook run rebuilds the whole dataset, so every recent final that still needs it gets its turn;
+// finals already accepted with the same score and result settle without starting the hook.
+export function reconcileWinPct(state, board, now, replayGame = null, invoke = callWinPct) {
+  if (process.env.BOARD_WIN_PCT_HOOK !== '1') return { status: 'disabled', results: [] };
+  const finals = recentFinals(board, now);
+  if (!finals.length) return { status: 'no-final', results: [] };
+  const results = [];
+  for (const game of finals) {
+    const replay = replayGame != null && String(game.id) === String(replayGame);
+    const status = runWinPct(state, game.id, now, replay, invoke, board);
+    if (['ok', 'failed', 'ineligible'].includes(status)) results.push({ game_id: game.id, status });
+  }
+  return { status: results.length ? 'ran' : 'settled', results };
+}
+
 function renderPreview(run) {
   const result = spawnSync(process.execPath, [path.join(here, 'preview_candidates.mjs'),
     path.join(run, 'board.json'), path.join(run, 'review.json'), path.join(run, 'proof.html')], {
@@ -330,18 +430,20 @@ export async function runOvernight({
   const picked = selectGame(liveBoard(), id => gameSettled(state, id), clock(), forceGame);
   if (picked.status !== 'new-final' && picked.status !== 'archive-final') {
     let attendance = 'skipped';
+    let win_pct = 'skipped';
     if (picked.status === 'already-published') {
       // Storylines are settled, but a late HockeyTech crowd number still needs the graph.
       attendance = reconcileAttendance(state, liveBoard(), clock(), forceGame);
+      win_pct = reconcileWinPct(state, liveBoard(), clock(), forceGame);
     }
-    log(JSON.stringify({ ...picked, attendance, agent_calls: 0 }));
+    log(JSON.stringify({ ...picked, attendance, win_pct, agent_calls: 0 }));
     return picked;
   }
   if (picked.status === 'archive-final') {
     // An older final is archived only once the freshest one is terminal. Its crowd is
     // reconciled first so a late bar cannot be lost behind the archive work.
     log(JSON.stringify({ ...picked, attendance: reconcileAttendance(state, liveBoard(), clock(),
-      forceGame) }));
+      forceGame), win_pct: reconcileWinPct(state, liveBoard(), clock(), forceGame) }));
   }
   const id = picked.game_id;
   // Both paths validate and reuse a run against the freshest final, the only live revision.
@@ -466,6 +568,14 @@ export async function runOvernight({
       if (!existsSync(event)) save(event, { game_id: id, snapshot: snapshotFile, source_generated_at: board.generated_at });
       runAttendance(state, id, clock(), false, callAttendance, board);
     }
+    // Both home and road official finals feed the winning-percentage graph.
+    const winPctEventDir = path.join(state, 'win-pct-finals');
+    mkdirSync(winPctEventDir, { recursive: true, mode: 0o700 });
+    const winPctEvent = path.join(winPctEventDir, `${id}.json`);
+    if (!existsSync(winPctEvent)) {
+      save(winPctEvent, { game_id: id, home: Boolean(board.recent[0].home), snapshot: snapshotFile, source_generated_at: board.generated_at });
+    }
+    runWinPct(state, id, clock(), false, callWinPct, board);
     // Prove the Pi is on Game TV before buying inference: a tuned-away kiosk defers the tick, so
     // hours on another channel never pay for a generation and review nobody can see.
     progress('kiosk');

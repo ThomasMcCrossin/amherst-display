@@ -6,6 +6,7 @@ import { delimiter, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { review } from '../bakeoff/attendance/review.mjs';
+import { review as reviewWinPct, WIN_PCT_REVIEW_POLICY } from '../bakeoff/win_pct/review.mjs';
 import { runAgent } from '../bakeoff/overnight/agent.mjs';
 
 function checkLaunch(source, { args, request }, { provider, model, wire, tier }) {
@@ -55,6 +56,7 @@ function runCheckedLaunch(t, source, contract, run) {
 
 const overnightWire = fileURLToPath(new URL('../bakeoff/overnight/wire.mjs', import.meta.url));
 const attendanceWire = fileURLToPath(new URL('../bakeoff/attendance/vision-wire.mjs', import.meta.url));
+const winPctWire = fileURLToPath(new URL('../bakeoff/win_pct/vision-wire.mjs', import.meta.url));
 for (const [stage, provider, model, tier, expected] of [
   ['generation', 'opencode-go', 'deepseek-v4.1-flash', undefined, { ideas: [] }],
   ['review', 'opencode-go', 'gemini-4-argon', undefined, { decisions: [] }],
@@ -74,6 +76,22 @@ test('attendance launches Pi with the approved route and standard wire tier', t 
     const png = Buffer.from('frame fixture');
     writeFileSync(join(dir, 'frame.png'), png);
     return review(dir, { games: [] }, createHash('sha256').update(png).digest('hex'));
+  });
+  assert.equal(result.verdict, 'PASS');
+});
+
+test('win_pct launches Pi with the approved route and standard wire tier', t => {
+  const source = 'bakeoff/win_pct/review.mjs WIN_PCT_REVIEW_POLICY';
+  const contract = {
+    provider: WIN_PCT_REVIEW_POLICY.provider,
+    model: WIN_PCT_REVIEW_POLICY.model,
+    wire: winPctWire,
+    tier: undefined,
+  };
+  const result = runCheckedLaunch(t, source, contract, dir => {
+    const png = Buffer.from('frame fixture');
+    writeFileSync(join(dir, 'frame.png'), png);
+    return reviewWinPct(dir, { games: [] }, createHash('sha256').update(png).digest('hex'));
   });
   assert.equal(result.verdict, 'PASS');
 });
