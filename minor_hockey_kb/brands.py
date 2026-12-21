@@ -60,7 +60,8 @@ def extract_colours(path, clusters=10):
     """
     from PIL import Image
 
-    image = Image.open(path, formats=("PNG",)).convert("RGBA")
+    # Captured logos are stored as .png whatever they really are, so accept the common web formats.
+    image = Image.open(path, formats=("PNG", "JPEG", "WEBP")).convert("RGBA")
     image.thumbnail((256, 256))
     pixels = [p[:3] for p in image.getdata() if p[3] >= 128]
     if not pixels:

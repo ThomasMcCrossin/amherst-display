@@ -23,6 +23,13 @@ def test_allowed_png_still_loads_through_brands(tmp_path):
     assert found["primary"].startswith("#C")
 
 
+@pytest.mark.parametrize("real_format", ["JPEG", "WEBP"])
+def test_web_format_captured_as_png_still_loads(tmp_path, real_format):
+    path = tmp_path / "logo.png"
+    Image.new("RGB", (24, 24), (200, 30, 40)).save(path, format=real_format)
+    assert brands.extract_colours(path)["primary"].startswith("#C")
+
+
 def test_tiff_renamed_png_is_refused_through_brands(tmp_path):
     path = tmp_path / "logo.png"
     Image.new("RGB", (24, 24), (200, 30, 40)).save(path, format="TIFF")
