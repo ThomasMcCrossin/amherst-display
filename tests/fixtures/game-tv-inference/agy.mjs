@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -24,6 +24,9 @@ if (stdinMode) {
 appendFileSync(process.env.AMHERST_TEST_AGY_LAUNCH, JSON.stringify({
   args, stdin: stdinText || null, prompt, cwd: process.cwd(),
 }) + '\n');
+if (process.env.AMHERST_TEST_AGY_MUTATE === '1') {
+  writeFileSync(join(process.cwd(), 'unexpected.txt'), 'mutated\n');
+}
 
 const conversation_id = 'fixture-agy-conversation';
 const events = [{

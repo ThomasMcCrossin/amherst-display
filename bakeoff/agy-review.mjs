@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from 'node:fs';
+import { lstatSync, readdirSync, readFileSync, readlinkSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 // First-party Antigravity review route (#1674/#1239): never --agent, never a provider-qualified
@@ -214,18 +214,27 @@ export function runAgyReview({
   const after = snapshotDirectory(cwd);
   if (tracePath) writeFileSync(tracePath, child.stdout ?? '', { mode: 0o600 });
   if (stderrPath) writeFileSync(stderrPath, child.stderr ?? '', { mode: 0o600 });
-  assert.equal(child.status, 0,
-    `Antigravity review failed: ${child.error?.message ?? child.signal ?? child.status}${child.stderr?.trim() ? ` (${child.stderr.trim().split('\n').at(-1).slice(0, 200)})` : ''}`);
-  assert.ok(typeof child.stdout === 'string' && child.stdout.trim().length > 0,
-    'Antigravity produced no stdout');
-  const parsed = parseAgyStream(child.stdout, { model, effort });
-  assertAllowedAgyTools(parsed.toolCalls, {
-    cwd,
-    allowedReadPaths,
-    requireReadPaths,
-    allowReadOnlyCommands,
-  });
-  assert.deepEqual(after, before, 'Antigravity review modified the working directory');
+  let parsed;
+  try {
+    assert.equal(child.status, 0,
+      `Antigravity review failed: ${child.error?.message ?? child.signal ?? child.status}${child.stderr?.trim() ? ` (${child.stderr.trim().split('\n').at(-1).slice(0, 200)})` : ''}`);
+    assert.ok(typeof child.stdout === 'string' && child.stdout.trim().length > 0,
+      'Antigravity produced no stdout');
+    parsed = parseAgyStream(child.stdout, { model, effort });
+    assertAllowedAgyTools(parsed.toolCalls, {
+      cwd,
+      allowedReadPaths,
+      requireReadPaths,
+      allowReadOnlyCommands,
+    });
+    assert.deepEqual(after, before, 'Antigravity review modified the working directory');
+  } catch (error) {
+    // Keep the failed trace for diagnosis, but never under the replayable success path.
+    if (tracePath) {
+      try { renameSync(tracePath, tracePath + '.failed'); } catch { /* best effort */ }
+    }
+    throw error;
+  }
   const receipt = {
     harness: 'agy',
     provider: AGY_REVIEW_POLICY.provider,

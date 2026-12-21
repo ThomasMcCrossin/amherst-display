@@ -152,6 +152,26 @@ test('attendance launches first-party agy with the frame attachment and no third
   assert.equal(result.receipt.tool_calls[0].name, 'read_file');
 });
 
+test('a failed agy review keeps only a failed trace and cannot be replayed on the next tick', t => {
+  const dir = installFake(t, 'agy', 'agy.mjs');
+  const launchDir = mkdtempSync(join(tmpdir(), 'game-tv-agy-failed-'));
+  t.after(() => rmSync(launchDir, { recursive: true, force: true }));
+  const previous = { PATH: process.env.PATH, launch: process.env.AMHERST_TEST_AGY_LAUNCH, mutate: process.env.AMHERST_TEST_AGY_MUTATE };
+  t.after(() => {
+    for (const [key, value] of [['PATH', previous.PATH], ['AMHERST_TEST_AGY_LAUNCH', previous.launch], ['AMHERST_TEST_AGY_MUTATE', previous.mutate]]) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  process.env.PATH = [dir, previous.PATH ?? ''].join(delimiter);
+  process.env.AMHERST_TEST_AGY_LAUNCH = join(launchDir, 'launch.jsonl');
+  process.env.AMHERST_TEST_AGY_MUTATE = '1';
+  assert.throws(() => runAgent(dir, 'review', {}), /modified the working directory/);
+  const attempt = join(dir, 'review-1');
+  assert.equal(existsSync(join(attempt, 'agy.jsonl')), false);
+  assert.equal(existsSync(join(attempt, 'agy.jsonl.failed')), true);
+});
+
 test('launch check names the repair for a denied model, provider drift, and a nonstandard tier', () => {
   const source = 'bakeoff/overnight/agent.mjs STAGE_MODELS.generation';
   const contract = { provider: 'opencode-go', model: 'deepseek-v4.1-flash', wire: overnightWire, tier: undefined };
