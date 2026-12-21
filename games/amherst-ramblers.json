@@ -7,7 +7,7 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-20T12:45:12.687Z",
+  "updated_at": "2026-12-21T15:58:33.209Z",
   "summary": {
     "games_played": 30,
     "wins": 12,
@@ -854,6 +854,310 @@
           "save_percentage": "0.000",
           "time_on_ice": "45:33"
         }
+      },
+      "box_score": {
+        "shots_by_period": {
+          "ramblers": {
+            "period1": 13,
+            "period2": 7,
+            "period3": 13,
+            "total": 33
+          },
+          "opponent": {
+            "period1": 16,
+            "period2": 15,
+            "period3": 10,
+            "total": 41
+          }
+        },
+        "scoring_by_period": {
+          "ramblers": {
+            "period1": 1,
+            "period2": 0,
+            "period3": 2,
+            "total": 3
+          },
+          "opponent": {
+            "period1": 3,
+            "period2": 2,
+            "period3": 2,
+            "total": 7
+          }
+        },
+        "power_play_summary": {
+          "ramblers": {
+            "power_play_goals": 2,
+            "power_play_opportunities": 9,
+            "penalty_minutes": 12,
+            "penalties": 6
+          },
+          "opponent": {
+            "power_play_goals": 0,
+            "power_play_opportunities": 4,
+            "penalty_minutes": 22,
+            "penalties": 11
+          }
+        },
+        "goaltenders": {
+          "ramblers": [
+            {
+              "name": "Hudson Bradley ()",
+              "time_on_ice": "13:27",
+              "saves": 9,
+              "shots_against": 12,
+              "on_ice": "1st/0:00",
+              "off_ice": "1st/13:27",
+              "decision": null
+            },
+            {
+              "name": "Colby O'Shaughnessy",
+              "time_on_ice": "42:53",
+              "saves": 25,
+              "shots_against": 28,
+              "on_ice": "1st/13:27",
+              "off_ice": "3rd/16:20",
+              "decision": "L"
+            },
+            {
+              "name": "Colby O'Shaughnessy",
+              "time_on_ice": "02:40",
+              "saves": 0,
+              "shots_against": 0,
+              "on_ice": "3rd/17:20",
+              "off_ice": "3rd/20:00",
+              "decision": "L"
+            }
+          ],
+          "opponent": [
+            {
+              "name": "Sean Hogan",
+              "time_on_ice": "60:00",
+              "saves": 30,
+              "shots_against": 33,
+              "on_ice": "1st/0:00",
+              "off_ice": "3rd/20:00",
+              "decision": "W"
+            }
+          ]
+        },
+        "shootout": null,
+        "three_stars": null,
+        "penalties": [
+          {
+            "period": 1,
+            "time": "16:09",
+            "team": "opponent",
+            "player": {
+              "name": "Jacob Pineau",
+              "number": null
+            },
+            "infraction": "Interference - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "11:09",
+            "team": "opponent",
+            "player": {
+              "name": "William Patey",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "10:42",
+            "team": "ramblers",
+            "player": {
+              "name": "Owen Dyke",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "10:42",
+            "team": "opponent",
+            "player": {
+              "name": "Louis-Thomas Bédard",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "09:56",
+            "team": "opponent",
+            "player": {
+              "name": "Aidan Bent",
+              "number": null
+            },
+            "infraction": "High Sticking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 1,
+            "time": "09:04",
+            "team": "ramblers",
+            "player": {
+              "name": "Ty Peddigrew",
+              "number": null
+            },
+            "infraction": "Hooking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "17:44",
+            "team": "ramblers",
+            "player": {
+              "name": "Zach Wheeler",
+              "number": null
+            },
+            "infraction": "Kneeing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "13:10",
+            "team": "ramblers",
+            "player": {
+              "name": "Cohen McNeil",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "13:10",
+            "team": "ramblers",
+            "player": {
+              "name": "Cohen McNeil",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "13:10",
+            "team": "opponent",
+            "player": {
+              "name": "Carter Morrison",
+              "number": null
+            },
+            "infraction": "Roughing - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "09:26",
+            "team": "opponent",
+            "player": {
+              "name": "Jacob Pineau",
+              "number": null
+            },
+            "infraction": "Delay Of Game - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 2,
+            "time": "00:53",
+            "team": "opponent",
+            "player": {
+              "name": "William Patey",
+              "number": null
+            },
+            "infraction": "Holding - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "13:09",
+            "team": "opponent",
+            "player": {
+              "name": "Felix Belanger",
+              "number": null
+            },
+            "infraction": "Tripping - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "09:20",
+            "team": "opponent",
+            "player": {
+              "name": "Colin Boulianne",
+              "number": null
+            },
+            "infraction": "High Sticking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "05:42",
+            "team": "opponent",
+            "player": {
+              "name": "Carter Morrison",
+              "number": null
+            },
+            "infraction": "High Sticking - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "01:40",
+            "team": "opponent",
+            "player": {
+              "name": "Aidan Bent",
+              "number": null
+            },
+            "infraction": "Checking To The Head - Minor",
+            "minutes": 2
+          },
+          {
+            "period": 3,
+            "time": "01:16",
+            "team": "ramblers",
+            "player": {
+              "name": "Sawyer Harvey",
+              "number": null
+            },
+            "infraction": "Cross Checking - Minor",
+            "minutes": 2
+          }
+        ]
+      },
+      "game_info": {
+        "arena": "Kings Mutual Century Centre Attendance: 445 Start: 7:30 pm AST End: 9:51 pm AST Length: 2:21",
+        "attendance": 445,
+        "start_time": "7:30 pm AST",
+        "end_time": "9:51 pm AST",
+        "duration": "2:21",
+        "referees": [
+          {
+            "name": "Dylan Dauphinee",
+            "number": 0
+          },
+          {
+            "name": "Jason Blanchard",
+            "number": 0
+          }
+        ],
+        "linesmen": [
+          {
+            "name": "Yannick Gagnon",
+            "number": 0
+          },
+          {
+            "name": "Noah Allison",
+            "number": 0
+          }
+        ]
       }
     },
     {

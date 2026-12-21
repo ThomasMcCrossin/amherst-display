@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 9,
-  "updated_at": "2026-12-20T12:44:58.742Z",
+  "updated_at": "2026-12-21T15:56:39.887Z",
   "player_count": 26,
   "players": [
     {
@@ -85,7 +85,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/7-jack-bartlett.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3929.jpg",
       "stats": {
-        "games_played": 31,
+        "games_played": 32,
         "goals": 3,
         "assists": 5,
         "points": 8,
@@ -99,7 +99,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.26
+        "points_per_game": 0.25
       },
       "hockeytech_id": "3929",
       "person_id": "4594",
@@ -151,12 +151,12 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/9-alexis-doucet.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3791.jpg",
       "stats": {
-        "games_played": 30,
+        "games_played": 31,
         "goals": 11,
         "assists": 12,
         "points": 23,
         "plus_minus": 0,
-        "penalty_minutes": 51,
+        "penalty_minutes": 55,
         "power_play_goals": 3,
         "power_play_assists": 0,
         "power_play_points": 3,
@@ -165,7 +165,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.77
+        "points_per_game": 0.74
       },
       "hockeytech_id": "3791",
       "person_id": "4409",
@@ -195,7 +195,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/11-grady-burns.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3338.jpg",
       "stats": {
-        "games_played": 28,
+        "games_played": 29,
         "goals": 3,
         "assists": 1,
         "points": 4,
@@ -236,7 +236,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/12-hudson-sisk.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3713.jpg",
       "stats": {
-        "games_played": 30,
+        "games_played": 31,
         "goals": 1,
         "assists": 7,
         "points": 8,
@@ -250,7 +250,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.27
+        "points_per_game": 0.26
       },
       "hockeytech_id": "3713",
       "person_id": "4328",
@@ -279,7 +279,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/14-carson-griffin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2695.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 2,
         "assists": 6,
         "points": 8,
@@ -293,7 +293,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.32
+        "points_per_game": 0.31
       },
       "hockeytech_id": "2695",
       "person_id": "3122",
@@ -365,7 +365,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/17-dylan-pelletier.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3377.jpg",
       "stats": {
-        "games_played": 30,
+        "games_played": 31,
         "goals": 2,
         "assists": 7,
         "points": 9,
@@ -379,7 +379,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.3
+        "points_per_game": 0.29
       },
       "hockeytech_id": "3377",
       "person_id": "3939",
@@ -408,10 +408,10 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/18-eliot-tozer.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3596.jpg",
       "stats": {
-        "games_played": 25,
-        "goals": 4,
+        "games_played": 26,
+        "goals": 5,
         "assists": 5,
-        "points": 9,
+        "points": 10,
         "plus_minus": 0,
         "penalty_minutes": 8,
         "power_play_goals": 1,
@@ -422,7 +422,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.36
+        "points_per_game": 0.38
       },
       "hockeytech_id": "3596",
       "person_id": "4211",
@@ -451,7 +451,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/19-cam-griffin.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3769.jpg",
       "stats": {
-        "games_played": 20,
+        "games_played": 21,
         "goals": 2,
         "assists": 2,
         "points": 4,
@@ -465,7 +465,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.2
+        "points_per_game": 0.19
       },
       "hockeytech_id": "3769",
       "person_id": "4385",
@@ -519,7 +519,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/22-austin-walker.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3020.jpg",
       "stats": {
-        "games_played": 25,
+        "games_played": 26,
         "goals": 5,
         "assists": 7,
         "points": 12,
@@ -533,7 +533,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.48
+        "points_per_game": 0.46
       },
       "hockeytech_id": "3020",
       "person_id": "3526",
@@ -587,7 +587,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/26-kaden-mcneil.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2900.jpg",
       "stats": {
-        "games_played": 31,
+        "games_played": 32,
         "goals": 3,
         "assists": 15,
         "points": 18,
@@ -601,7 +601,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.58
+        "points_per_game": 0.56
       },
       "hockeytech_id": "2900",
       "person_id": "3346",
@@ -628,7 +628,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/27-harlan-eustace.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3173.jpg",
       "stats": {
-        "games_played": 30,
+        "games_played": 31,
         "goals": 11,
         "assists": 5,
         "points": 16,
@@ -642,7 +642,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.53
+        "points_per_game": 0.52
       },
       "hockeytech_id": "3173",
       "person_id": "3693",
@@ -669,12 +669,12 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/28-charles-olivier-gigu-re.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3790.jpg",
       "stats": {
-        "games_played": 31,
+        "games_played": 32,
         "goals": 14,
         "assists": 14,
         "points": 28,
         "plus_minus": 0,
-        "penalty_minutes": 22,
+        "penalty_minutes": 26,
         "power_play_goals": 2,
         "power_play_assists": 3,
         "power_play_points": 5,
@@ -683,7 +683,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.9
+        "points_per_game": 0.88
       },
       "hockeytech_id": "3790",
       "person_id": "4408",
@@ -712,17 +712,17 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/31-george-gallant.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2773.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "wins": 12,
-        "losses": 7,
+        "losses": 8,
         "ot_losses": 2,
-        "minutes_played": 1338,
-        "saves": 709,
-        "shots": 780,
-        "goals_against": 71,
+        "minutes_played": 1398,
+        "saves": 734,
+        "shots": 809,
+        "goals_against": 75,
         "shutouts": 1,
-        "save_percentage": 0.909,
-        "goals_against_average": 3.18
+        "save_percentage": 0.907,
+        "goals_against_average": 3.22
       },
       "hockeytech_id": "2773",
       "person_id": "3200",
@@ -790,10 +790,10 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/37-thatcher-hughes.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3178.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 3,
-        "assists": 7,
-        "points": 10,
+        "assists": 8,
+        "points": 11,
         "plus_minus": 0,
         "penalty_minutes": 12,
         "power_play_goals": 0,
@@ -804,7 +804,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.38
+        "points_per_game": 0.41
       },
       "hockeytech_id": "3178",
       "person_id": "3698",
@@ -831,12 +831,12 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/71-luke-foley.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3030.jpg",
       "stats": {
-        "games_played": 29,
+        "games_played": 30,
         "goals": 3,
         "assists": 9,
         "points": 12,
         "plus_minus": 0,
-        "penalty_minutes": 24,
+        "penalty_minutes": 26,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -845,7 +845,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.41
+        "points_per_game": 0.4
       },
       "hockeytech_id": "3030",
       "person_id": "3536",
@@ -872,7 +872,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/86-jacob-lachance.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4111.jpg",
       "stats": {
-        "games_played": 28,
+        "games_played": 29,
         "goals": 14,
         "assists": 12,
         "points": 26,
@@ -886,7 +886,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 1,
-        "points_per_game": 0.93
+        "points_per_game": 0.9
       },
       "hockeytech_id": "4111",
       "person_id": "4785",
@@ -916,7 +916,7 @@
       "headshot": "assets/headshots/Miramichi-Timberwolves/91-ethan-dickson.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2712.jpg",
       "stats": {
-        "games_played": 29,
+        "games_played": 30,
         "goals": 14,
         "assists": 21,
         "points": 35,
@@ -930,7 +930,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 1.21
+        "points_per_game": 1.17
       },
       "hockeytech_id": "2712",
       "person_id": "3139",

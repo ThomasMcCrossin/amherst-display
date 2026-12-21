@@ -5,9 +5,46 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 8,
-  "updated_at": "2026-12-20T12:44:58.353Z",
+  "updated_at": "2026-12-21T15:56:39.327Z",
   "player_count": 25,
   "players": [
+    {
+      "player_id": "mhl-4139",
+      "number": "1",
+      "first_name": "William",
+      "last_name": "Doucet",
+      "name": "William Doucet",
+      "position": "G",
+      "height": "5'11",
+      "height_inches": 71,
+      "weight": 165,
+      "shoots": "R",
+      "birthdate": "2010-05-25",
+      "birth_year": "'10",
+      "age": 16,
+      "hometown": "Campbellton, NB",
+      "birthplace": "Campbellton, NB, ",
+      "rookie": false,
+      "veteran": false,
+      "stats": {
+        "games_played": 0,
+        "wins": 0,
+        "losses": 0,
+        "ot_losses": 0,
+        "minutes_played": 0,
+        "saves": 0,
+        "shots": 0,
+        "goals_against": 0,
+        "shutouts": 0,
+        "save_percentage": 0,
+        "goals_against_average": 0
+      },
+      "hockeytech_id": "4139",
+      "person_id": "4824",
+      "flags": [
+        "ht-affiliate"
+      ]
+    },
     {
       "player_id": "mhl-4143",
       "number": "3",
@@ -48,6 +85,31 @@
       "hockeytech_id": "4143",
       "person_id": "4828",
       "flags": []
+    },
+    {
+      "player_id": "mhl-4162",
+      "number": "4",
+      "first_name": "Finn",
+      "last_name": "Buchanan",
+      "name": "Finn Buchanan",
+      "position": "D",
+      "height": "5'11",
+      "height_inches": 71,
+      "weight": 165,
+      "shoots": "R",
+      "birthdate": "2009-06-06",
+      "birth_year": "'09",
+      "age": 17,
+      "hometown": "Fredericton, NB",
+      "birthplace": "Fredericton, NB, ",
+      "rookie": false,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "4162",
+      "person_id": "4861",
+      "flags": [
+        "ht-affiliate"
+      ]
     },
     {
       "player_id": "mhl-3491",
@@ -179,7 +241,15 @@
       "last_name": "Bowles",
       "name": "Liam Bowles",
       "position": "D",
+      "height": "6'1",
+      "height_inches": 73,
+      "weight": 183,
       "shoots": "L",
+      "birthdate": "2010-02-12",
+      "birth_year": "'10",
+      "age": 16,
+      "hometown": "Island View, NB",
+      "birthplace": "Island View, NB, ",
       "rookie": false,
       "veteran": false,
       "stats": {},
@@ -635,6 +705,30 @@
       "flags": []
     },
     {
+      "player_id": "mhl-4163",
+      "number": "45",
+      "first_name": "Xavier",
+      "last_name": "Boulay",
+      "name": "Xavier Boulay",
+      "position": "RW",
+      "height": "6'",
+      "weight": 170,
+      "shoots": "L",
+      "birthdate": "2010-07-14",
+      "birth_year": "'10",
+      "age": 16,
+      "hometown": "Kedgwick, NB",
+      "birthplace": "Kedgwick, NB, ",
+      "rookie": false,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "4163",
+      "person_id": "4862",
+      "flags": [
+        "ht-affiliate"
+      ]
+    },
+    {
       "player_id": "mhl-4149",
       "number": "48",
       "first_name": "Sebastian",
@@ -760,12 +854,45 @@
       "last_name": "Cooling",
       "name": "Kayson Cooling",
       "position": "LW",
+      "height": "5'10",
+      "height_inches": 70,
+      "weight": 165,
       "shoots": "R",
+      "birthdate": "2009-09-24",
+      "birth_year": "'09",
+      "age": 17,
+      "hometown": "Quispamsis, NB",
+      "birthplace": "Quispamsis, NB, ",
       "rookie": false,
       "veteran": false,
       "stats": {},
       "hockeytech_id": "3976",
       "person_id": "4647",
+      "flags": [
+        "ht-affiliate"
+      ]
+    },
+    {
+      "player_id": "mhl-3623",
+      "number": "84",
+      "first_name": "Mathis-Olivier",
+      "last_name": "Landry",
+      "name": "Mathis-Olivier Landry",
+      "position": "LW",
+      "height": "5'10",
+      "height_inches": 70,
+      "weight": 150,
+      "shoots": "R",
+      "birthdate": "2009-07-12",
+      "birth_year": "'09",
+      "age": 17,
+      "hometown": "Dalhousie, NB",
+      "birthplace": "Dalhousie, NB, ",
+      "rookie": false,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "3623",
+      "person_id": "4238",
       "flags": [
         "ht-affiliate"
       ]
@@ -810,85 +937,6 @@
       "hockeytech_id": "3985",
       "person_id": "4656",
       "flags": []
-    },
-    {
-      "player_id": "mhl-4163",
-      "number": "99",
-      "first_name": "Xavier",
-      "last_name": "Boulay",
-      "name": "Xavier Boulay",
-      "position": "RW",
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4163",
-      "person_id": "4862",
-      "flags": [
-        "ht-affiliate"
-      ]
-    },
-    {
-      "player_id": "mhl-4162",
-      "number": "99",
-      "first_name": "Finn",
-      "last_name": "Buchanan",
-      "name": "Finn Buchanan",
-      "position": "D",
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "4162",
-      "person_id": "4861",
-      "flags": [
-        "ht-affiliate"
-      ]
-    },
-    {
-      "player_id": "mhl-4139",
-      "number": "99",
-      "first_name": "William",
-      "last_name": "Doucet",
-      "name": "William Doucet",
-      "position": "G",
-      "weight": 0,
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {
-        "games_played": 0,
-        "wins": 0,
-        "losses": 0,
-        "ot_losses": 0,
-        "minutes_played": 0,
-        "saves": 0,
-        "shots": 0,
-        "goals_against": 0,
-        "shutouts": 0,
-        "save_percentage": 0,
-        "goals_against_average": 0
-      },
-      "hockeytech_id": "4139",
-      "person_id": "4824",
-      "flags": []
-    },
-    {
-      "player_id": "mhl-3623",
-      "number": "99",
-      "first_name": "Mathis-Olivier",
-      "last_name": "Landry",
-      "name": "Mathis-Olivier Landry",
-      "position": "LW",
-      "shoots": "R",
-      "rookie": false,
-      "veteran": false,
-      "stats": {},
-      "hockeytech_id": "3623",
-      "person_id": "4238",
-      "flags": [
-        "ht-affiliate"
-      ]
     }
   ]
 }

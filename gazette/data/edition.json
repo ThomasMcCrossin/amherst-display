@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2026-12-20T12:47:59.866Z",
-  "source_generated_at": "2026-12-20T12:47:59.318Z",
+  "built_at": "2026-12-21T15:58:58.073Z",
+  "source_generated_at": "2026-12-21T15:58:57.771Z",
   "edition": {
     "number": 30,
     "season": "2026-27",
@@ -596,7 +596,7 @@
       "id": "goalie-svpct-rank",
       "kind": "goalie",
       "priority": 3,
-      "headline": "Lavoie ranks 5th in the MHL in save percentage",
+      "headline": "Lavoie ranks 4th in the MHL in save percentage",
       "detail": ".908 over 22 games (726 saves on 800 shots), among goalies with 3+ GP.",
       "stat": {
         "value": ".908",
@@ -678,7 +678,7 @@
       "kind": "player",
       "priority": 3,
       "headline": "Miller leads the Ramblers with 41 points",
-      "detail": "19 goals, 22 assists; 7th in MHL scoring. Next: Wheeler 33, Lyons 28, Wright 27, Peddigrew 20.",
+      "detail": "19 goals, 22 assists; 8th in MHL scoring. Next: Wheeler 33, Lyons 28, Wright 27, Peddigrew 20.",
       "stat": {
         "value": "41",
         "label": "Miller points"
@@ -820,7 +820,7 @@
       "kind": "league",
       "priority": 5,
       "headline": "MHL scoring race: Larochelle (Edmundston) leads with 54",
-      "detail": "Labranche 52, Dupere 47, Ouellette 46, Bent 44. Larochelle (Edmundston) is scoring 2.08 points a game.",
+      "detail": "Labranche 54, Dupere 47, Ouellette 46, Bent 44. Larochelle (Edmundston) is scoring 2.08 points a game.",
       "stat": {
         "value": "54",
         "label": "Larochelle points"
@@ -867,7 +867,7 @@
       "pts": 41,
       "ppg": 1.37,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2794.jpg",
-      "notable_rank_line": "7th in MHL points · 8th in MHL goals"
+      "notable_rank_line": "8th in MHL points · 8th in MHL goals"
     },
     "skaters": [
       {
@@ -1551,5 +1551,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "bd61377531af118bb62bbe75169289b0cc90b7e4a1db45c0edfc9c0ff694dab7"
+  "content_hash": "d2eb84596a64d7e49eed64d04fe1b35f6b40cbb0bd0d85bb990df5fd4b1f3818"
 }
