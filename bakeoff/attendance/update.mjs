@@ -27,7 +27,7 @@ export async function update(state, gameId, { build = official, render = renderF
     if (!data) { await fs.rm(dir, { recursive: true }); return 'ineligible'; }
     const contents = json(data), frame = path.join(dir, 'frame.png');
     receipt.dataSha256 = digest(contents);
-    receipt.reviewPolicySha256 = digest(Buffer.concat(await Promise.all(['review.mjs', 'vision-wire.mjs'].map(name => fs.readFile(new URL(name, import.meta.url))))));
+    receipt.reviewPolicySha256 = digest(Buffer.concat(await Promise.all(['review.mjs', '../agy-review.mjs'].map(name => fs.readFile(new URL(name, import.meta.url))))));
     await fs.writeFile(path.join(dir, 'data.json'), contents);
     const last = await previous(state), current = path.join(state, 'current');
     if (last) {

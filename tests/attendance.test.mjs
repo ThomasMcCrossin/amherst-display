@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createHash } from 'node:crypto';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,7 +8,6 @@ import { frameHtml, renderFrame } from '../bakeoff/attendance/frame.mjs';
 import { fixture } from '../bakeoff/attendance/preview.mjs';
 import { update } from '../bakeoff/attendance/update.mjs';
 import { assertAllowedVisionModel, ATTENDANCE_REVIEW_POLICY, parseVerdictJson, reviewArgs, verifyReview } from '../bakeoff/attendance/review.mjs';
-import { pngHashes, registerVisionWire } from '../bakeoff/attendance/vision-wire.mjs';
 import { reconcileAttendance, runAttendance } from '../bakeoff/overnight/run.mjs';
 import { launchLocalBrowser } from '../scripts/browser.mjs';
 
@@ -33,40 +31,53 @@ test('only final home games in local-date order; zero stays unknown, a tied high
   }
 });
 
-test('review cannot accept a substituted image, model, tier, effort, disallowed or retired provider, or a PASS with defects', () => {
+test('review accepts only a verified first-party agy receipt, frame read, and a matching PASS', () => {
   const games = [{homeGoals:4, awayGoals:1, outcome:'W', attendance:600}, {homeGoals:1, awayGoals:2, outcome:'L', attendance:500}, {homeGoals:3, awayGoals:2, outcome:'W', attendance:null}];
   const raw = JSON.stringify({ verdict: 'PASS', markers:['green W','red L',null], observations: ['The gold line starts at game three.', 'Oct 17 is the highlighted highest bar.'], defects: [] });
-  const req = { event: 'request', provider: ATTENDANCE_REVIEW_POLICY.provider, model: ATTENDANCE_REVIEW_POLICY.model, effort: 'high', service_tier: null, tool_count: 0, images: ['exact'] };
-  const res = { event: 'completed', provider: req.provider, model: req.model, service_tier: null, id: 'response' };
-  assert.equal(verifyReview(raw, [req,res], 'exact', games).verdict, 'PASS');
-  assert.equal(verifyReview(raw, [{...req,service_tier:'default'}, {...res,service_tier:'default'}], 'exact', games).verdict, 'PASS');
+  const receipt = () => ({
+    harness: 'agy', provider: ATTENDANCE_REVIEW_POLICY.provider, model: ATTENDANCE_REVIEW_POLICY.model, effort: 'high',
+    status: 'SUCCESS', conversation_id: 'conv', duration_seconds: 1, num_turns: 1, usage: { input_tokens: 10 },
+    tool_calls: [{ name: 'read_file', path: 'frame.png' }],
+    attachments: [{ name: 'frame.png', sha256: 'exact', read: true }],
+  });
+  assert.equal(verifyReview(raw, receipt(), 'exact', games).verdict, 'PASS');
   assert.deepEqual(parseVerdictJson('```json\n' + raw + '\n```'), JSON.parse(raw));
-  // Auto-retried valid requests normalize to the 2-element [req, res] wire expected by preview.mjs.
-  const retried = verifyReview(raw, [req, req, res], 'exact', games);
-  assert.equal(retried.wire.length, 2);
-  assert.equal(retried.wire_attempts, 2);
-  // A mismatched provider on an earlier retried attempt still fails closed.
-  assert.throws(() => verifyReview(raw, [{ ...req, provider: 'ollama-cloud' }, req, res], 'exact', games), /Unverified model\/effort\/tier/);
-  const args = reviewArgs('/tmp/run', 'check frame', '/tmp/vision-wire.mjs');
-  assert.equal(args[args.indexOf('--provider') + 1], ATTENDANCE_REVIEW_POLICY.provider);
+  const withSafeCommand = receipt();
+  withSafeCommand.tool_calls.unshift({ name: 'run_command', command: 'file frame.png' });
+  assert.equal(verifyReview(raw, withSafeCommand, 'exact', games).verdict, 'PASS');
+  assert.throws(() => verifyReview(raw, { ...receipt(), tool_calls: [
+    { name: 'run_command', command: 'rm -rf /' }, { name: 'read_file', path: 'frame.png' },
+  ] }, 'exact', games), /Disallowed Antigravity review command/);
+  for (const delta of [
+    { harness: 'pi' }, { provider: 'opencode-go' }, { model: 'gemini-4-argon' }, { effort: 'low' },
+    { status: 'ERROR' }, { tool_calls: [] },
+    { tool_calls: [{ name: 'write_to_file', path: 'frame.png' }] },
+    { tool_calls: [{ name: 'read_file', path: 'other.png' }, { name: 'read_file', path: 'frame.png' }] },
+    { attachments: [] }, { attachments: [{ name: 'frame.png', sha256: 'other', read: true }] },
+  ]) {
+    assert.throws(() => verifyReview(raw, { ...receipt(), ...delta }, 'exact', games),
+      /Unverified|Original PNG|unexpected file|required input|Disallowed/);
+  }
+  const args = reviewArgs('Inspect the attached @frame.png check frame');
   assert.equal(args[args.indexOf('--model') + 1], ATTENDANCE_REVIEW_POLICY.model);
-  assert.equal(args[args.indexOf('--thinking') + 1], 'high');
-  assert.ok(!/^xai$/i.test(ATTENDANCE_REVIEW_POLICY.provider));
-  assert.ok(!/grok/i.test(ATTENDANCE_REVIEW_POLICY.model));
-  assert.ok(args.includes('--no-tools'));
-  assert.ok(args.includes('@/tmp/run/frame.png'));
-  assert.ok(!/openai|codex|gpt-|kimi|grok|xai|ultrafast/i.test(args.join(' ')));
+  assert.equal(args[args.indexOf('--effort') + 1], 'high');
+  assert.equal(args[args.indexOf('--mode') + 1], 'plan');
+  assert.equal(args[args.indexOf('--output-format') + 1], 'stream-json');
+  assert.ok(!args.includes('--agent'));
+  assert.ok(!/opencode-go|ollama-cloud|gemini-4-argon|claude|gpt-|grok|kimi|ultrafast/i.test(args.join(' ')));
+  assert.ok(args[args.indexOf('-p') + 1].includes('@frame.png'));
   for (const markers of [[], ['red W','red L',null], ['green W','green W',null], ['green W','red L','green W']]) {
-    assert.throws(() => verifyReview(JSON.stringify({...JSON.parse(raw),markers}),[req,res],'exact',games), /Observed markers/);
+    assert.throws(() => verifyReview(JSON.stringify({...JSON.parse(raw),markers}), receipt(), 'exact', games), /Observed markers/);
   }
-  assert.throws(() => verifyReview(raw,[req,res],'exact',[{...games[0],outcome:'L'},...games.slice(1)]), /Dataset outcome/);
-  for (const delta of [{ effort:'low' }, { service_tier:'ultrafast' }, { tool_count: 1 }, { tool_count: undefined }, { provider: null }, { provider: 'openai-codex' }, { provider: 'ollama-cloud' }, { images:[] }, {images:['other']}]) {
-    assert.throws(() => verifyReview(raw,[{...req,...delta},res],'exact', games));
-  }
-  for (const delta of [{model:'other'}, {provider: null}, {provider: 'ollama-cloud'}, {service_tier:'ultrafast'}]) {
-    assert.throws(() => verifyReview(raw,[req,{...res,...delta}],'exact', games));
-  }
-  assert.doesNotThrow(() => assertAllowedVisionModel({ provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: null }));
+  assert.throws(() => verifyReview(raw, receipt(), 'exact', [{...games[0],outcome:'L'},...games.slice(1)]), /Dataset outcome/);
+  assert.throws(() => verifyReview(raw.replace('"defects":[]','"defects":["clipped date"]'), receipt(), 'exact', games), /Incomplete visual verdict/);
+});
+
+test('vision policy rejects third-party router Gemini and frontier models while allowing first-party agy', () => {
+  assert.doesNotThrow(() => assertAllowedVisionModel({ harness: 'agy', provider: 'antigravity', model: 'gemini-helium-high', effort: 'high' }));
+  assert.doesNotThrow(() => assertAllowedVisionModel({ provider: 'opencode-go', model: 'deepseek-v4.1-flash', effort: 'high', service_tier: null }));
+  assert.throws(() => assertAllowedVisionModel({ harness: 'agy', provider: 'antigravity', model: 'claude-opus-5-5', effort: 'high' }), /Disallowed Antigravity model/);
+  assert.throws(() => assertAllowedVisionModel({ harness: 'agy', provider: 'antigravity', model: 'gemini-helium-high', effort: 'low' }), /Disallowed Antigravity reasoning effort/);
   for (const bad of [
     { provider: 'openai-codex', model: 'gpt-6.2-astra', effort: 'xhigh', service_tier: 'default' },
     { provider: 'ollama-cloud', model: 'kimi-k3', effort: 'high', service_tier: 'default' },
@@ -74,68 +85,16 @@ test('review cannot accept a substituted image, model, tier, effort, disallowed 
     { provider: 'anthropic', model: 'claude-opus-5-5', effort: 'high', service_tier: 'default' },
     { provider: 'xai', model: 'grok-4.7', effort: 'high', service_tier: 'default' },
     { provider: 'ollama-cloud', model: 'grok-4.7', effort: 'high', service_tier: 'default' },
+    { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: null },
     { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'low', service_tier: null },
-    { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: 'ultrafast' },
+    { provider: 'ollama-cloud', model: 'gemini-4-neon-high', effort: 'high', service_tier: null },
+    { provider: 'google', model: 'gemini-4-neon-high', effort: 'high', service_tier: null },
+    { provider: 'opencode-go', model: 'claude-opus-5-5', effort: 'high', service_tier: null },
+    { provider: 'opencode-go', model: 'deepseek-v4.1-flash-fast', effort: 'high', service_tier: null },
+    { provider: 'opencode-go', model: 'deepseek-v4.1-flash', effort: 'high', service_tier: 'ultrafast' },
   ]) {
     assert.throws(() => assertAllowedVisionModel(bad), /Disallowed|standard\/default/);
   }
-  assert.throws(() => verifyReview(raw.replace('"defects":[]','"defects":["clipped date"]'),[req,res],'exact', games), /Incomplete visual verdict/);
-});
-
-test('vision-wire hashes PNG bytes across input_image and image_url and records runtime provider', () => {
-  const bytes = Buffer.from('fake-png-bytes');
-  const expected = createHash('sha256').update(bytes).digest('hex');
-  const dataUrl = `data:image/png;base64,${bytes.toString('base64')}`;
-  assert.deepEqual(pngHashes({ input: [{ content: [{ type: 'input_image', image_url: dataUrl }] }] }), [expected]);
-  assert.deepEqual(pngHashes({ messages: [{ content: [{ type: 'image_url', image_url: { url: dataUrl } }] }] }), [expected]);
-  assert.deepEqual(pngHashes({ contents: [{ parts: [{ inlineData: { mimeType: 'image/png', data: bytes.toString('base64') } }] }] }), [expected]);
-  const handlers = new Map();
-  const rows = [];
-  registerVisionWire({ on: (name, fn) => handlers.set(name, fn) }, { log: row => rows.push(row), requestDefaultTier: false });
-  const mutated = handlers.get('before_provider_request')({
-    payload: { model: 'gemini-4-argon', reasoning: { effort: 'high' }, input: [{ content: [{ type: 'input_image', image_url: dataUrl }] }] },
-  }, { model: { provider: 'opencode-go' } });
-  assert.equal(mutated.service_tier, undefined);
-  handlers.get('provider_stream_event')({ provider: 'opencode-go', data: null }, { model: { provider: 'opencode-go' } });
-  handlers.get('provider_stream_event')({
-    provider: 'opencode-go',
-    data: { id: 'chatcmpl-9', model: 'gemini-4-argon', choices: [{ finish_reason: 'stop' }],
-      usage: { prompt_tokens: 100, completion_tokens: 50, completion_tokens_details: { reasoning_tokens: 40 } } },
-  }, { model: { provider: 'opencode-go' } });
-  handlers.get('agent_end')({});
-  assert.deepEqual(rows, [
-    { event: 'request', provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: null, tool_count: 0, images: [expected] },
-    { event: 'completed', provider: 'opencode-go', id: 'chatcmpl-9', model: 'gemini-4-argon', service_tier: null, finish_reason: 'stop', input_tokens: 100, output_tokens: 50, reasoning_tokens: 40 },
-  ]);
-});
-
-test('vision-wire accepts Gemini contents, thinkingLevel and candidate completions', () => {
-  const bytes = Buffer.from('gemini-png-bytes');
-  const expected = createHash('sha256').update(bytes).digest('hex');
-  const handlers = new Map();
-  const rows = [];
-  registerVisionWire({ on: (name, fn) => handlers.set(name, fn) }, { log: row => rows.push(row), requestDefaultTier: false });
-  const mutated = handlers.get('before_provider_request')({
-    payload: {
-      model: 'gemini-4-argon',
-      contents: [{ role: 'user', parts: [{ text: 'check' }, { inlineData: { mimeType: 'image/png', data: bytes.toString('base64') } }] }],
-      config: { thinkingConfig: { thinkingLevel: 'HIGH' } },
-    },
-  }, { model: { provider: 'opencode-go', id: 'gemini-4-argon' } });
-  assert.equal(mutated.service_tier, undefined);
-  handlers.get('provider_stream_event')({ provider: 'opencode-go', data: {
-    candidates: [{ content: { role: 'model', parts: [{ text: 'partial' }] } }],
-    modelVersion: 'gemini-4-argon', responseId: 'resp-gemini',
-  } }, { model: { provider: 'opencode-go' } });
-  handlers.get('provider_stream_event')({ provider: 'opencode-go', data: {
-    candidates: [{ finishReason: 'STOP' }], modelVersion: 'gemini-4-argon', responseId: 'resp-gemini',
-    usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 50, thoughtsTokenCount: 40 },
-  } }, { model: { provider: 'opencode-go' } });
-  handlers.get('agent_end')({});
-  assert.deepEqual(rows, [
-    { event: 'request', provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: null, tool_count: 0, images: [expected] },
-    { event: 'completed', provider: 'opencode-go', id: 'resp-gemini', model: 'gemini-4-argon', service_tier: null, finish_reason: 'stop', input_tokens: 100, output_tokens: 50, reasoning_tokens: 40 },
-  ]);
 });
 
 async function sandbox(t) { const dir = await fs.mkdtemp(path.join(os.tmpdir(),'attendance-test-')); t.after(() => fs.rm(dir,{recursive:true,force:true})); return dir; }
