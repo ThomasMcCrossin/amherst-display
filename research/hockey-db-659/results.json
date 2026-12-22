@@ -109,7 +109,7 @@
   "condition": "Which clubs still need a stream search",
   "candidate": "B",
   "status": "PASS",
-  "observed": "13 of 15 clubs we play in 2026-27 have never been checked"
+  "observed": "15 clubs in our 2026-27 games; with two example entries added, the query lists the other 13. No club has really been searched yet"
  },
  {
   "case": "Cumberland season stats",
@@ -193,7 +193,7 @@
   "condition": "Matchup card where the league table is saved (141141)",
   "candidate": "B",
   "status": "PASS",
-  "observed": "1.5 ms; West Colchester U11C Cobras 3-9-1, 7 pts, colour none saved v Cumberland U11C Ramblers 9-3-2, 20 pts, colour none saved"
+  "observed": "5.9 ms; West Colchester U11C Cobras 3-9-1, 7 pts, colour none saved v Cumberland U11C Ramblers 9-3-2, 20 pts, colour none saved"
  },
  {
   "case": "Game TV",
@@ -235,7 +235,7 @@
   "condition": "Delete it and rebuild from the saved files",
   "candidate": "B",
   "status": "PASS",
-  "observed": "identical in 4 s"
+  "observed": "identical in 3 s"
  },
  {
   "case": "Safety",
@@ -285,6 +285,13 @@
   "candidate": "B",
   "status": "PASS",
   "observed": "1 game flagged because its goals do not add up to the final (139606: a 7 read as a 1). No false goal was added"
+ },
+ {
+  "case": "Safety",
+  "condition": "Goals add up to the final, overtime and shootouts included",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "60 of 60 games with official goals; 1 went to overtime and 2 to a shootout, whose winner is in the score but is not a goal"
  },
  {
   "case": "Safety",

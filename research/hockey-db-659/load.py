@@ -280,7 +280,9 @@ def mhl(b):
         p = b.file("mhl", "game-summary", f)["payload"]
         game = f"mhl:{p['details']['id']}"
         sides = {"home": p["homeTeam"], "away": p["visitingTeam"]}
-        b.db.execute("UPDATE games SET detail = 'official', attendance = ? WHERE id = ?", (num(p["details"]["attendance"]), game))
+        status = p["details"]["status"]             # 'Final', 'Final OT1', 'Final SO'; the schedule calls a shootout overtime
+        decision = "SO" if "SO" in status.split() else "OT" if " OT" in status or len(p["periods"]) > 3 else "REG"
+        b.db.execute("UPDATE games SET detail = 'official', attendance = ?, decision = ? WHERE id = ?", (num(p["details"]["attendance"]), decision, game))
         for n, period in enumerate(p["periods"], 1):
             s = period["stats"]
             b.put("periods", ("game", "period"), game=game, period=n, home_goals=int(s["homeGoals"]), away_goals=int(s["visitingGoals"]),

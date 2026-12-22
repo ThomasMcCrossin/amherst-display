@@ -176,7 +176,7 @@ def video():
     w.execute("INSERT INTO stream_leads (organization, venue, status, checked_at, note) VALUES ('truro', NULL, 'none_found', 1797979000, 'example')")
     n = rows(w, """SELECT COUNT(DISTINCT t.organization), COUNT(DISTINCT CASE WHEN l.id IS NULL THEN t.organization END) FROM games g JOIN teams t ON t.id IN (g.home, g.away) LEFT JOIN stream_leads l ON l.organization = t.organization
                  WHERE g.id LIKE 'ccmha:%' AND g.season = '2026-27'""")[0]
-    cell("Kids' clips, found later", "Which clubs still need a stream search", "B", ok(n[0] > n[1] > 0), f"{n[1]} of {n[0]} clubs we play in 2026-27 have never been checked")
+    cell("Kids' clips, found later", "Which clubs still need a stream search", "B", ok(n[0] > n[1] > 0), f"{n[0]} clubs in our 2026-27 games; with two example entries added, the query lists the other {n[1]}. No club has really been searched yet")
 
 
 # ------------------------------------------------------------------ records
@@ -381,6 +381,9 @@ def safety():
     cell("Safety", "One game listed on two GrayJay sites", "B", ok(one == 1), "both ids lead to one game, so it is counted once")
     miss = rows(d, """SELECT COUNT(*) FROM games g WHERE detail = 'board' AND status = 'final' AND (home_score, away_score) <> (SELECT SUM(e.team = g.home), SUM(e.team = g.away) FROM events e WHERE e.game = g.id AND e.kind = 'goal')""")[0][0]
     cell("Safety", "The board camera misreads a score", "B", ok(miss == 1), f"{miss} game flagged because its goals do not add up to the final (139606: a 7 read as a 1). No false goal was added")
+    sums = rows(d, """SELECT COUNT(*), SUM(n = home_score + away_score - (COALESCE(decision, '') = 'SO')), SUM(decision = 'SO'), SUM(decision = 'OT') FROM (
+                      SELECT g.*, (SELECT COUNT(*) FROM events e WHERE e.game = g.id AND e.kind = 'goal') n FROM games g WHERE status = 'final' AND detail = 'official')""")[0]
+    cell("Safety", "Goals add up to the final, overtime and shootouts included", "B", ok(sums[0] == sums[1] and sums[2]), f"{sums[1]} of {sums[0]} games with official goals; {sums[3]} went to overtime and {sums[2]} to a shootout, whose winner is in the score but is not a goal")
     size = DB.stat().st_size
     log = load.READINGS.stat().st_size
     runs, games = rows(d, "SELECT COUNT(*), COUNT(DISTINCT game) FROM clock_runs")[0]
