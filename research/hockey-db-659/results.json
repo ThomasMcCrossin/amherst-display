@@ -1,0 +1,408 @@
+[
+ {
+  "case": "Game timeline",
+  "condition": "Rink board only, league games",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "40 of 41 goals in the right period for the right team, 0 false, 4 games"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Rink board against GrayJay's own goals, Bluenose",
+  "candidate": "B",
+  "status": "PARTIAL",
+  "observed": "145 of 162 goals paired in the same period, 19 games; clock differs by a median 0 s, 90% within 31 s. The misses are in 5 games where the camera read the board badly"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "How late GrayJay's scorer types a goal in",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "median 40 s after the board; middle 80% between -15 and 58 s; 145 goals"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Clocks that count down (GrayJay) and up (MHL)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "GrayJay read as counting down: median 0.0 s off the board, as counting up 445.0 s. MHL as counting up: 0.0 s, as counting down 578.0 s (6 goals)"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Every minute of a kids' game (139918)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "45 minutes; end of each period [(1, 0), (3, 3), (8, 3)]; final (8, 3)"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Time each team led",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "8 games: the query equals a second calculation written separately, and adds to 60:00 each time"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Penalties and power plays, MHL",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "power-play goals and chances equal the official totals in 24 of 24 team games, counting a double minor as two chances"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Penalties, kids' game (141139)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "2 penalties with player, minutes and time into the period: [(3, 247, 2), (3, 247, 2)]"
+ },
+ {
+  "case": "Ramblers goal clips",
+  "condition": "All of one player's goals",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "Player 292: 2 goals, 2 files on disk with the recorded checksum"
+ },
+ {
+  "case": "Ramblers goal clips",
+  "condition": "Every goal accounted for",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "144 goals: 49 with a clip (all 49 files exist), 95 marked missing with a reason"
+ },
+ {
+  "case": "Ramblers goal clips",
+  "condition": "Full recording already deleted",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "39 clips from 5 games still play from their own file and still name the lost recording"
+ },
+ {
+  "case": "Kids' clips, found later",
+  "condition": "One clock reading per period, no rink board",
+  "candidate": "B",
+  "status": "PARTIAL",
+  "observed": "tried on 130 Ramblers goals and penalties with a known spot: off by a median 96 s, one in ten by more than 255 s, because the clock stops and the video does not"
+ },
+ {
+  "case": "Kids' clips, found later",
+  "condition": "One clock reading plus the rink board (stand-in video)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "start time worked out -2 s from the real one; goals placed at [('away', 3, 928), ('away', 4, 1798), ('away', 5, 2028)] s in the file"
+ },
+ {
+  "case": "Kids' clips, found later",
+  "condition": "Away rink, no board: only GrayJay's typing time",
+  "candidate": "B",
+  "status": "PARTIAL",
+  "observed": "taking 40 s off the typed-in time finds the goal within 30 s for 82%, 60 s for 93%, 120 s for 99% of 145 goals. Good enough to aim a search, not to cut"
+ },
+ {
+  "case": "Kids' clips, found later",
+  "condition": "A real stream of a kids' game",
+  "candidate": "B",
+  "status": "BLOCKED",
+  "observed": "no such stream is on hand, and none has been searched for yet. Everything above uses stand-ins"
+ },
+ {
+  "case": "Kids' clips, found later",
+  "condition": "Which clubs still need a stream search",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "13 of 15 clubs we play in 2026-27 have never been checked"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Bluenose standings rebuilt from games",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "22 of 22 teams equal the published table once semi-finals and finals are left out"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Cumberland U11-C record against the league table",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "ours (games, W, L, T, for, against) (14, 9, 3, 2, 63, 28); league table (14, 9, 3, 2, 63, 28)"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Points leaders, all Cumberland teams",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "Player 169: 5 G 2 A; Player 173: 3 G 4 A; Player 167: 3 G 2 A (Bluenose and game 141139 only)"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Goal list agrees with each player's box score line",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "504 of 504 player games agree (12 MHL games and 141139)"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Goalies",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "141139: 2 goalies, 9 goals against, 60 minutes. No save percentage: GrayJay has no shots"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Streaks and milestones",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "longest point streak in the loaded MHL games: Player 290, 8 games; 25 hat tricks across every loaded game"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Standings over time",
+  "candidate": "B",
+  "status": "PARTIAL",
+  "observed": "works on a made-up second week (8 teams, +2 points each); only 2 real snapshots exist, one per site"
+ },
+ {
+  "case": "Player careers",
+  "condition": "One player over two MHL seasons",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "11 of 192 players appear in both seasons under one id; Player 279: 2025-26: 6 GP 1 G 2 A, then 2026-27: 12 GP 8 G 8 A"
+ },
+ {
+  "case": "Player careers",
+  "condition": "Kids across seasons",
+  "candidate": "B",
+  "status": "BLOCKED",
+  "observed": "only one season of kids' names is saved, for one team, and 0 of its players also appear in the Bluenose data. Needs the backfill to answer"
+ },
+ {
+  "case": "Player careers",
+  "condition": "A kid becomes a Rambler (made-up match)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "two ids joined by a recorded decision: 19 games kept, 2 sources, nothing lost. Never joined by name alone"
+ },
+ {
+  "case": "All of the MHL",
+  "condition": "What is saved today",
+  "candidate": "B",
+  "status": "PARTIAL",
+  "observed": "52 games, 29 final, 12 with goals and penalties, 12 home teams. 0 games without the Ramblers: the cache only asks for our schedule"
+ },
+ {
+  "case": "Game TV",
+  "condition": "Matchup card where the league table is saved (141141)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "1.5 ms; West Colchester U11C Cobras 3-9-1, 7 pts, colour none saved v Cumberland U11C Ramblers 9-3-2, 20 pts, colour none saved"
+ },
+ {
+  "case": "Game TV",
+  "condition": "Matchup card for January 2 at the stadium (139811)",
+  "candidate": "B",
+  "status": "PARTIAL",
+  "observed": "Cape Breton West Islanders 0-0-0, colour none saved v Cumberland Ramblers 0-5-0, colour #5A4594. Records count only finals since November 22, and the visitors' need the U15-AA table, which is not saved yet"
+ },
+ {
+  "case": "Game TV",
+  "condition": "Last time they met",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "ccmha:141141: found the earlier meeting; wins 0 and 0 (it was a 4-4 tie)"
+ },
+ {
+  "case": "Game TV",
+  "condition": "A team GrayJay hides",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "68 names on that team's goals, 0 shown"
+ },
+ {
+  "case": "Canteen demand",
+  "condition": "When periods and breaks really happen",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "5 league games: puck drop a median +4 min from the schedule, 7 min between periods, 80 min from first puck to last"
+ },
+ {
+  "case": "Canteen demand",
+  "condition": "Join to real orders, read-only, from an exported file",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "5 games with orders: 59 before the first puck, 61 during play (11 an hour), 28 between periods (22 an hour), 31 after. No order counts twice"
+ },
+ {
+  "case": "Safety",
+  "condition": "Delete it and rebuild from the saved files",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "identical in 4 s"
+ },
+ {
+  "case": "Safety",
+  "condition": "The same files read twice",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "no row added or changed"
+ },
+ {
+  "case": "Safety",
+  "condition": "Game TV reads while the import writes",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "the reader keeps the last complete version; a second writer is refused"
+ },
+ {
+  "case": "Safety",
+  "condition": "A game is moved to another day",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "same game id, all 3 clips still attached"
+ },
+ {
+  "case": "Safety",
+  "condition": "Scorers arrive after a board-only game",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "11 goals before and after, none doubled; each now has a scorer and still has its exact board time"
+ },
+ {
+  "case": "Safety",
+  "condition": "A goal with a clip is deleted, another moves 9 s",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "all 49 clips kept: the moved goal found its clip again, and the deleted goal's clip waits with a reason"
+ },
+ {
+  "case": "Safety",
+  "condition": "One game listed on two GrayJay sites",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "both ids lead to one game, so it is counted once"
+ },
+ {
+  "case": "Safety",
+  "condition": "The board camera misreads a score",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "1 game flagged because its goals do not add up to the final (139606: a 7 read as a 1). No false goal was added"
+ },
+ {
+  "case": "Safety",
+  "condition": "Size",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "1.1 MB for 260 games; 32065 board readings became 3771 rows for 46 games; the raw log stays outside at 241 MB"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Bluenose standings rebuilt from games",
+  "candidate": "A",
+  "status": "PARTIAL",
+  "observed": "imports 75 games and 44 teams, 10 rows refused; records and head-to-head work"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Rink board against GrayJay's own goals, Bluenose",
+  "candidate": "A",
+  "status": "FAIL",
+  "observed": "no such table: goals: it keeps each player's totals per game, not the goals; 374 goals have nowhere to go"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Rink board only, league games",
+  "candidate": "A",
+  "status": "PARTIAL",
+  "observed": "stores a board goal with its clock (1 tried); nothing turns them into minutes, and none can name a scorer"
+ },
+ {
+  "case": "All of the MHL",
+  "condition": "What is saved today",
+  "candidate": "A",
+  "status": "FAIL",
+  "observed": "refused: expected one age group and tier in 'MHL'"
+ },
+ {
+  "case": "Ramblers goal clips",
+  "condition": "Every goal accounted for",
+  "candidate": "A",
+  "status": "FAIL",
+  "observed": "no clip or video table among its 15 tables"
+ },
+ {
+  "case": "Safety",
+  "condition": "A game is moved to another day",
+  "candidate": "A",
+  "status": "FAIL",
+  "observed": "the game's id changed. Its own details follow the game, but a clip pinned to that id would be lost"
+ },
+ {
+  "case": "Player careers",
+  "condition": "A kid becomes a Rambler (made-up match)",
+  "candidate": "A",
+  "status": "FAIL",
+  "observed": "UNIQUE constraint failed: players.id: one player can have an id from one source only"
+ },
+ {
+  "case": "Player careers",
+  "condition": "One player over two MHL seasons",
+  "candidate": "A",
+  "status": "FAIL",
+  "observed": "no MHL game can be loaded, so there is nothing to add up"
+ },
+ {
+  "case": "Ramblers goal clips",
+  "condition": "Every goal accounted for",
+  "candidate": "C",
+  "status": "PASS",
+  "observed": "7 of 7 goals of 5163 linked to clips; also tracks goals with no clip. This is what it was built for"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Rink board only, league games",
+  "candidate": "C",
+  "status": "FAIL",
+  "observed": "no such table: clock_runs: nowhere to put board readings or period lengths"
+ },
+ {
+  "case": "Cumberland season stats",
+  "condition": "Bluenose standings rebuilt from games",
+  "candidate": "C",
+  "status": "FAIL",
+  "observed": "no such table: standings; it names teams but has no team, roster or table records"
+ },
+ {
+  "case": "Player careers",
+  "condition": "One player over two MHL seasons",
+  "candidate": "C",
+  "status": "FAIL",
+  "observed": "no such table: people: players are bare ids, and each season is its own file"
+ },
+ {
+  "case": "All of the MHL",
+  "condition": "What is saved today",
+  "candidate": "C",
+  "status": "PARTIAL",
+  "observed": "52 games load, scores only: no attendance, period scores or shots by period"
+ },
+ {
+  "case": "Safety",
+  "condition": "A game is moved to another day",
+  "candidate": "C",
+  "status": "PASS",
+  "observed": "same game id, all 7 clips still attached"
+ },
+ {
+  "case": "Kids' clips, found later",
+  "condition": "One recording that holds several games",
+  "candidate": "C",
+  "status": "PARTIAL",
+  "observed": "the same file has to be listed 2 times, once per game; no list of streams to search"
+ },
+ {
+  "case": "Kids' clips, found later",
+  "condition": "One recording that holds several games",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "one file tied to 2 games"
+ }
+]
