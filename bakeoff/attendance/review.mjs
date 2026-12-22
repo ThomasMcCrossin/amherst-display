@@ -34,12 +34,8 @@ const DENIED_MODEL_PATTERNS = [
   /(?:^|[/:_-])grok(?:$|[/:_-])/i,
   /(?:^|[/:_-])ultrafast(?:$|[/:_-])/i,
 ];
-const THIRD_PARTY_ROUTER_PROVIDERS = new Set(['opencode-go', 'ollama-cloud', 'vercel-ai-gateway']);
-const THIRD_PARTY_ROUTER_ALLOWLISTS = Object.freeze({
-  'opencode-go': new Set(['deepseek-v4.1-flash']),
-  'ollama-cloud': new Set(['deepseek-v4.1-flash', 'deepseek-v4.1-flash:1214', 'gemma4:31b']),
-  'vercel-ai-gateway': new Set(['deepseek/deepseek-v4.1-flash']),
-});
+// Fail closed: a non-agy route must be named here. Anything else, paused or unknown, is refused.
+const APPROVED_ROUTER_MODELS = new Map([['opencode-go', new Set(['deepseek-v4.1-flash'])]]);
 const THIRD_PARTY_FRONTIER_MODEL = /(?:^|[/:_-])(?:gemini|claude|gpt|grok|kimi|o[1345])(?:$|[/:_-])/i;
 
 export function assertAllowedVisionModel({ harness, provider, model, effort, service_tier } = {}) {
@@ -57,13 +53,11 @@ export function assertAllowedVisionModel({ harness, provider, model, effort, ser
   for (const pattern of DENIED_MODEL_PATTERNS) {
     assert.ok(!pattern.test(mod), `Disallowed vision review model: ${mod}`);
   }
-  const providerKey = prov.toLowerCase();
-  if (THIRD_PARTY_ROUTER_PROVIDERS.has(providerKey)) {
-    assert.ok(!THIRD_PARTY_FRONTIER_MODEL.test(mod),
-      `Disallowed third-party router frontier model: ${prov}/${mod}`);
-    const allowed = THIRD_PARTY_ROUTER_ALLOWLISTS[providerKey];
-    assert.ok(allowed?.has(mod), `Disallowed vision review model for third-party router: ${prov}/${mod}`);
-  }
+  const allowed = APPROVED_ROUTER_MODELS.get(prov.toLowerCase());
+  assert.ok(allowed, `Disallowed vision review provider: ${prov}`);
+  assert.ok(!THIRD_PARTY_FRONTIER_MODEL.test(mod),
+    `Disallowed third-party router frontier model: ${prov}/${mod}`);
+  assert.ok(allowed.has(mod), `Disallowed vision review model for third-party router: ${prov}/${mod}`);
   assert.ok(ALLOWED_EFFORTS.has(effort), `Disallowed vision review reasoning effort: ${effort ?? 'missing'}`);
   assert.ok(service_tier == null || service_tier === 'default',
     `Only the standard/default inference tier is allowed (got ${service_tier})`);

@@ -44,24 +44,15 @@ from clip_review.backends import AgentBackend, ApiBackend, should_escalate  # no
 from clip_review.packet import build_packets, slug  # noqa: E402
 from clip_review.review import enforce, review_incident  # noqa: E402
 
-# Agent commands carry a hard budget guard: pi has no --max-turns, so the skill's
-# harness/pi-tool-budget.ts extension blocks frame pulls after HCR_MAX_TOOL_CALLS tool calls;
-# claude-unified gets --max-turns. ({skill} is the skill dir, {prompt} the prompt.)
-PI = ("env HCR_MAX_TOOL_CALLS={calls} pi -p --mode json --no-session --no-context-files --no-skills --no-extensions "
-      "-e {{skill}}/harness/pi-tool-budget.ts --tools read,bash{extra} --model {model} {{prompt}}")
+# The October presets that ran on providers since retired are gone; their commands and scores are in
+# docs/2026-10-07-clip-review-bakeoff.md. Add a current one with --contestant ({skill} is the skill
+# dir, {prompt} the prompt). Agent commands need a tool budget: claude-unified takes --max-turns.
 CONTESTANTS: Dict[str, Dict[str, str]] = {
     "api-deepseek-flash": {"kind": "api", "cmd": ""},
-    "pi-deepseek-v4.1-flash": {"kind": "agent", "cmd": PI.format(calls=32, extra="", model="ollama-cloud/deepseek-v4.1-flash")},
-    "pi-gemma4-31b": {"kind": "agent", "cmd": PI.format(calls=32, extra="", model="ollama-cloud/gemma4:31b")},
-    "pi-glm-5.3-flash": {"kind": "agent", "cmd": PI.format(calls=32, extra="", model="ollama-cloud/glm-5.3-flash")},
     "cu-deepseek-v4.1-flash": {"kind": "agent", "cmd": "claude-unified -p --model deepseek-v4.1-flash --output-format json --max-turns 40 "
                                "--tools Read,Bash --permission-mode bypassPermissions --no-session-persistence {prompt}"},
-    # cheap variants: the same agent with thinking off and a tight budget, and api-first escalation
-    "pi-deepseek-v4.1-flash-lean": {"kind": "agent", "cmd": PI.format(calls=20, extra=" --thinking off", model="ollama-cloud/deepseek-v4.1-flash")},
-    # watch-rams#170: the pre-1017 ids above are the October bakeoff. This is the tagged flash the overnight review uses.
-    "pi-deepseek-v4.1-flash-1017-low": {"kind": "agent", "cmd": PI.format(calls=20, extra=" --thinking low", model="ollama-cloud/deepseek-v4.1-flash:1017")},
-    # derived, not run: the api-deepseek-flash verdict, or the lean agent's where should_escalate() hands off
-    "escalate": {"kind": "derived", "cmd": "", "primary": "api-deepseek-flash", "fallback": "pi-deepseek-v4.1-flash-lean"},
+    # derived, not run: the api-deepseek-flash verdict, or the agent's where should_escalate() hands off
+    "escalate": {"kind": "derived", "cmd": "", "primary": "api-deepseek-flash", "fallback": "cu-deepseek-v4.1-flash"},
 }
 RUNNABLE = [n for n, c in CONTESTANTS.items() if c["kind"] != "derived"]
 ENGINE = "engine"
@@ -547,8 +538,8 @@ def contestant_costs(pool: List[Dict[str, Any]], names: List[str]) -> Dict[str, 
                     acc[n].setdefault(k, []).append(float(v))
             if CONTESTANTS.get(n, {}).get("kind") == "derived":
                 esc.setdefault(n, []).append(1 if w.get("escalated") else 0)
-    out: Dict[str, Any] = {"_note": ("tokens_in includes cache reads. cost_usd is the provider bill for api; ollama-cloud (pi) is "
-                                     "flat-rate (0); claude-unified reports list price of a mapped model, not a real bill.")}
+    out: Dict[str, Any] = {"_note": ("tokens_in includes cache reads. cost_usd is the provider bill for api (0 on flat-rate "
+                                     "providers); claude-unified reports list price of a mapped model, not a real bill.")}
     for n, d in acc.items():
         if not d:
             continue

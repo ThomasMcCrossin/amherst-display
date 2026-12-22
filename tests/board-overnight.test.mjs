@@ -87,6 +87,9 @@ test('requires active non-retired models, high effort, zero tools and standard t
     { provider: 'opencode-go', model: 'gemini-4-argon', effort: 'high', service_tier: 'ultrafast' },
     { provider: 'ollama-cloud', model: 'gemini-4-neon-high', effort: 'high' },
     { provider: 'google', model: 'gemini-4-neon-high', effort: 'high' },
+    { provider: 'ollama-cloud', model: 'deepseek-v4.1-flash', effort: 'high' },
+    { provider: 'vercel-ai-gateway', model: 'deepseek-v4.1-flash', effort: 'high' },
+    { provider: 'some-new-router', model: 'deepseek-v4.1-flash', effort: 'high' },
     { provider: 'opencode-go', model: 'claude-opus-5-5', effort: 'high' },
     { provider: 'opencode-go', model: 'deepseek-v4.1-flash-fast', effort: 'high' },
   ]) {
@@ -134,7 +137,7 @@ test('parses fenced stage JSON, rejects invalid JSON as InvalidAgentPayload, and
   assert.equal(parsed.receipt.wire_attempts, 2);
   // A disallowed provider on an earlier retried request still fails closed.
   writeFileSync(path.join(dir, 'wire.jsonl'), [{ ...req, provider: 'ollama-cloud' }, req, res].map(r => JSON.stringify(r)).join('\n') + '\n');
-  assert.throws(() => readResult(dir, 'generation'), /Wrong provider on inference wire/);
+  assert.throws(() => readResult(dir, 'generation'), /Disallowed inference provider: ollama-cloud/);
 });
 
 test('reads first-party agy review receipts and rejects model drift, tool calls and failed status', t => {
