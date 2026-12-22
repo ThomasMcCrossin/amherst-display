@@ -54,7 +54,6 @@ CONTESTANTS: Dict[str, Dict[str, str]] = {
     # derived, not run: the api-deepseek-flash verdict, or the agent's where should_escalate() hands off
     "escalate": {"kind": "derived", "cmd": "", "primary": "api-deepseek-flash", "fallback": "cu-deepseek-v4.1-flash"},
 }
-RUNNABLE = [n for n, c in CONTESTANTS.items() if c["kind"] != "derived"]
 ENGINE = "engine"
 STRATA = {"goal_normal": 12, "goal_alert": 10, "minor": 8, "rough": 10}
 MARKS = ("correct", "wrong_event", "missing_goal", "starts_late", "ends_early", "too_long")
@@ -213,7 +212,7 @@ def _subset(sample: List[Dict[str, Any]], n: int) -> List[Dict[str, Any]]:
 
 def cmd_run(a) -> None:
     sample = _subset(load_set(a), a.subset)
-    names = [c for c in (a.contestants.split(",") if a.contestants else RUNNABLE) if CONTESTANTS.get(c, {}).get("kind") != "derived"]
+    names = [c for c in (a.contestants.split(",") if a.contestants else CONTESTANTS) if CONTESTANTS.get(c, {}).get("kind") != "derived"]
 
     def one_contestant(name: str) -> str:
         be = backend(name, a.timeout)
