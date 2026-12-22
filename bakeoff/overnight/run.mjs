@@ -6,7 +6,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { approve, candidatePool, checkSnapshot, factBank, FreshnessFailure, InvalidAgentPayload, revision } from './cards.mjs';
+import { approve, checkSnapshot, factBank, FreshnessFailure, InvalidAgentPayload, revision } from './cards.mjs';
 import { invalidateAgent, runAgent } from './agent.mjs';
 
 const here = fileURLToPath(new URL('..', import.meta.url));
@@ -357,7 +357,7 @@ export async function runOvernight({
       // A structurally terminal failed attempt needs a new snapshot and trace. Render and Pi
       // retries can reuse the same source, exact prompts and completed inference receipts.
       const failure = readOptional(path.join(directory, 'failure.json'));
-      if (!failure || ['generation', 'review', 'render', 'kiosk', 'publish', 'archive'].includes(JSON.parse(failure).stage)) {
+      if (!failure || ['review', 'render', 'kiosk', 'publish', 'archive'].includes(JSON.parse(failure).stage)) {
         run = directory;
         break;
       }
@@ -374,8 +374,8 @@ export async function runOvernight({
     stage = stageName;
     log(JSON.stringify({ game_id: id, stage, run }));
   };
-  // A structurally invalid agent response is retryable: move only that stage's completed receipt
-  // aside so the next tick buys a fresh answer, and leave a good peer receipt payable once.
+  // A structurally invalid agent response is retryable: move that stage's completed receipt
+  // aside so the next tick buys a fresh answer.
   const checkedPayload = (stageName, build) => {
     try {
       return build();
@@ -405,8 +405,7 @@ export async function runOvernight({
         // the archive instead of writing a feed nobody accepted.
         const refusal = { status: 'unavailable', archived: false, live: false, game_id: id,
           latest_id: observed, stage: refusalStage, reason: error.message, refused_at: iso(clock()),
-          source_generated_at: board.generated_at, run, generation: receipts.generation?.receipt ?? null,
-          review: receipts.review?.receipt ?? null };
+          source_generated_at: board.generated_at, run, review: receipts.review?.receipt ?? null };
         save(path.join(run, 'archive-unavailable.json'), refusal);
         save(unavailableFile(state, id), refusal);
         log(JSON.stringify(refusal));
@@ -419,16 +418,13 @@ export async function runOvernight({
       } catch (error) {
         return refuse(error, 'archive-view');
       }
-      progress('generation');
-      const generation = agent(run, 'generation', { snapshot: view, facts });
-      const pool = checkedPayload('generation', () => candidatePool(facts, generation.result));
       progress('review');
-      const review = agent(run, 'review', { snapshot: view, game_id: id, candidates: pool });
+      const review = agent(run, 'review', { snapshot: view, game_id: id, candidates: facts });
       progress('facts');
       let report;
       try {
         report = checkedPayload('review', () => approve(view, id, review.result, clock(), {
-          candidates: pool,
+          candidates: facts,
           snapshot: (scoped, scopedId) => checkArchiveView(board, scoped, scopedId),
         }));
       } catch (error) {
@@ -436,13 +432,13 @@ export async function runOvernight({
         // that went stale while the agents ran: neither is this game's disposition. Only a factual
         // gate that refuses the reviewed content writes a terminal archive refusal.
         if (error instanceof InvalidAgentPayload || error instanceof FreshnessFailure) throw error;
-        return refuse(error, 'facts', { generation, review });
+        return refuse(error, 'facts', { review });
       }
       const feed = { archived: true, live: false, game_id: id, revision: revision(view),
         generated_at: report.reviewed_at, source_generated_at: board.generated_at,
         scope: { through_game_id: id, games: view.season_results.length }, items: report.kept };
       save(path.join(run, 'review.json'), { ...report, scope: 'archived',
-        agents: { generation: generation.receipt, review: review.receipt } });
+        agents: { review: review.receipt } });
       progress('archive');
       // The served feed keeps the freshest accepted revision; an archived game is never
       // written there, and a newer final that arrives mid-run wins the next tick instead.
@@ -454,7 +450,7 @@ export async function runOvernight({
         archived_at: iso(clock()), source_generated_at: board.generated_at, scope: feed.scope,
         kept: report.kept.map(card => card.id), candidates: report.reviewed.length,
         feed: path.join(artifact, 'feed.json'), run,
-        generation: generation.receipt, review: review.receipt };
+        review: review.receipt };
       save(archivedFile(state, id), receipt);
       log(JSON.stringify(receipt));
       return receipt;
@@ -467,20 +463,17 @@ export async function runOvernight({
       runAttendance(state, id, clock(), false, callAttendance, board);
     }
     // Prove the Pi is on Game TV before buying inference: a tuned-away kiosk defers the tick, so
-    // hours on another channel never pay for a generation and review nobody can see.
+    // hours on another channel never pay for a review nobody can see.
     progress('kiosk');
     await (await connect()).close();
     const facts = factBank(board, approvedAt);
-    progress('generation');
-    const generation = agent(run, 'generation', { snapshot: board, facts });
-    const pool = checkedPayload('generation', () => candidatePool(facts, generation.result));
     progress('review');
-    const review = agent(run, 'review', { snapshot: board, game_id: id, candidates: pool });
+    const review = agent(run, 'review', { snapshot: board, game_id: id, candidates: facts });
     progress('facts');
-    const report = checkedPayload('review', () => approve(board, id, review.result, clock(), { candidates: pool }));
+    const report = checkedPayload('review', () => approve(board, id, review.result, clock(), { candidates: facts }));
     const feed = { game_id: id, revision: observedRevision, generated_at: report.reviewed_at,
       source_generated_at: board.generated_at, items: report.kept };
-    save(path.join(run, 'review.json'), { ...report, agents: { generation: generation.receipt, review: review.receipt } });
+    save(path.join(run, 'review.json'), { ...report, agents: { review: review.receipt } });
     progress('render');
     render(run);
     progress('kiosk');
@@ -497,7 +490,7 @@ export async function runOvernight({
       }, receipt: () => ({
         status: 'published', game_id: id, accepted_at: iso(clock()), source_generated_at: board.generated_at,
         kept: report.kept.map(card => card.id), candidates: report.reviewed.length, run,
-        generation: generation.receipt, review: review.receipt,
+        review: review.receipt,
       }) });
     } finally {
       await kiosk.close();
