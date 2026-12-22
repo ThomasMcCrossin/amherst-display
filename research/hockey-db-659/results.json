@@ -11,21 +11,21 @@
   "condition": "Rink board against GrayJay's own goals, Bluenose",
   "candidate": "B",
   "status": "PARTIAL",
-  "observed": "145 of 162 goals paired in the same period, 19 games; clock differs by a median 0 s, 90% within 31 s. The misses are in 5 games where the camera read the board badly"
+  "observed": "135 of 162 goals matched by team, period and a clock within 60 s, 15 games; 18 of 153 board goals match nothing published; clock differs by a median 0 s, 90% within 22 s. The misses are in 7 games where the camera read the board badly"
  },
  {
   "case": "Game timeline",
   "condition": "How late GrayJay's scorer types a goal in",
   "candidate": "B",
   "status": "PASS",
-  "observed": "median 40 s after the board; middle 80% between -15 and 58 s; 145 goals"
+  "observed": "median 41 s after the board; middle 80% between 23 and 62 s; 135 goals"
  },
  {
   "case": "Game timeline",
   "condition": "Clocks that count down (GrayJay) and up (MHL)",
   "candidate": "B",
   "status": "PASS",
-  "observed": "GrayJay read as counting down: median 0.0 s off the board, as counting up 445.0 s. MHL as counting up: 0.0 s, as counting down 578.0 s (6 goals)"
+  "observed": "GrayJay read as counting down: median 0 s off the board, as counting up 472 s. MHL as counting up: 0.0 s, as counting down 578.0 s (6 goals)"
  },
  {
   "case": "Game timeline",
@@ -39,7 +39,14 @@
   "condition": "Time each team led",
   "candidate": "B",
   "status": "PASS",
-  "observed": "8 games: the query equals a second calculation written separately, and adds to 60:00 each time"
+  "observed": "12 MHL games (8 regulation, 2 overtime, 2 shootout): the query equals a second calculation written separately and adds up to the full game"
+ },
+ {
+  "case": "Game timeline",
+  "condition": "Overtime on a clock that counts down (made-up goal)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "3:00 left in a 5-minute overtime is 120 s in; with no known overtime length it stays empty rather than wrong"
  },
  {
   "case": "Game timeline",
@@ -57,10 +64,17 @@
  },
  {
   "case": "Ramblers goal clips",
-  "condition": "All of one player's goals",
+  "condition": "All of one player's goals this season",
   "candidate": "B",
   "status": "PASS",
-  "observed": "Player 292: 2 goals, 2 files on disk with the recorded checksum"
+  "observed": "Player 292: 6 goals, the same as the box scores; 2 have a clip whose checksum matches, 4 are marked missing"
+ },
+ {
+  "case": "Ramblers goal clips",
+  "condition": "Last season's clips by player",
+  "candidate": "B",
+  "status": "PARTIAL",
+  "observed": "39 clips are linked to their goals, but 39 have no scorer yet: that season's file gives a name and no player id"
  },
  {
   "case": "Ramblers goal clips",
@@ -81,7 +95,7 @@
   "condition": "One clock reading per period, no rink board",
   "candidate": "B",
   "status": "PARTIAL",
-  "observed": "tried on 130 Ramblers goals and penalties with a known spot: off by a median 96 s, one in ten by more than 255 s, because the clock stops and the video does not"
+  "observed": "tried on 108 Ramblers goals and penalties with a known spot: off by a median 436 s, one in ten by more than 956 s, because the clock stops and the video does not"
  },
  {
   "case": "Kids' clips, found later",
@@ -95,7 +109,7 @@
   "condition": "Away rink, no board: only GrayJay's typing time",
   "candidate": "B",
   "status": "PARTIAL",
-  "observed": "taking 40 s off the typed-in time finds the goal within 30 s for 82%, 60 s for 93%, 120 s for 99% of 145 goals. Good enough to aim a search, not to cut"
+  "observed": "taking 41 s off the typed-in time finds the goal within 30 s for 84%, 60 s for 95%, 120 s for 99% of 135 goals. Good enough to aim a search, not to cut"
  },
  {
   "case": "Kids' clips, found later",
@@ -109,7 +123,7 @@
   "condition": "Which clubs still need a stream search",
   "candidate": "B",
   "status": "PASS",
-  "observed": "15 clubs in our 2026-27 games; with two example entries added, the query lists the other 13. No club has really been searched yet"
+  "observed": "all 15 clubs in our 2026-27 games; marking one as searched leaves 14"
  },
  {
   "case": "Cumberland season stats",
@@ -151,7 +165,7 @@
   "condition": "Streaks and milestones",
   "candidate": "B",
   "status": "PASS",
-  "observed": "longest point streak in the loaded MHL games: Player 290, 8 games; 25 hat tricks across every loaded game"
+  "observed": "longest point streak in the loaded MHL games: Player 290, 8 games; 25 hat tricks in the loaded 2026-27 games"
  },
  {
   "case": "Cumberland season stats",
@@ -186,14 +200,14 @@
   "condition": "What is saved today",
   "candidate": "B",
   "status": "PARTIAL",
-  "observed": "52 games, 29 final, 12 with goals and penalties, 12 home teams. 0 games without the Ramblers: the cache only asks for our schedule"
+  "observed": "52 games, 30 final, 12 with goals and penalties, 12 home teams. 0 games without the Ramblers: the cache only asks for our schedule"
  },
  {
   "case": "Game TV",
   "condition": "Matchup card where the league table is saved (141141)",
   "candidate": "B",
   "status": "PASS",
-  "observed": "5.9 ms; West Colchester U11C Cobras 3-9-1, 7 pts, colour none saved v Cumberland U11C Ramblers 9-3-2, 20 pts, colour none saved"
+  "observed": "1.5 ms; West Colchester U11C Cobras 3-9-1, 7 pts, colour none saved v Cumberland U11C Ramblers 9-3-2, 20 pts, colour none saved"
  },
  {
   "case": "Game TV",
@@ -214,7 +228,7 @@
   "condition": "A team GrayJay hides",
   "candidate": "B",
   "status": "PASS",
-  "observed": "68 names on that team's goals, 0 shown"
+  "observed": "13 names on that team, 6 of them its goalie on the other team's goals: 0 shown once hidden, and 0 in its box scores"
  },
  {
   "case": "Canteen demand",
@@ -235,7 +249,7 @@
   "condition": "Delete it and rebuild from the saved files",
   "candidate": "B",
   "status": "PASS",
-  "observed": "identical in 3 s"
+  "observed": "identical in 4 s"
  },
  {
   "case": "Safety",
@@ -263,7 +277,14 @@
   "condition": "Scorers arrive after a board-only game",
   "candidate": "B",
   "status": "PASS",
-  "observed": "11 goals before and after, none doubled; each now has a scorer and still has its exact board time"
+  "observed": "real game ccmhat:136005: 15 goals from the board alone, then 15 from GrayJay, none doubled, all with a scorer and a board time"
+ },
+ {
+  "case": "Safety",
+  "condition": "A goal with a clip is deleted in place",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "allowed; all 49 clips kept, 1 now without a goal"
  },
  {
   "case": "Safety",
@@ -274,10 +295,24 @@
  },
  {
   "case": "Safety",
+  "condition": "People's decisions survive a rebuild (made-up decisions)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "same player, same game and a stream search were read from their file and came back identical twice"
+ },
+ {
+  "case": "Safety",
   "condition": "One game listed on two GrayJay sites",
   "candidate": "B",
   "status": "PASS",
-  "observed": "both ids lead to one game, so it is counted once"
+  "observed": "260 games became 259: the second listing leads to the first and is counted once. The match has to be made by a person"
+ },
+ {
+  "case": "Safety",
+  "condition": "Forfeits and postponed games (made-up rows)",
+  "candidate": "B",
+  "status": "PASS",
+  "observed": "a forfeit with no score and a postponed game are accepted; a normal final with no score is refused"
  },
  {
   "case": "Safety",
@@ -291,14 +326,14 @@
   "condition": "Goals add up to the final, overtime and shootouts included",
   "candidate": "B",
   "status": "PASS",
-  "observed": "60 of 60 games with official goals; 1 went to overtime and 2 to a shootout, whose winner is in the score but is not a goal"
+  "observed": "61 of 61 games with official goals; 2 went to overtime and 2 to a shootout, whose winner is in the score but is not a goal"
  },
  {
   "case": "Safety",
   "condition": "Size",
   "candidate": "B",
   "status": "PASS",
-  "observed": "1.1 MB for 260 games; 32065 board readings became 3771 rows for 46 games; the raw log stays outside at 241 MB"
+  "observed": "1.2 MB for 260 games; 32065 board readings became 3771 rows for 46 games; the raw log stays outside at 242 MB"
  },
  {
   "case": "Cumberland season stats",

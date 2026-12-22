@@ -21,7 +21,9 @@ Candidates: **A** is `minor_hockey_kb` as it stands, **B** is `schema.sql`, **C*
 2. **GrayJay's clock counts down, the MHL's counts up.** Both are stored as given and as seconds into the period.
 3. **GrayJay's period length is not reliable.** Its season setting is empty; the length comes from the rink board or goalie minutes.
 4. **The board supplies the real time of everything.** `clock_runs` maps game clock to real time, stops included. That is what places a goal in a video from one clock reading.
-5. **A clip knows its own game and clock.** If GrayJay corrects or deletes the goal, the clip is matched again or waits with a reason.
+5. **A clip knows its own game and clock.** If GrayJay corrects or deletes the goal, the clip is matched again or waits, kept, without a goal.
 6. **A recording can hold several games**, and `stream_leads` remembers clubs where no stream was found.
 7. **Two ids become one person only by a recorded decision**, never by a matching name.
-8. **The database is rebuilt from the saved files in seconds, then swapped in.** What a person decides is one of those files.
+8. **The database is rebuilt from the saved files in seconds, then swapped in.** What a person decides (`decisions.jsonl`) is one of those files.
+9. **Overtime has its own length.** When it is unknown, times in overtime stay empty rather than wrong.
+10. **Readers use the `shown_*` views.** They drop every name on a team GrayJay hides, including its goalie on the other team's goals.

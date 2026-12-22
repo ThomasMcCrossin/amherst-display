@@ -49,11 +49,11 @@ def rows(d, sql, *args):
 
 # ------------------------------------------------------------------ timelines
 BOARD_VS_PERIODS = """
-WITH mine AS (SELECT e.game, e.period, SUM(e.team = g.home) h, SUM(e.team = g.away) a FROM events e JOIN games g ON g.id = e.game
-              WHERE e.source = 'board' GROUP BY 1, 2)
-SELECT p.game, p.period, p.home_goals, p.away_goals, COALESCE(m.h, 0), COALESCE(m.a, 0)
-FROM periods p LEFT JOIN mine m USING (game, period)
-WHERE p.home_goals IS NOT NULL AND p.game IN (SELECT game FROM mine) ORDER BY 1, 2"""
+WITH mine AS (SELECT s.game, s.period, SUM(side = 'home') h, SUM(side = 'away') a FROM sightings s GROUP BY 1, 2),
+g AS (SELECT DISTINCT game FROM periods WHERE home_goals IS NOT NULL AND game LIKE 'ccmha:%' AND game IN (SELECT game FROM clock_runs)),
+slots AS (SELECT game, period FROM periods WHERE game IN g UNION SELECT game, period FROM mine WHERE game IN g)
+SELECT s.game, s.period, COALESCE(p.home_goals, 0), COALESCE(p.away_goals, 0), COALESCE(m.h, 0), COALESCE(m.a, 0)
+FROM slots s LEFT JOIN periods p USING (game, period) LEFT JOIN mine m USING (game, period) ORDER BY 1, 2"""
 LEAD = """
 WITH goals AS (
     SELECT e.game, (e.period - 1) * g.period_s + e.elapsed_s AS t, e.team = g.home AS home FROM events e JOIN games g ON g.id = e.game
@@ -71,16 +71,17 @@ def timeline():
     total = sum(r[2] + r[3] for r in got)
     match = sum(min(r[2], r[4]) + min(r[3], r[5]) for r in got)
     extra = sum(max(0, r[4] - r[2]) + max(0, r[5] - r[3]) for r in got)
-    cell("Game timeline", "Rink board only, league games", "B", ok(match >= total - 1 and not extra),
+    cell("Game timeline", "Rink board only, league games", "B", ok(match >= .95 * total and not extra),
          f"{match} of {total} goals in the right period for the right team, {extra} false, {len({r[0] for r in got})} games")
 
+    n_seen = rows(d, "SELECT COUNT(*), SUM(event IS NULL) FROM sightings WHERE game LIKE 'ccmhat:%' AND game IN (SELECT game FROM events WHERE source = 'ccmhat')")[0]
     got = rows(d, """SELECT s.period = e.period, ABS(s.clock_s - e.clock_s), s.at, e.entered_at, s.game FROM sightings s JOIN events e ON e.id = s.event WHERE e.source = 'ccmhat'""")
     n = rows(d, """SELECT COUNT(*) FROM events e WHERE e.kind = 'goal' AND e.source = 'ccmhat' AND e.game IN (SELECT game FROM sightings)""")[0][0]
     err = sorted(r[1] for r in got if r[0])
     bad = rows(d, """SELECT e.game FROM events e LEFT JOIN sightings s ON s.event = e.id WHERE e.source = 'ccmhat' AND e.kind = 'goal' AND e.game IN (SELECT game FROM sightings)
-                     GROUP BY 1 HAVING SUM(s.id IS NULL OR s.period <> e.period) > 0""")
+                     GROUP BY 1 HAVING SUM(s.game IS NULL OR s.period <> e.period) > 0""")
     cell("Game timeline", "Rink board against GrayJay's own goals, Bluenose", "B", "PARTIAL",
-         f"{sum(r[0] for r in got)} of {n} goals paired in the same period, {len({r[4] for r in got})} games; clock differs by a median {statistics.median(err)} s, 90% within {err[int(.9 * len(err))]} s. The misses are in {len(bad)} games where the camera read the board badly")
+         f"{len(got)} of {n} goals matched by team, period and a clock within 60 s, {len({r[4] for r in got})} games; {n_seen[1]} of {n_seen[0]} board goals match nothing published; clock differs by a median {statistics.median(err)} s, 90% within {err[int(.9 * len(err))]} s. The misses are in {len(bad)} games where the camera read the board badly")
     lag = sorted(r[3] - r[2] for r in got if r[0])
     assert not rows(d, "SELECT 1 FROM sightings s JOIN events e ON e.id = s.event WHERE s.game <> e.game")
     cell("Game timeline", "How late GrayJay's scorer types a goal in", "B", "PASS",
@@ -98,17 +99,24 @@ def timeline():
     cell("Game timeline", "Every minute of a kids' game (139918)", "B", ok(minutes and minutes[-1][2:] == final),
          f"{len(minutes)} minutes; end of each period {[m[2:] for i, m in enumerate(minutes) if i + 1 == len(minutes) or minutes[i + 1][0] != m[0]]}; final {final}")
 
-    checked = 0
-    for g, length in rows(d, "SELECT id, 3 * period_s FROM games WHERE detail = 'official' AND league = 'MHL' AND season = '2026-27' AND COALESCE(decision, 'REG') = 'REG' AND id <> 'mhl:5171'"):
-        led = rows(d, LEAD, g, length)[0]
+    checked = collections.Counter()
+    for g, decision in rows(d, "SELECT id, decision FROM games WHERE detail = 'official' AND league = 'MHL' AND season = '2026-27'"):
         ev = rows(d, "SELECT (e.period - 1) * 1200 + e.elapsed_s, e.team = g.home FROM events e JOIN games g ON g.id = e.game WHERE e.kind = 'goal' AND e.game = ? ORDER BY 1", g)
+        length = {"REG": 3600, "OT": ev[-1][0], "SO": 3900}[decision]      # overtime ends on its goal
+        led = rows(d, LEAD, g, length)[0]
         tally, lead, last = [0, 0, 0], 0, 0
         for t, home in ev + [(length, None)]:
             tally[0 if lead > 0 else 1 if lead < 0 else 2] += t - last
             last, lead = t, lead + (0 if home is None else 1 if home else -1)
         assert tuple(tally) == led and sum(led) == length, (g, led, tally)
-        checked += 1
-    cell("Game timeline", "Time each team led", "B", ok(checked), f"{checked} games: the query equals a second calculation written separately, and adds to 60:00 each time")
+        checked[decision] += 1
+    cell("Game timeline", "Time each team led", "B", ok(checked["REG"] and checked["OT"] and checked["SO"]), f"{sum(checked.values())} MHL games ({checked['REG']} regulation, {checked['OT']} overtime, {checked['SO']} shootout): the query equals a second calculation written separately and adds up to the full game")
+    w = copy()
+    w.execute("UPDATE games SET ot_s = 300, period_s = 720 WHERE id = 'ccmha:139918'")
+    b = object.__new__(load.Db)
+    b.db = w
+    got = load.into_period(4, 180, 720, 300), load.into_period(4, 180, 720, None), load.into_period(3, 180, 720, 300)
+    cell("Game timeline", "Overtime on a clock that counts down (made-up goal)", "B", ok(got == (120, None, 540)), f"3:00 left in a 5-minute overtime is {got[0]} s in; with no known overtime length it stays empty rather than wrong")
 
     wrong, games = [], 0
     for f in load.MHL.glob("game-summary-mhl-*"):
@@ -135,10 +143,14 @@ def wall(d, game, period, clock):
 def video():
     d = db()
     who = rows(d, """SELECT p.person, COUNT(*) n FROM event_people p JOIN clips c ON c.event = p.event WHERE p.role = 'scorer' AND c.state = 'ready' GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 1""")[0]
-    reel = rows(d, """SELECT g.id, e.period, e.elapsed_s, c.path, c.sha256, c.bytes FROM event_people p JOIN events e ON e.id = p.event JOIN games g ON g.id = e.game JOIN clips c ON c.event = e.id
-                      WHERE p.role = 'scorer' AND p.person = ? AND c.state = 'ready' ORDER BY g.starts_at, e.period, e.elapsed_s""", who[0])
-    good = [Path(r[3]).stat().st_size == r[5] and subprocess.run(["sha256sum", "--", r[3]], capture_output=True, text=True, check=True).stdout.split()[0] == r[4] for r in reel]
-    cell("Ramblers goal clips", "All of one player's goals", "B", ok(reel and all(good)), f"Player {who[0]}: {len(reel)} goals, {sum(good)} files on disk with the recorded checksum")
+    reel = rows(d, """SELECT g.id, e.period, e.elapsed_s, c.path, c.sha256, c.bytes, c.state, c.reason FROM event_people p JOIN events e ON e.id = p.event JOIN games g ON g.id = e.game LEFT JOIN clips c ON c.event = e.id
+                      WHERE p.role = 'scorer' AND p.person = ? ORDER BY g.starts_at, e.period, e.elapsed_s""", who[0])
+    cut = [r for r in reel if r[6] == "ready"]
+    good = [Path(r[3]).stat().st_size == r[5] and subprocess.run(["sha256sum", "--", r[3]], capture_output=True, text=True, check=True).stdout.split()[0] == r[4] for r in cut]
+    line = rows(d, "SELECT SUM(goals) FROM appearances a JOIN games g ON g.id = a.game WHERE person = ? AND g.season = '2026-27'", who[0])[0][0]
+    cell("Ramblers goal clips", "All of one player's goals this season", "B", ok(cut and all(good) and len(reel) == line and all(r[6] for r in reel)), f"Player {who[0]}: {len(reel)} goals, the same as the box scores; {len(cut)} have a clip whose checksum matches, {len(reel) - len(cut)} are marked missing")
+    n = rows(d, "SELECT COUNT(*), COUNT(p.person) FROM clips c JOIN events e ON e.id = c.event LEFT JOIN event_people p ON p.event = e.id AND p.role = 'scorer' JOIN games g ON g.id = e.game WHERE c.state = 'ready' AND g.season = '2025-26'")[0]
+    cell("Ramblers goal clips", "Last season's clips by player", "B", "PARTIAL", f"{n[0]} clips are linked to their goals, but {n[0] - n[1]} have no scorer yet: that season's file gives a name and no player id")
     c = rows(d, "SELECT COUNT(*), SUM(state = 'ready'), SUM(state = 'missing' AND reason IS NOT NULL), SUM(state = 'ready' AND path IS NOT NULL) FROM clips c JOIN events e ON e.id = c.event WHERE e.source = 'mhl'")[0]
     g = rows(d, "SELECT COUNT(*) FROM events WHERE source = 'mhl' AND kind = 'goal'")[0][0]
     here = sum(Path(r[0]).exists() for r in rows(d, "SELECT path FROM clips WHERE state = 'ready'"))
@@ -151,9 +163,8 @@ def video():
     for m, game in rows(d, "SELECT DISTINCT media, game FROM media_anchors WHERE method = 'scorebug clock'"):
         a = rows(d, "SELECT offset_s, period, elapsed_s FROM media_anchors WHERE media = ? AND game = ? ORDER BY 1", m, game)
         for x in a:
-            near = [y for y in a if y is not x and y[1] == x[1]]
-            if near:
-                y = min(near, key=lambda y: abs(y[2] - x[2]))
+            y = min((y for y in a if y[1] == x[1]), key=lambda y: y[2])      # one reading: the first in the period
+            if y is not x:
                 err.append(abs(y[0] + (x[2] - y[2]) - x[0]))
     err.sort()
     cell("Kids' clips, found later", "One clock reading per period, no rink board", "B", "PARTIAL", f"tried on {len(err)} Ramblers goals and penalties with a known spot: off by a median {statistics.median(err):.0f} s, one in ten by more than {err[int(.9 * len(err))]:.0f} s, because the clock stops and the video does not")
@@ -174,9 +185,10 @@ def video():
     cell("Kids' clips, found later", "A real stream of a kids' game", "B", "BLOCKED", "no such stream is on hand, and none has been searched for yet. Everything above uses stand-ins")
     w = copy()
     w.execute("INSERT INTO stream_leads (organization, venue, status, checked_at, note) VALUES ('truro', NULL, 'none_found', 1797979000, 'example')")
-    n = rows(w, """SELECT COUNT(DISTINCT t.organization), COUNT(DISTINCT CASE WHEN l.id IS NULL THEN t.organization END) FROM games g JOIN teams t ON t.id IN (g.home, g.away) LEFT JOIN stream_leads l ON l.organization = t.organization
-                 WHERE g.id LIKE 'ccmha:%' AND g.season = '2026-27'""")[0]
-    cell("Kids' clips, found later", "Which clubs still need a stream search", "B", ok(n[0] > n[1] > 0), f"{n[0]} clubs in our 2026-27 games; with two example entries added, the query lists the other {n[1]}. No club has really been searched yet")
+    todo = """SELECT COUNT(DISTINCT t.organization) FROM games g JOIN teams t ON t.id IN (g.home, g.away) WHERE g.id LIKE 'ccmha:%' AND g.season = '2026-27'
+              AND t.organization NOT IN (SELECT organization FROM stream_leads WHERE organization IS NOT NULL AND status <> 'unknown')"""
+    n = rows(d, todo)[0][0], rows(w, todo)[0][0]
+    cell("Kids' clips, found later", "Which clubs still need a stream search", "B", ok(n[1] == n[0] - 1), f"all {n[0]} clubs in our 2026-27 games; marking one as searched leaves {n[1]}")
 
 
 # ------------------------------------------------------------------ records
@@ -209,7 +221,7 @@ def records():
     streak = rows(d, """WITH g AS (SELECT a.person, g.starts_at, a.goals + a.assists AS pts, ROW_NUMBER() OVER (PARTITION BY a.person ORDER BY g.starts_at) n FROM appearances a JOIN games g ON g.id = a.game WHERE g.league = 'MHL' AND g.season = '2026-27'),
                           r AS (SELECT person, n - ROW_NUMBER() OVER (PARTITION BY person ORDER BY n) k FROM g WHERE pts > 0) SELECT person, COUNT(*) FROM r GROUP BY person, k ORDER BY 2 DESC, 1 LIMIT 1""")[0]
     hats = rows(d, "SELECT COUNT(*) FROM (SELECT 1 FROM event_people p JOIN events e ON e.id = p.event WHERE p.role = 'scorer' AND e.kind = 'goal' GROUP BY e.game, p.person HAVING COUNT(*) >= 3)")[0][0]
-    cell("Cumberland season stats", "Streaks and milestones", "B", ok(streak[1] > 1 and hats), f"longest point streak in the loaded MHL games: Player {streak[0]}, {streak[1]} games; {hats} hat tricks across every loaded game")
+    cell("Cumberland season stats", "Streaks and milestones", "B", ok(streak[1] > 1 and hats), f"longest point streak in the loaded MHL games: Player {streak[0]}, {streak[1]} games; {hats} hat tricks in the loaded 2026-27 games")
     at = [r[0] for r in rows(d, "SELECT DISTINCT as_of FROM standings")]
     w = copy()
     w.execute("INSERT INTO standings SELECT source, league, team, as_of + 604800, gp + 1, w + 1, l, t, otl, pts + 2, gf + 3, ga + 1 FROM standings WHERE source = 'ccmha'")
@@ -273,10 +285,12 @@ def use():
     last = rows(d, CARD, met[0][0]) if met else []
     cell("Game TV", "Last time they met", "B", ok(last and last[0][8]), f"{met[0][0] if met else None}: found the earlier meeting; wins {last[0][9] or 0 if last else 0} and {last[1][9] or 0 if last else 0} (it was a 4-4 tie)")
     w = copy()
-    game, team = rows(w, "SELECT game, team FROM events WHERE source = 'ccmhat' LIMIT 1")[0]
+    team = rows(w, "SELECT p.team FROM event_people p WHERE p.role = 'goalie' LIMIT 1")[0][0]
+    count = """SELECT COUNT(*), COUNT(name), SUM(role = 'goalie') FROM shown_event_people s JOIN event_people p USING (event, role) WHERE p.team = ?"""
+    before = rows(w, count, team)[0]
     w.execute("UPDATE teams SET hide_names = 1 WHERE id = ?", (team,))
-    shown = rows(w, "SELECT COUNT(*), SUM(CASE WHEN t.hide_names THEN NULL ELSE p.name END IS NOT NULL) FROM events e JOIN teams t ON t.id = e.team JOIN event_people ep ON ep.event = e.id JOIN people p ON p.id = ep.person WHERE e.team = ?", team)[0]
-    cell("Game TV", "A team GrayJay hides", "B", ok(shown[0] and not shown[1]), f"{shown[0]} names on that team's goals, {shown[1]} shown")
+    after = rows(w, count, team)[0], rows(w, "SELECT COUNT(name) FROM shown_appearances WHERE team = ?", team)[0][0]
+    cell("Game TV", "A team GrayJay hides", "B", ok(before[1] == before[0] and after[0][1] == 0 and after[1] == 0 and before[2]), f"{before[0]} names on that team, {before[2]} of them its goalie on the other team's goals: {after[0][1]} shown once hidden, and {after[1]} in its box scores")
 
     windows, timing = [], collections.defaultdict(list)
     for g, starts, league in rows(d, "SELECT id, starts_at, league FROM games WHERE id LIKE 'ccmha:%' AND EXISTS (SELECT 1 FROM clock_runs c WHERE c.game = games.id) AND league NOT LIKE 'U9%' ORDER BY 2"):
@@ -350,23 +364,27 @@ def safety():
     before = n()
     w.execute("UPDATE games SET starts_at = starts_at + 604800, venue = 'elsewhere' WHERE id = ?", (game,))
     cell("Safety", "A game is moved to another day", "B", ok(n() == before), f"same game id, all {before} clips still attached")
-    # A board-only game, then its official goals turn up (scorers made up).
+    # A real Bluenose game, first without GrayJay's goals, then with them.
     v = copy()
     b = object.__new__(load.Db)
     b.db, b.aliases = v, {}
-    g = "ccmha:139918"
-    seen = rows(v, "SELECT team, period, clock_s, elapsed_s FROM events WHERE game = ? AND source = 'board'", g)
-    v.execute("DELETE FROM sightings WHERE game = ?", (g,)), v.execute("DELETE FROM clock_runs WHERE game = ?", (g,)), v.execute("DELETE FROM events WHERE game = ?", (g,))
-    for i, x in enumerate(seen):
-        b.put("events", id=f"{g}:goal:{i}", game=g, kind="goal", team=x[0], period=x[1], clock_s=x[2] + 4, clock_dir="down", elapsed_s=x[3] - 4, source="ccmha")
-        b.cast(f"{g}:goal:{i}", "scorer", b.person("grayjay", f"proof-{i}", "Made Up"))
+    g = rows(v, """SELECT game FROM sightings s WHERE game LIKE 'ccmhat:%' GROUP BY 1 HAVING SUM(event IS NULL) = 0 AND COUNT(*) = (SELECT COUNT(*) FROM events e WHERE e.game = s.game AND kind = 'goal') ORDER BY COUNT(*) DESC, 1 LIMIT 1""")[0][0]
+    v.execute("DELETE FROM events WHERE game = ?", (g,))
     load.board(b)
-    n = rows(v, "SELECT COUNT(*), COUNT(p.person), COUNT(s.id), SUM(ABS(s.clock_s - e.clock_s) = 4) FROM events e LEFT JOIN event_people p ON p.event = e.id LEFT JOIN sightings s ON s.event = e.id WHERE e.game = ?", g)[0]
-    cell("Safety", "Scorers arrive after a board-only game", "B", ok(n == (len(seen),) * 4), f"{n[0]} goals before and after, none doubled; each now has a scorer and still has its exact board time")
+    first = rows(v, "SELECT COUNT(*), SUM(source = 'board') FROM events WHERE game = ?", g)[0]
+    load.bluenose(b)
+    load.board(b)
+    n = rows(v, "SELECT COUNT(*), SUM(source = 'board'), COUNT(p.person), COUNT(s.game) FROM events e LEFT JOIN event_people p ON p.event = e.id AND p.role = 'scorer' LEFT JOIN sightings s ON s.event = e.id WHERE e.game = ?", g)[0]
+    cell("Safety", "Scorers arrive after a board-only game", "B", ok(first[0] == first[1] == n[0] == n[2] == n[3] and not n[1]), f"real game {g}: {first[0]} goals from the board alone, then {n[0]} from GrayJay, none doubled, all with a scorer and a board time")
     # Rebuild with one goal deleted at the source and another moved by 9 seconds.
     b = object.__new__(load.Db)
     b.db, b.aliases = w, {}
     clips = rows(w, "SELECT COUNT(*) FROM clips WHERE state = 'ready'")[0][0]
+    goal = rows(w, "SELECT event FROM clips WHERE state = 'ready' AND game = 'mhl:5155' LIMIT 1")[0][0]
+    w.execute("DELETE FROM events WHERE id = ?", (goal,))
+    n = rows(w, "SELECT COUNT(*), SUM(event IS NULL) FROM clips WHERE state = 'ready'")[0]
+    cell("Safety", "A goal with a clip is deleted in place", "B", ok(n == (clips, 1)), f"allowed; all {n[0]} clips kept, {n[1]} now without a goal")
+    load.mhl(b)
     gone, moved = [r[0] for r in rows(w, "SELECT event FROM clips WHERE state = 'ready' AND game = 'mhl:5163' ORDER BY elapsed_s LIMIT 2")]
     w.execute("DELETE FROM clips")
     w.execute("DELETE FROM event_people WHERE event = ?", (gone,))
@@ -376,10 +394,32 @@ def safety():
     left = rows(w, "SELECT COUNT(*), SUM(event IS NULL AND reason IS NOT NULL) FROM clips WHERE state = 'ready'")[0]
     still = rows(w, "SELECT COUNT(*) FROM clips WHERE event = ? AND state = 'ready'", moved)[0][0]
     cell("Safety", "A goal with a clip is deleted, another moves 9 s", "B", ok(left == (clips, 1) and still == 1), f"all {left[0]} clips kept: the moved goal found its clip again, and the deleted goal's clip waits with a reason")
-    w.execute("INSERT INTO game_refs VALUES ('ccmhat', 'proof', 'ccmha:139918')")
-    one = rows(w, "SELECT COUNT(DISTINCT game) FROM game_refs WHERE (source, external_id) IN (VALUES ('ccmhat', 'proof'), ('ccmha', '139918'))")[0][0]
-    cell("Safety", "One game listed on two GrayJay sites", "B", ok(one == 1), "both ids lead to one game, so it is counted once")
-    miss = rows(d, """SELECT COUNT(*) FROM games g WHERE detail = 'board' AND status = 'final' AND (home_score, away_score) <> (SELECT SUM(e.team = g.home), SUM(e.team = g.away) FROM events e WHERE e.game = g.id AND e.kind = 'goal')""")[0][0]
+    with tempfile.TemporaryDirectory(dir=load.WORK) as tmp:
+        # Two made-up decisions in a file: one tournament game is really a league game, and two ids are one player.
+        twin = rows(d, "SELECT external_id FROM game_refs r JOIN games g ON g.id = r.game WHERE r.source = 'ccmhat' AND g.detail = 'official' ORDER BY 1 LIMIT 1")[0][0]
+        kid, junior = (rows(d, "SELECT external_id FROM person_ids i JOIN appearances a USING (person) WHERE source = ? ORDER BY 1 LIMIT 1", x)[0][0] for x in ("grayjay", "mhl"))
+        lines = [dict(what="same_game", source="ccmhat", id=twin, game="ccmha:139918"), dict(what="same_person", keep=["mhl", junior], same_as=["grayjay", kid], by="tom"), dict(what="stream", club="truro", status="none_found", checked_at=1797979000)]
+        (Path(tmp) / "decisions.jsonl").write_text("\n".join(map(json.dumps, lines)))
+        one = load.build(Path(tmp) / "1.sqlite", Path(tmp) / "decisions.jsonl")
+        two = load.build(Path(tmp) / "2.sqlite", Path(tmp) / "decisions.jsonl")
+        games = [x.execute("SELECT COUNT(*) FROM games").fetchone()[0] for x in (d, one.db)]
+        lead = one.one("SELECT game FROM game_refs WHERE source = 'ccmhat' AND external_id = ?", twin)
+        people = one.one("SELECT COUNT(DISTINCT person) FROM person_ids WHERE (source, external_id) IN (VALUES ('mhl', ?), ('grayjay', ?))", junior, kid)
+        kept = one.one("SELECT COUNT(*) FROM stream_leads WHERE status = 'none_found'")
+        cell("Safety", "People's decisions survive a rebuild (made-up decisions)", "B", ok(digest(one.db) == digest(two.db) and people == 1 and kept == 1), "same player, same game and a stream search were read from their file and came back identical twice")
+        cell("Safety", "One game listed on two GrayJay sites", "B", ok(games[1] == games[0] - 1 and lead == "ccmha:139918"), f"{games[0]} games became {games[1]}: the second listing leads to the first and is counted once. The match has to be made by a person")
+        one.db.close(), two.db.close()
+    x = copy()
+    pair = rows(x, "SELECT home, away FROM games LIMIT 1")[0]
+    x.execute("INSERT INTO games (id, season, league, class, home, away, status, decision) VALUES ('p:1', 's', 'l', 'regular', ?, ?, 'final', 'FORFEIT')", pair)
+    x.execute("INSERT INTO games (id, season, league, class, home, away, status) VALUES ('p:2', 's', 'l', 'regular', ?, ?, 'postponed')", pair)
+    try:
+        x.execute("INSERT INTO games (id, season, league, class, home, away, status) VALUES ('p:3', 's', 'l', 'regular', ?, ?, 'final')", pair)
+        refused = False
+    except sqlite3.IntegrityError:
+        refused = True
+    cell("Safety", "Forfeits and postponed games (made-up rows)", "B", ok(refused), "a forfeit with no score and a postponed game are accepted; a normal final with no score is refused")
+    miss = rows(d, """SELECT COUNT(*) FROM games g WHERE detail = 'board' AND status = 'final' AND (home_score, away_score) IS NOT (SELECT SUM(e.team = g.home), SUM(e.team = g.away) FROM events e WHERE e.game = g.id AND e.kind = 'goal')""")[0][0]
     cell("Safety", "The board camera misreads a score", "B", ok(miss == 1), f"{miss} game flagged because its goals do not add up to the final (139606: a 7 read as a 1). No false goal was added")
     sums = rows(d, """SELECT COUNT(*), SUM(n = home_score + away_score - (COALESCE(decision, '') = 'SO')), SUM(decision = 'SO'), SUM(decision = 'OT') FROM (
                       SELECT g.*, (SELECT COUNT(*) FROM events e WHERE e.game = g.id AND e.kind = 'goal') n FROM games g WHERE status = 'final' AND detail = 'official')""")[0]

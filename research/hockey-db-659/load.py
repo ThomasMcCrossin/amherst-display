@@ -45,6 +45,12 @@ def seconds(clock):
     return int(parts[0]) * 60 + int(parts[1]) if len(parts) == 2 else int(float(parts[0]))
 
 
+def into_period(period, clock, period_s, ot_s):
+    """Seconds since the period began, from a clock that counts down. Overtime has its own length."""
+    length = period_s if period <= 3 else ot_s
+    return length - clock if length and clock is not None and clock <= length else None
+
+
 def num(value):
     return None if value in (None, "") else int(float(value))
 
@@ -106,9 +112,19 @@ class Db:
             self.db.execute("UPDATE people SET name = ? WHERE id = ?", (name, found))
         return found
 
-    def cast(self, event, role, person):
+    def cast(self, event, role, person, team=None):
+        """team is the player's own; by default the team the event belongs to."""
         if person:
-            self.put("event_people", ("event", "role"), event=event, role=role, person=person)
+            self.put("event_people", ("event", "role"), event=event, role=role, person=person,
+                     team=team or self.one("SELECT team FROM events WHERE id = ?", event))
+
+    def other(self, game, team):
+        return self.one("SELECT CASE WHEN home = ? THEN away ELSE home END FROM games WHERE id = ?", team, game)
+
+    def elsewhere(self, source, ref):
+        """The game a person said this source's listing really is, if it is not its own."""
+        game = self.one("SELECT game FROM game_refs WHERE source = ? AND external_id = ?", source, str(ref))
+        return game if game and game != f"{source}:{ref}" else None
 
 
 def full(row, prefix):
@@ -134,6 +150,8 @@ def kb(b):
 def grayjay_game(b, x, season=None):
     if not x.get("game_id") or not x.get("team_a_id") or not x.get("team_b_id") or not x.get("game_date"):
         return
+    if b.elsewhere("ccmha", x["game_id"]):
+        return
     year, month = int(x["game_date"][:4]), int(x["game_date"][5:7])
     first = year if month >= 8 else year - 1
     season = f"{first}-{(first + 1) % 100:02d}"
@@ -151,23 +169,24 @@ def grayjay_game(b, x, season=None):
 
 def grayjay_events(b, game, goals, penalties):
     season = b.one("SELECT season FROM games WHERE id = ?", game)
-    period_s = b.one("SELECT period_s FROM games WHERE id = ?", game)
+    period_s, ot_s = b.db.execute("SELECT period_s, ot_s FROM games WHERE id = ?", (game,)).fetchone()
     for g in goals:
         clock = int(g["game_goal_time_min"]) * 60 + int(g["game_goal_time_sec"])
         event = f"{game}:goal:{g['game_goal_id']}"
         b.put("events", ("id",), id=event, game=game, kind="goal", team=b.team("ccmha", season, g["game_goal_team_id"], "?", "?"),
-              period=g["game_goal_period"], clock_s=clock, clock_dir="down", elapsed_s=period_s - clock if period_s else None,
+              period=g["game_goal_period"], clock_s=clock, clock_dir="down", elapsed_s=into_period(g["game_goal_period"], clock, period_s, ot_s),
               source="ccmha", entered_at=utc(g["game_goal_created"]), empty_net=g["game_goal_empty_net"],
               strength="PP" if g["game_goal_power_play"] else "SH" if g["game_goal_short_handed"] else "EV")
         for role, key, name in (("scorer", "game_goal_player_id", "goal_player_"), ("assist1", "game_goal_assist_1_id", "goal_assist_1_player_"),
                                 ("assist2", "game_goal_assist_2_id", "goal_assist_2_player_"), ("goalie", "game_goal_goalie_id", None)):
             if g[key]:
-                b.cast(event, role, b.person("grayjay", g[key], full(g, name) if name else f"#{g[key]}"))
+                b.cast(event, role, b.person("grayjay", g[key], full(g, name) if name else f"#{g[key]}"),
+                       b.other(game, b.one("SELECT team FROM events WHERE id = ?", event)) if role == "goalie" else None)
     for p in penalties:
         clock = seconds(p["game_penalty_time"])
         event = f"{game}:penalty:{p['game_penalty_id']}"
         b.put("events", ("id",), id=event, game=game, kind="penalty", team=b.team("ccmha", season, p["game_penalty_team_id"], "?", "?"),
-              period=p["game_penalty_period"], clock_s=clock, clock_dir="down", elapsed_s=period_s - clock if period_s else None,
+              period=p["game_penalty_period"], clock_s=clock, clock_dir="down", elapsed_s=into_period(p["game_penalty_period"], clock, period_s, ot_s),
               source="ccmha", entered_at=utc(p["game_penalty_created"]), minutes=p["game_penalty_minutes"], infraction=p["penalty_name"])
         b.cast(event, "penalized", b.person("grayjay", p["game_penalty_player_id"], full(p, "goal_player_")))
         b.cast(event, "served_by", b.person("grayjay", p["game_penalty_served_by_id"], full(p, "served_by_player_")) if p["game_penalty_served_by_id"] else None)
@@ -197,7 +216,7 @@ def grayjay(b, har):
                 known = b.one("SELECT class FROM games WHERE id = ?", game)
                 b.put("games", ("id",), id=game, season="2026-27", league=away["league_name"], **{"class": known or "unknown"},
                       starts_at=halifax(away["game_date"], away["game_start_time"]), home=teams[0], away=teams[1], status="final",
-                      home_score=int(home["total_goals"]), away_score=int(away["total_goals"]))
+                      home_score=int(home["total_goals"]), away_score=int(away["total_goals"]), decision="FORFEIT" if int(away["game_forfeit"] or 0) else None)
                 b.put("game_refs", ("source", "external_id"), source="ccmha", external_id=str(away["game_id"]), game=game)
                 for period, key in enumerate(("1", "2", "3", "ot"), 1):
                     h, a = (int(t[f"period_{key}_goals"]) for t in (home, away))
@@ -233,7 +252,7 @@ def bluenose(b):
     season = "2026-27"
     names = {}
     for g in d["games"]:
-        if not g["home_id"] or not g["away_id"]:
+        if not g["home_id"] or not g["away_id"] or b.elsewhere("ccmhat", g["id"]):
             continue
         game = f"ccmhat:{g['id']}"
         final = g["status"] == "final" and g["home_score"] is not None
@@ -283,6 +302,9 @@ def mhl(b):
         status = p["details"]["status"]             # 'Final', 'Final OT1', 'Final SO'; the schedule calls a shootout overtime
         decision = "SO" if "SO" in status.split() else "OT" if " OT" in status or len(p["periods"]) > 3 else "REG"
         b.db.execute("UPDATE games SET detail = 'official', attendance = ?, decision = ? WHERE id = ?", (num(p["details"]["attendance"]), decision, game))
+        if str(p["details"]["final"]) == "1" or "Final" in status:     # the schedule can still say 'unofficial'
+            b.db.execute("UPDATE games SET status = 'final', home_score = COALESCE(home_score, ?), away_score = COALESCE(away_score, ?) WHERE id = ?",
+                         (p["homeTeam"]["stats"]["goals"], p["visitingTeam"]["stats"]["goals"], game))
         for n, period in enumerate(p["periods"], 1):
             s = period["stats"]
             b.put("periods", ("game", "period"), game=game, period=n, home_goals=int(s["homeGoals"]), away_goals=int(s["visitingGoals"]),
@@ -320,7 +342,7 @@ def mhl(b):
               away=ids[info["away_team"]], status="final", home_score=score[info["home_team"]], away_score=score[info["away_team"]], period_s=1200, period_s_from="league", detail="official")
         for n, g in enumerate(summary["goals"], 1):
             b.put("events", ("id",), id=f"{game}:goal:{n}", game=game, kind="goal", team=ids[g["team"]], period=g["period"], clock_s=seconds(g["time"]), clock_dir="up",
-                  elapsed_s=seconds(g["time"]), source="mhl", strength="EV")
+                  elapsed_s=seconds(g["time"]), source="mhl")   # the file has no power-play flag, and names scorers without an id
         for ref, s in box["player_stats"].items():
             # This file does not say which team a player was on, so the team stays NULL.
             person = b.person("mhl", ref.removeprefix("mhl-"), f"#{ref}")
@@ -410,16 +432,24 @@ def board(b):
         if home is None:
             continue
         rows = one_game(rows)
+        b.db.execute("DELETE FROM sightings WHERE game = ?", (game,))
+        b.db.execute("DELETE FROM clock_runs WHERE game = ?", (game,))
+        b.db.execute("DELETE FROM events WHERE game = ? AND source = 'board'", (game,))
         # The period length is whatever preset the board stood at most often.
         stood = collections.Counter(r[4] for r in rows if r[4] in (600, 720, 900, 1200) and not r[5])
         known = b.one("SELECT period_s FROM games WHERE id = ?", game)
         period_s = known or (stood.most_common(1)[0][0] if stood else None)
         if not known and period_s:
             b.db.execute("UPDATE games SET period_s = ?, period_s_from = 'rink board' WHERE id = ?", (period_s, game))
-            b.db.execute("UPDATE events SET elapsed_s = ? - clock_s WHERE game = ? AND clock_dir = 'down'", (period_s, game))
+        ot_s = b.one("SELECT ot_s FROM games WHERE id = ?", game)
+        for e in b.db.execute("SELECT id, period, clock_s FROM events WHERE game = ? AND clock_dir = 'down' AND elapsed_s IS NULL", (game,)).fetchall():
+            b.db.execute("UPDATE events SET elapsed_s = ? WHERE id = ?", (into_period(e["period"], e["clock_s"], period_s, ot_s), e["id"]))
         for n, (period, running, at0, at1, c0, c1) in enumerate(runs(rows)):
             b.put("clock_runs", ("game", "seq"), game=game, seq=n, period=period, running=running, at_start=at0, at_end=at1, clock_start=c0, clock_end=c1)
-        official = b.db.execute("SELECT id, team, period, clock_s FROM events WHERE game = ? AND kind = 'goal' AND source <> 'board' ORDER BY period, elapsed_s, id", (game,)).fetchall()
+        # Where the board's clock should have stood for each published goal, whichever way that source counts.
+        official = [dict(id=e["id"], team=e["team"], period=e["period"], clock=e["clock_s"] if e["clock_dir"] == "down" else period_s - e["clock_s"])
+                    for e in b.db.execute("SELECT * FROM events WHERE game = ? AND kind = 'goal' AND period <= 3", (game,))] if period_s else []
+        published = b.one("SELECT COUNT(*) FROM events WHERE game = ? AND kind = 'goal'", game)
         goals = board_goals(rows)
         final = b.db.execute("SELECT home_score, away_score FROM games WHERE id = ?", (game,)).fetchone()
         seen = collections.Counter(side for side, _ in goals)
@@ -430,14 +460,17 @@ def board(b):
             side = {"home": "away", "away": "home"}[side] if swap else side
             nth[side] += 1
             team = home if side == "home" else away
-            mine = [e for e in official if e["team"] == team]
-            event = mine[nth[side] - 1]["id"] if official and nth[side] <= len(mine) else None
-            elapsed = period_s - r[4] if period_s and r[4] <= period_s else None
-            if not official:                        # nobody published this goal's details: the board is the record
+            fits = [e for e in official if e["team"] == team and e["period"] == r[1] and abs(e["clock"] - r[4]) <= 60]
+            best = min(fits, key=lambda e: abs(e["clock"] - r[4]), default=None)
+            if best:
+                official.remove(best)
+            event = best["id"] if best else None
+            elapsed = into_period(r[1], r[4], period_s, ot_s)
+            if not published:                        # nobody published this goal's details: the board is the record
                 event = f"{game}:goal:board-{side}-{nth[side]}"
                 b.put("events", ("id",), id=event, game=game, kind="goal", team=team, period=r[1], clock_s=r[4], clock_dir="down", elapsed_s=elapsed, source="board")
                 b.db.execute("UPDATE games SET detail = 'board' WHERE id = ?", (game,))
-            b.put("sightings", ("game", "side", "nth"), game=game, side=side, nth=nth[side], at=r[0], period=r[1], clock_s=r[4], elapsed_s=elapsed, event=event)
+            b.put("sightings", game=game, side=side, nth=nth[side], at=r[0], period=r[1], clock_s=r[4], elapsed_s=elapsed, event=event)
         for period in sorted({r[1] for r in rows if r[1] <= 3}):
             b.put("periods", ("game", "period"), game=game, period=period)
 
@@ -490,6 +523,25 @@ def rambler_clips(b):
         b.put("clips", ("id",), id=f"{event}:none", game=game, period=period, elapsed_s=at, event=event, state="missing", reason="no goal clip manifest imported for this game")
 
 
+def decisions(b, path, after=False):
+    """What people decided, one JSON object a line. Same-game rows are read before the games, the rest after."""
+    if not path or not Path(path).exists():
+        return
+    for line in Path(path).read_text().splitlines():
+        x = json.loads(line)
+        if x["what"] == "same_game" and not after:
+            b.db.execute("PRAGMA defer_foreign_keys = ON")
+            b.put("game_refs", ("source", "external_id"), source=x["source"], external_id=x["id"], game=x["game"])
+        elif x["what"] == "same_person" and after:
+            keep, drop = (b.one("SELECT person FROM person_ids WHERE source = ? AND external_id = ?", *x[k]) for k in ("keep", "same_as"))
+            for table in ("event_people", "appearances", "rosters", "person_ids"):
+                b.db.execute(f"UPDATE {table} SET person = ? WHERE person = ?", (keep, drop))
+            b.db.execute("UPDATE person_ids SET confirmed_by = ? WHERE source = ? AND external_id = ?", (x["by"], *x["same_as"]))
+            b.db.execute("DELETE FROM people WHERE id = ?", (drop,))
+        elif x["what"] == "stream" and after:
+            b.put("stream_leads", organization=x.get("club"), venue=x.get("venue"), url=x.get("url"), status=x["status"], checked_at=x["checked_at"], note=x.get("note"))
+
+
 def late_video(b):
     """Stand-in for a kids' stream found days later: rink-board recordings, tied to the game by one clock reading each."""
     path = WORK / "video/20261219T142439.mkv"
@@ -502,17 +554,19 @@ def late_video(b):
     b.put("media_anchors", ("media", "offset_s"), media=media, offset_s=1100.0, game=game, period=3, elapsed_s=period_s - 766, method="read by eye")
 
 
-def build(path):
+def build(path, decided=None):
     Path(path).unlink(missing_ok=True)
     b = Db(path)
     with b.db:
         kb(b)
+        decisions(b, decided)
         grayjay(b, b.file("ccmha", "har", HAR))
         bluenose(b)
         mhl(b)
         board(b)
         rambler_clips(b)
         late_video(b)
+        decisions(b, decided, after=True)
     problems = b.db.execute("PRAGMA foreign_key_check").fetchall()
     assert not problems, problems[:3]
     return b

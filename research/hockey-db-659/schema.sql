@@ -1,7 +1,8 @@
 -- Candidate B: one hockey database (my-web-scrapers#659). Proof schema, not deployed.
 --
 -- The file is a projection: delete it and rebuild it from the saved source files.
--- What a person decides (same player, which stream) is itself a source file (decisions.jsonl).
+-- What a person decides (same player, same game, which stream) is itself a source file, decisions.jsonl,
+-- read on every rebuild. Anything that shows a name reads the shown_* views, which leave out hidden teams.
 -- All instants are Unix seconds UTC. All game clocks are stored twice: as the source gave them
 -- (clock_s + clock_dir) and as elapsed_s, seconds since the period began, NULL if the length is unknown.
 PRAGMA foreign_keys = ON;
@@ -42,11 +43,12 @@ CREATE TABLE games (
         CHECK (class IN ('regular', 'playoff', 'tournament', 'exhibition', 'unknown')),
     stage TEXT,                                -- 'Round Robin', 'Semi Finals': a table counts only some stages
     starts_at INTEGER, venue TEXT, home TEXT NOT NULL REFERENCES teams, away TEXT NOT NULL REFERENCES teams,
-    status TEXT NOT NULL CHECK (status IN ('scheduled', 'live', 'final', 'cancelled')),
-    home_score INTEGER, away_score INTEGER, decision TEXT CHECK (decision IN ('REG', 'OT', 'SO')),
-    period_s INTEGER, period_s_from TEXT, attendance INTEGER,
+    status TEXT NOT NULL CHECK (status IN ('scheduled', 'live', 'final', 'postponed', 'cancelled')),
+    home_score INTEGER, away_score INTEGER, decision TEXT CHECK (decision IN ('REG', 'OT', 'SO', 'FORFEIT')),
+    period_s INTEGER, period_s_from TEXT, ot_s INTEGER,   -- overtime has its own length; NULL if unknown
+    attendance INTEGER,
     detail TEXT NOT NULL DEFAULT 'none' CHECK (detail IN ('none', 'board', 'official')),
-    CHECK (home <> away), CHECK ((home_score IS NULL) = (away_score IS NULL)), CHECK (status <> 'final' OR home_score IS NOT NULL)
+    CHECK (home <> away), CHECK ((home_score IS NULL) = (away_score IS NULL)), CHECK (status <> 'final' OR home_score IS NOT NULL OR COALESCE(decision, '') = 'FORFEIT')
 ) STRICT;
 CREATE INDEX games_when ON games (starts_at);
 CREATE TABLE game_refs (source TEXT NOT NULL, external_id TEXT NOT NULL, game TEXT NOT NULL REFERENCES games, PRIMARY KEY (source, external_id)) STRICT;
@@ -71,8 +73,9 @@ CREATE TABLE events (
 ) STRICT;
 CREATE INDEX events_game ON events (game, period, elapsed_s);
 CREATE TABLE event_people (
-    event TEXT NOT NULL REFERENCES events, role TEXT NOT NULL CHECK (role IN ('scorer', 'assist1', 'assist2', 'goalie', 'penalized', 'served_by')),
-    person INTEGER NOT NULL REFERENCES people, PRIMARY KEY (event, role)
+    event TEXT NOT NULL REFERENCES events ON DELETE CASCADE, role TEXT NOT NULL CHECK (role IN ('scorer', 'assist1', 'assist2', 'goalie', 'penalized', 'served_by')),
+    person INTEGER NOT NULL REFERENCES people, team TEXT REFERENCES teams,   -- the player's own team: a goalie's is not the scorer's
+    PRIMARY KEY (event, role)
 ) STRICT;
 CREATE INDEX event_people_person ON event_people (person, role);
 
@@ -84,9 +87,10 @@ CREATE TABLE clock_runs (
     PRIMARY KEY (game, seq)
 ) STRICT;
 CREATE TABLE sightings (                       -- a score change seen on the board
-    id INTEGER PRIMARY KEY, game TEXT NOT NULL REFERENCES games, side TEXT NOT NULL CHECK (side IN ('home', 'away')),
+    game TEXT NOT NULL REFERENCES games, side TEXT NOT NULL CHECK (side IN ('home', 'away')),
     nth INTEGER NOT NULL, at INTEGER NOT NULL, period INTEGER NOT NULL, clock_s INTEGER, elapsed_s INTEGER,
-    event TEXT REFERENCES events, UNIQUE (game, side, nth)
+    event TEXT REFERENCES events ON DELETE SET NULL,             -- NULL: no published goal fits it
+    PRIMARY KEY (game, side, nth)
 ) STRICT;
 
 CREATE TABLE standings (
@@ -114,22 +118,29 @@ CREATE TABLE media_anchors (                   -- 'at this offset, this game's c
 CREATE TABLE clips (
     id TEXT PRIMARY KEY,                       -- '<game>:<period>:<elapsed>:<media>'
     -- A clip knows its own game and clock. If the goal it showed is corrected or deleted, it is matched
-    -- again, or stays here with no event and a reason. It never blocks an import and never disappears.
+    -- again, or stays here with no event. It never blocks an import and never disappears.
     game TEXT NOT NULL REFERENCES games, period INTEGER NOT NULL, elapsed_s INTEGER,
-    event TEXT REFERENCES events, media TEXT REFERENCES media,
+    event TEXT REFERENCES events ON DELETE SET NULL, media TEXT REFERENCES media,
     state TEXT NOT NULL CHECK (state IN ('ready', 'located', 'missing')), reason TEXT,
     start_s REAL, end_s REAL, moment_s REAL,   -- offsets in media
     path TEXT, sha256 TEXT, bytes INTEGER,     -- the cut file, if one was cut
-    CHECK (state <> 'missing' OR reason IS NOT NULL), CHECK (event IS NOT NULL OR reason IS NOT NULL),
+    CHECK (state <> 'missing' OR reason IS NOT NULL),
     CHECK (state = 'missing' OR (media IS NOT NULL AND moment_s IS NOT NULL AND start_s <= moment_s AND moment_s <= end_s)),
     CHECK (state <> 'ready' OR (path IS NOT NULL AND sha256 IS NOT NULL))
 ) STRICT;
 CREATE INDEX clips_event ON clips (event);
 
+CREATE VIEW shown_event_people AS
+SELECT ep.event, ep.role, ep.person, CASE WHEN t.hide_names = 0 THEN p.name END AS name
+FROM event_people ep JOIN people p ON p.id = ep.person LEFT JOIN teams t ON t.id = ep.team;
+CREATE VIEW shown_appearances AS
+SELECT a.*, CASE WHEN t.hide_names = 0 THEN p.name END AS name
+FROM appearances a JOIN people p ON p.id = a.person LEFT JOIN teams t ON t.id = a.team;
+
 -- Every game minute, with the score at its end. Works for board-only and official games alike.
 CREATE VIEW game_minutes AS
 WITH RECURSIVE m(game, period, minute, period_s) AS (
-    SELECT g.id, p.period, 1, CASE WHEN p.period > 3 THEN MAX(300, COALESCE((SELECT MAX(elapsed_s) FROM events e WHERE e.game = g.id AND e.period = p.period), 0)) ELSE g.period_s END
+    SELECT g.id, p.period, 1, CASE WHEN p.period > 3 THEN COALESCE(g.ot_s, 300) ELSE g.period_s END
     FROM games g JOIN periods p ON p.game = g.id WHERE g.period_s IS NOT NULL
     UNION ALL SELECT game, period, minute + 1, period_s FROM m WHERE minute * 60 < period_s
 )
