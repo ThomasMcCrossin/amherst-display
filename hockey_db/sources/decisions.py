@@ -39,24 +39,47 @@ def append(archive, row: dict) -> int:
     return data.count(b"\n")
 
 
+def same_games(rows: list[dict]) -> dict[tuple[str, str], str]:
+    """The game each moved listing really is: its last decision, followed on through later moves.
+
+    A listing last decided to be its own game is left out. A loop raises ValueError."""
+    last = {(x["source"], x["id"]): x["game"] for x in rows if x["what"] == "same_game"}
+    moved = {}
+    for (source, ref), game in last.items():
+        own = f"{source}:{ref}"
+        if game == own:
+            continue
+        passed = {own}
+        while True:
+            if game in passed:
+                raise ValueError("same-game decisions go round in a loop")
+            passed.add(game)
+            onward = last.get(tuple(game.split(":", 1)), game)
+            if onward == game:
+                break
+            game = onward
+        moved[(source, ref)] = game
+    return moved
+
+
 def load_games(db, archive) -> None:
     """Same-game choices, written before the games so that each source skips the listing."""
-    for x in read(archive):
-        if x["what"] == "same_game":
-            # The game is not there yet. The pragma only holds inside a transaction.
-            if not db.db.in_transaction:
-                db.db.execute("BEGIN")
-            db.db.execute("PRAGMA defer_foreign_keys = ON")
-            db.put("game_refs", ("source", "external_id"), source=x["source"], external_id=x["id"], game=x["game"])
+    for (source, ref), game in same_games(read(archive)).items():
+        # The game is not there yet. The pragma only holds inside a transaction.
+        if not db.db.in_transaction:
+            db.db.execute("BEGIN")
+        db.db.execute("PRAGMA defer_foreign_keys = ON")
+        db.put("game_refs", ("source", "external_id"), source=source, external_id=ref, game=game)
 
 
 def load(db, archive) -> None:
     """Same-person choices and stream leads, once every source is in."""
-    for x in read(archive):
-        if x["what"] == "same_game":
-            if db.one("SELECT 1 FROM games WHERE id = ?", x["game"]) is None:
-                raise ValueError("a same-game decision names a game that is not in the data")
-        elif x["what"] == "same_person":
+    rows = read(archive)
+    for game in same_games(rows).values():
+        if db.one("SELECT 1 FROM games WHERE id = ?", game) is None:
+            raise ValueError("a same-game decision names a game that is not in the data")
+    for x in rows:
+        if x["what"] == "same_person":
             _same_person(db, x)
         elif x["what"] == "stream":
             if x.get("club") and db.one("SELECT 1 FROM organizations WHERE slug = ?", x["club"]) is None:
@@ -125,6 +148,11 @@ def _runner(make):
             with contextlib.closing(sqlite3.connect(uri, uri=True)) if database.exists() \
                     else contextlib.nullcontext() as live:
                 row, problem = make(args, live)
+            if not problem and row["what"] == "same_game":
+                try:
+                    same_games([*read(archive), row])
+                except ValueError:
+                    problem = "this would send same-game decisions round in a loop"
             if problem:
                 return {"status": "refused", "reason": problem}
             row |= {"by": args.by, "at": int(time.time())}
@@ -142,6 +170,8 @@ def _has(live, sql: str, *values) -> bool:
 
 def _game_row(args, live):
     row = {"what": "same_game", "source": args.source, "id": args.id, "game": args.game}
+    if live is None:
+        return row, "there is no database to check against: rebuild first"
     if not _has(live, "SELECT 1 FROM game_refs WHERE source = ? AND external_id = ?", args.source, args.id):
         return row, "that source has no listing with this id"
     # A listing's own id is allowed: it takes an earlier choice back.

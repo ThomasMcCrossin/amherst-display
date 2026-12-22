@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import collections
 import json
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -12,12 +13,15 @@ from hockey_db.clocks import HALIFAX, halifax, num, seconds
 KINDS = ("schedule", "scorebar", "game-summary")
 BOXES = "games-2025-26-rerun/Games/*/data/game_metadata.json"
 DIVISION = "Junior A"
+LISTS = {"schedule": "game_id", "scorebar": "ID"}   # the rows of each listing and the key naming the game
 
 
 # --- collect ------------------------------------------------------------------
 
 def collect(archive, origins) -> dict:
-    """Copy the snapshots, keeping a fuller saved copy over an emptier new one, then the old box scores."""
+    """Copy the snapshots, then the old box scores.
+
+    A listing keeps every game it has ever shown, and a final game summary is not replaced by an unfinished one."""
     counts = {"saved": 0, "unchanged": 0, "kept": 0, "skipped": 0, "box": 0}
     for kind in KINDS:
         for path in sorted(Path(origins.mhl_cache).glob(f"{kind}-mhl-*.json")):
@@ -27,7 +31,10 @@ def collect(archive, origins) -> dict:
             old = archive.folder / name
             if new is None:
                 counts["skipped"] += 1
-            elif old.exists() and _would_lose(kind, _snapshot(kind, old.read_bytes()), new):
+            elif kind in LISTS:
+                saved = archive.put_json(name, _merged(kind, data, old.read_bytes() if old.exists() else None))
+                counts["saved" if saved else "unchanged"] += 1
+            elif old.exists() and _would_lose(_snapshot(kind, old.read_bytes()), new):
                 counts["kept"] += 1
             else:
                 counts["saved" if archive.put(name, data) else "unchanged"] += 1
@@ -55,19 +62,35 @@ def _snapshot(kind, data):
         if kind == "game-summary":
             payload["details"]["id"]
             return payload
-        return payload["SiteKit"][kind.capitalize()]
-    except (ValueError, KeyError, TypeError):
+        rows = payload["SiteKit"][kind.capitalize()]
+        for row in rows:
+            row[LISTS[kind]], row.get
+        return rows
+    except (ValueError, KeyError, TypeError, AttributeError):
         return None
 
 
-def _would_lose(kind, old, new) -> bool:
-    if old is None:
-        return False
-    if kind == "schedule":
-        return bool(old) and not new
-    if kind == "game-summary":
-        return _is_final(old) and not _is_final(new)
-    return False
+def _fetched_at(document) -> int:
+    return int(document.get("meta", {}).get("fetched_at") or 0)
+
+
+def _merged(kind, data, saved) -> dict:
+    """The new listing, plus the saved rows it no longer lists. Each row says when it was last fetched."""
+    document = json.loads(data)
+    rows = document["payload"]["SiteKit"][kind.capitalize()]
+    for row in rows:
+        row["_fetched_at"] = _fetched_at(document)
+    if saved is not None and _snapshot(kind, saved) is not None:
+        old = json.loads(saved)
+        listed = {str(row[LISTS[kind]]) for row in rows}
+        for row in old["payload"]["SiteKit"][kind.capitalize()]:
+            if str(row[LISTS[kind]]) not in listed:
+                rows.append({**row, "_fetched_at": row.get("_fetched_at", _fetched_at(old))})
+    return document
+
+
+def _would_lose(old, new) -> bool:
+    return old is not None and _is_final(old) and not _is_final(new)
 
 
 def _is_final(summary) -> bool:
@@ -80,22 +103,23 @@ def _is_final(summary) -> bool:
 def load(db, archive) -> None:
     """Games from the schedules and scorebar, then detail from the game summaries and the old box scores."""
     listed = []
-    for path in archive.files("mhl/schedule-mhl-*.json"):
-        listed += [_from_schedule(x) for x in _read(db, archive, path, "schedule")["SiteKit"]["Schedule"]]
-    for path in archive.files("mhl/scorebar-mhl-*.json"):
-        listed += [_from_scorebar(x) for x in _read(db, archive, path, "scorebar")["SiteKit"]["Scorebar"]]
-    listed.sort(key=lambda row: row["final"])   # an old listing still saying 'not played' must not undo a final
+    for kind, convert in (("schedule", _from_schedule), ("scorebar", _from_scorebar)):
+        for path in archive.files(f"mhl/{kind}-mhl-*.json"):
+            document = _read(db, archive, path, kind)
+            listed += [convert(x) | {"fetched_at": x.get("_fetched_at", _fetched_at(document))}
+                       for x in document["payload"]["SiteKit"][kind.capitalize()]]
+    # The newest facts win whatever file holds them, but an old 'not played' must never undo a final.
+    listed.sort(key=lambda row: (row["final"], row["fetched_at"]))
     for row in listed:
         _listing(db, row)
     for path in archive.files("mhl/game-summary-mhl-*.json"):
-        _summary(db, _read(db, archive, path, "game-summary"))
+        _summary(db, _read(db, archive, path, "game-summary")["payload"])
     for path in archive.files("mhl/box-2025-26/*.json"):
         _box(db, db.read(archive, path, "mhl", "box-2025-26"))
 
 
 def _read(db, archive, path, kind):
-    fetched = json.loads(path.read_bytes()).get("meta", {}).get("fetched_at")
-    return db.read(archive, path, "mhl", kind, int(fetched) if fetched else None)["payload"]
+    return db.read(archive, path, "mhl", kind, _fetched_at(json.loads(path.read_bytes())) or None)
 
 
 def _season(day) -> str:
@@ -116,10 +140,19 @@ def _from_schedule(x) -> dict:
 
 
 def _from_scorebar(x) -> dict:
+    final = x["GameStatus"] == "4"
     return {"ref": x["ID"], "start": x["GameDateISO8601"], "home": (x["HomeID"], x["HomeLongName"]),
-            "away": (x["VisitorID"], x["VisitorLongName"]), "final": x["GameStatus"] == "4",
+            "away": (x["VisitorID"], x["VisitorLongName"]), "final": final,
             "home_score": x["HomeGoals"], "away_score": x["VisitorGoals"], "venue": None, "attendance": None,
-            "class": None, "decision": None}
+            "class": None, "decision": _decision(x.get("GameStatusStringLong")) if final else None}
+
+
+def _decision(status) -> str | None:
+    """'Final', 'Final SO', 'Final 1st OT' or 'Final OT1'; anything else says nothing."""
+    match = re.fullmatch(r"Final(?: (SO)| (OT[1-9]?|[1-9](?:st|nd|rd|th) OT))?", str(status))
+    if match is None:
+        return None
+    return "SO" if match[1] else "OT" if match[2] else "REG"
 
 
 def _listing(db, row) -> None:

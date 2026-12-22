@@ -24,6 +24,9 @@ def collect(archive, origins) -> dict:
     uri = Path(origins.kb).resolve().as_uri() + "?mode=ro"
     with contextlib.closing(sqlite3.connect(uri, uri=True)) as source:
         value = {key: [list(row) for row in source.execute(sql)] for key, sql in QUERIES.items()}
+    before = len(archive.read_json(NAME, {"teams": []})["teams"])
+    if len(value["teams"]) * 2 < before:   # an emptied or half-rebuilt knowledge base: keep the saved copy
+        raise ValueError(f"the knowledge base has {len(value['teams'])} teams, the saved copy {before}")
     return {"saved": int(archive.put_json(NAME, value)), "teams": len(value["teams"])}
 
 

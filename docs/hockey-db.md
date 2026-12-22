@@ -167,7 +167,7 @@ names games and teams, never people. All times are Unix seconds.
 |---|---|
 | `as_of` | When the newest source file in the database was captured. An old value means the file is stale |
 | `games[]` | Every known Amherst Stadium game, played or not, in start order |
-| `game`, `league`, `class`, `home`, `away`, `venue`, `starts_at`, `status`, `home_score`, `away_score` | From the schedule. `game` never changes, even if the game moves to another day |
+| `game`, `league`, `class`, `home`, `away`, `venue`, `starts_at`, `status`, `home_score`, `away_score` | From the schedule. `game` never changes, even if the game moves to another day. `status` is `scheduled`, `live`, `final`, `postponed` or `cancelled`; a game GrayJay took off its schedule is `cancelled`. `starts_at` is `null` when no time is set |
 | `board` | When it really happened, from the rink board, or `null` if the board did not show all three periods. Always `null` for U7 and U9 |
 
 Inside `board`, in order: `pre` (45 minutes before the first puck), `p1`, `int1`, `p2`, `int2`, `p3`, `end`, `post`
@@ -190,7 +190,7 @@ python3 -m hockey_db matchup GAME_ID
 |---|---|
 | `game` | The game itself |
 | `home`, `away` | Team id and name, colours, logo, `record`, and `last_five` results, newest first |
-| `record.from` | `league table`: the league's own table. `our games`: counted from the games we hold, which can be fewer than were played, so say so or leave it out |
+| `record.from` | `league table`: the league's own table. `our games`: counted from the games we hold, when no table is saved or it is behind them. That can be fewer than were played, so say so or leave it out |
 | `record.as_of` | When that table was saved, or when the last counted game started |
 | `brand_from` | Set when the colours and logo are borrowed from another team of the same club |
 | `logo_path` | Relative to the `assets/` folder beside the minor hockey knowledge base file |

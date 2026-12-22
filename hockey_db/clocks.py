@@ -9,7 +9,10 @@ HALIFAX = ZoneInfo("America/Halifax")
 
 
 def halifax(day: str, clock: str) -> int:
-    return int(datetime.fromisoformat(f"{day}T{clock}").replace(tzinfo=HALIFAX).timestamp())
+    """A local Halifax time. Sources write '08:00:00', '8:00:00' or '8:00'."""
+    hour, minute, second = (str(clock).split(":") + ["0"])[:3]
+    at = datetime.fromisoformat(day).replace(hour=int(hour), minute=int(minute), second=int(second), tzinfo=HALIFAX)
+    return int(at.timestamp())
 
 
 def utc(text: str) -> int:

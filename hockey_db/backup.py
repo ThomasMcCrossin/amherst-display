@@ -49,7 +49,8 @@ def _settings(archive_folder: Path) -> dict[str, str]:
         raise _refused("the backup password file must have mode 0600")
     if password_path.is_relative_to(Path(archive_folder).resolve()):
         raise _refused("the backup password file is inside the archive it protects")
-    env = {name: os.environ[name] for name in ("HOME", "PATH", "SSH_AUTH_SOCK", "XDG_CACHE_HOME") if name in os.environ}
+    env = {name: os.environ[name] for name in ("HOME", "PATH", "SSH_AUTH_SOCK", "TMPDIR", "XDG_CACHE_HOME")
+           if name in os.environ}
     return env | {"RESTIC_REPOSITORY": repository, "RESTIC_PASSWORD_FILE": str(password_path)}
 
 

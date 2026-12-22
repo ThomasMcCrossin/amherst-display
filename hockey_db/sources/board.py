@@ -16,6 +16,7 @@ from hockey_db.config import Origins
 from hockey_db.store import Db
 
 HOLD = 3                              # readings, 10 s apart, before a new score counts
+EARLY_S, LATE_S = 3600, 12_600           # readings this far from the scheduled start are another game's
 PRESETS = (600, 720, 900, 1200)       # the period lengths a board is set to
 MHL_SEASON = re.compile(r"^\d{4}-\d{4}:")   # ScoreSight names an MHL game '2026-2027:5163'
 GAME_ID = re.compile(r"[a-z]+:[A-Za-z0-9_.-]+")
@@ -78,7 +79,11 @@ def _reading(record: dict) -> tuple[str, list] | None:
 # --- reading the board ---------------------------------------------------
 
 def one_game(rows: list) -> list:
-    """Stop where the board is cleared for the next game: back to period 1, 0-0, and it stays there."""
+    """The readings of one game, cut wherever the board is cleared: back to period 1, 0-0, and it stays there.
+
+    A game that runs late leaves its last readings under the next one, so the part whose clock ran longest is
+    kept. An idle board can stand at 0-0 for hours, so standing time does not count."""
+    parts, start = [], 0
     begun = False
     held = 0
     for i, (_, period, home, away, _, _) in enumerate(rows):
@@ -86,8 +91,15 @@ def one_game(rows: list) -> list:
         begun = begun or period > 1 or bool(home and away is not None)
         held = held + 1 if clear and begun else 0
         if held == HOLD:
-            return rows[:i - HOLD + 1]
-    return rows
+            parts.append(rows[start:i - HOLD + 1])
+            start, begun, held = i - HOLD + 1, False, 0
+    parts.append(rows[start:])
+    return max(parts, key=_clock_ran)                # the first one on a tie
+
+
+def _clock_ran(rows: list) -> int:
+    """Seconds of real time in which the clock went down."""
+    return sum(b[0] - a[0] for a, b in zip(rows, rows[1:]) if a[1] == b[1] and b[4] < a[4] and b[0] - a[0] <= 30)
 
 
 def board_goals(rows: list) -> list[tuple[str, list]]:
@@ -146,16 +158,22 @@ def runs(rows: list) -> list[list]:
 
 def load(b: Db, archive: Archive) -> None:
     """Clock runs, score changes and, where nobody published them, goals for every saved game we know."""
+    games = {}                                                   # in the order of each game's first file
     for path in archive.files("board/*.json"):
         saved = archive.read_json(archive.name(path))
         game, rows = saved["game"], saved["readings"]
         game = b.elsewhere(*game.split(":", 1)) or game          # a person may have said two listings are one game
         if not rows or b.one("SELECT 1 FROM games WHERE id = ?", game) is None:
             continue
-        if b.one("SELECT 1 FROM clock_runs WHERE game = ?", game):
-            continue                                             # its other listing was read already
         b.read(archive, path, "board", "readings", captured_at=rows[-1][0])
-        _load_game(b, game, one_game(rows))
+        merged = games.setdefault(game, {})
+        for row in rows:
+            merged.setdefault(row[0], row)
+    for game, merged in games.items():
+        start = b.one("SELECT starts_at FROM games WHERE id = ?", game)
+        rows = [merged[at] for at in sorted(merged) if start is None or -EARLY_S <= at - start <= LATE_S]
+        if rows:
+            _load_game(b, game, one_game(rows))
 
 
 def _load_game(b: Db, game: str, rows: list) -> None:

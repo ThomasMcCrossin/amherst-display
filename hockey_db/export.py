@@ -62,16 +62,12 @@ def windows(db, games) -> dict[str, dict]:
 
 
 def one_window(db, game: str, period_s: int | None) -> dict | None:
-    """Real start and end of the three periods, from the board's running clock; warm-up clocks do not count."""
-    periods = []
-    for period in (1, 2, 3):
-        runs = db.execute("""SELECT at_start, at_end, clock_start FROM clock_runs
-                             WHERE game = ? AND period = ? AND running = 1 AND clock_start <= ?
-                               AND clock_start - clock_end >= 10 ORDER BY seq""", (game, period, period_s)).fetchall()
-        first = next((r for r in runs if r["clock_start"] >= period_s - 90), None)
-        if not first:
-            return None
-        periods.append((first["at_start"], runs[-1]["at_end"]))
+    """Real start and end of the three periods, from the board's running clock."""
+    if not period_s:
+        return None
+    periods = [_played(db, game, period, period_s) for period in (1, 2, 3)]
+    if None in periods:
+        return None
     (p1, int1), (p2, int2), (p3, end) = periods
     overtime = db.execute("SELECT MAX(at_end) FROM clock_runs WHERE game = ? AND period > 3 AND running = 1 "
                           "AND at_start >= ?", (game, end)).fetchone()[0]
@@ -80,3 +76,22 @@ def one_window(db, game: str, period_s: int | None) -> dict | None:
              "post": end + AFTER_S}
     in_order = list(times.values())
     return times if in_order == sorted(in_order) else None
+
+
+def _played(db, game: str, period: int, period_s: int) -> tuple[int, int] | None:
+    """When a period was played. Its clock can also run for a warm-up or a break set to the same length.
+
+    Each time the clock is put back to full, a new stretch begins. Play stops the clock and a break does not, so
+    the period is the stretch that took longest in real time."""
+    stretches, lowest = [], None
+    for run in db.execute("""SELECT at_start, at_end, clock_start, clock_end FROM clock_runs
+                             WHERE game = ? AND period = ? AND running = 1 AND clock_start <= ?
+                               AND clock_start - clock_end >= 10 ORDER BY seq""", (game, period, period_s)):
+        full = run["clock_start"] >= period_s - 90
+        if full and (not stretches or lowest < period_s - 180):
+            stretches.append([run["at_start"], run["at_end"]])
+            lowest = run["clock_end"]
+        elif stretches:
+            stretches[-1][1] = run["at_end"]
+            lowest = min(lowest, run["clock_end"])
+    return tuple(max(stretches, key=lambda s: s[1] - s[0])) if stretches else None

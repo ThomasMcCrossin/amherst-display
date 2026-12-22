@@ -2,6 +2,8 @@ import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from hockey_db.archive import Archive
 from hockey_db.sources import kb
 from hockey_db.store import Db
@@ -45,3 +47,17 @@ def test_nothing_saved_loads_nothing(tmp_path):
     db = Db(tmp_path / "x.sqlite")
     kb.load(db, Archive(tmp_path / "sources"))
     assert db.one("SELECT COUNT(*) FROM teams") == 0
+
+
+def test_an_emptied_knowledge_base_keeps_the_saved_copy(tmp_path):
+    make_kb(tmp_path / "kb.sqlite")
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=tmp_path / "kb.sqlite")
+    kb.collect(archive, origins)
+    with sqlite3.connect(tmp_path / "kb.sqlite") as source:
+        source.execute("DELETE FROM teams")
+    with pytest.raises(ValueError, match="has 0 teams, the saved copy 1"):
+        kb.collect(archive, origins)
+    db = Db(tmp_path / "x.sqlite")
+    kb.load(db, archive)
+    assert db.one("SELECT COUNT(*) FROM teams") == 1

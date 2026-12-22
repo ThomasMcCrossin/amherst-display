@@ -123,7 +123,7 @@ def test_unknown_period_length_leaves_times_empty(tmp_path):
 
 
 def test_board_cleared_for_the_next_game_is_cut_off(tmp_path):
-    b = load(tmp_path, [(1, 0)] * 3 + [(0, 0)] * 3 + [(0, 1)] * 3)
+    b = load(tmp_path, [(1, 0)] * 8 + [(0, 0)] * 3 + [(0, 1)] * 3)   # the game outlasts what follows it
     assert rows(b, "SELECT side, nth FROM sightings") == [("home", 1)]
 
 
@@ -172,3 +172,44 @@ def test_readings_follow_a_listing_that_a_person_said_is_another_game(tmp_path):
 def test_next_seasons_junior_games_are_known_too(tmp_path):
     archive, said = collect(tmp_path, game_log([(1, 0)] * 3, game="2027-2028:5900"))
     assert said["bad_lines"] == 0 and [archive.name(p) for p in archive.files("board/*")] == ["board/mhl-5900.json"]
+
+
+def test_the_end_of_a_late_game_filed_under_the_next_one_is_dropped(tmp_path):
+    late = "".join(line(n, 2, 0, "0:30", period=3) for n in range(4))
+    cleared = "".join(line(n, 0, 0, "15:00") for n in range(4, 8))
+    played = "".join(line(n, 0, 1, f"13:{59 - n:02d}", running=True) for n in range(8, 14))
+    archive, _ = collect(tmp_path, late + cleared + played)
+    b = database(tmp_path)
+    board.load(b, archive)
+    assert rows(b, "SELECT side, nth, period FROM sightings") == [("away", 1, 1)]
+    assert rows(b, "SELECT DISTINCT period FROM clock_runs") == [(1,)]
+
+
+def test_both_listings_of_a_joined_game_are_read(tmp_path):
+    first = "".join(line(n, 1 if n else 0, 0, "15:00") for n in range(4))
+    second = "".join(line(n, 1, 1, "15:00", game="grayjay:77") for n in range(4, 7))
+    archive, _ = collect(tmp_path, first + second)
+    b = database(tmp_path)
+    b.ref("ccmha", 77, "ccmha:1")
+    board.load(b, archive)
+    assert rows(b, "SELECT side, nth FROM sightings ORDER BY at") == [("home", 1), ("away", 1)]
+    assert rows(b, "SELECT path FROM source_files ORDER BY path") == [
+        ("board/ccmha-1.json",), ("board/ccmha-77.json",)]
+
+
+def test_an_idle_board_after_the_game_does_not_replace_it(tmp_path):
+    idle = "".join(line(40 + n, 0, 0, "15:00") for n in range(200))
+    archive, _ = collect(tmp_path, game_log([(1, 0)] * 6 + [(1, 1)] * 6) + idle)
+    b = database(tmp_path)
+    board.load(b, archive)
+    assert [r[0] for r in rows(b, SIGHTINGS)] == ["home", "away"]
+
+
+def test_readings_hours_after_the_scheduled_start_are_another_games(tmp_path):
+    later = "".join(line(1500 + n, 0, 1, f"{(890 - 10 * n) // 60}:{(890 - 10 * n) % 60:02d}", running=True)
+                    for n in range(30))
+    archive, _ = collect(tmp_path, game_log([(1, 0)] * 4) + later)
+    b = database(tmp_path)
+    b.db.execute("UPDATE games SET starts_at = ?", (T0,))
+    board.load(b, archive)
+    assert [r[:2] for r in rows(b, SIGHTINGS)] == [("home", 1)]

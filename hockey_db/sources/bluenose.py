@@ -46,7 +46,7 @@ def _season(games) -> str | None:
 
 def _games(db, state, season) -> None:
     for g in state["games"]:
-        if not g["home_id"] or not g["away_id"] or db.elsewhere("ccmhat", g["id"]):
+        if not g["home_id"] or not g["away_id"] or g["home_id"] == g["away_id"] or db.elsewhere("ccmhat", g["id"]):
             continue
         game = f"ccmhat:{g['id']}"
         final = g["status"] == "final" and g["home_score"] is not None and g["away_score"] is not None
@@ -74,12 +74,25 @@ def _goals(db, game, season, goals) -> None:
                clock_s=clock, clock_dir="down", elapsed_s=into_period(x["period"], clock, period_s, ot_s),
                source="ccmhat", entered_at=utc(x["created"]) if x["created"] else None, empty_net=int(x["en"]),
                strength="PP" if x["pp"] else "SH" if x["sh"] else "EV")
-        people = [x["scorer"], *x["assists"]]
-        for role, ref, who in zip(("scorer", "assist1", "assist2"), x["player_ids"], people):
-            if ref:
-                name = f"{(who or {}).get('first') or ''} {(who or {}).get('last') or ''}".strip()
-                db.cast(event, role, db.person("grayjay", ref, name or f"#{ref}"))
+        _goal_people(db, event, x)
     db.db.execute("UPDATE games SET detail = 'official' WHERE id = ?", (game,))
+
+
+def _goal_people(db, event, goal) -> None:
+    """The feed drops blank ids and blank names separately, so a name is used only when the two lists line up."""
+    ids = [ref for ref in goal["player_ids"] if ref]
+    named = [who for who in (goal["scorer"], *goal["assists"]) if who]
+    roles = ("scorer", "assist1", "assist2")
+    if len(ids) == len(named):
+        names = [f"{who.get('first') or ''} {who.get('last') or ''}".strip() for who in named]
+    else:
+        names = [None] * len(ids)
+        if goal["scorer"] and len(ids) < len(named):
+            return   # an id is missing and nothing says whose: the first one left may be an assist's
+    if not goal["scorer"] and len(ids) < len(roles):   # three ids fill all three places
+        roles = roles[1:]
+    for role, ref, name in zip(roles, ids, names):
+        db.cast(event, role, db.person("grayjay", ref, name))
 
 
 def _standings(db, state, season) -> None:

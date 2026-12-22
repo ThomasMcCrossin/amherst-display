@@ -13,7 +13,7 @@ START = 1793530800   # 2026-11-01 in Halifax
 def state():
     goal = {"id": 7, "team_id": 1, "period": 2, "min": 3, "sec": 5, "created": "2026-11-01 12:00:00", "en": False,
             "pp": True, "sh": False, "scorer": {"first": "Player", "last": "One"}, "assists": [None],
-            "player_ids": [11, 12]}
+            "player_ids": [11]}
     game = {"id": 500, "home_id": 1, "away_id": 2, "home": "Alpha", "away": "Beta", "division": "U13",
             "status": "final", "home_score": 1, "away_score": 0, "start_ts": START, "venue": "Rink",
             "subseason": "Round Robin"}
@@ -35,7 +35,7 @@ def test_collect_and_load(tmp_path):
     assert tuple(db.db.execute("SELECT id, clock_s, elapsed_s, strength FROM events").fetchone()) == (
         "ccmhat:500:goal:7", 185, None, "PP")
     assert [tuple(r) for r in db.db.execute("SELECT role, name FROM shown_event_people ORDER BY role")] == [
-        ("assist1", "#12"), ("scorer", "Player One")]
+        ("scorer", "Player One")]
     assert db.one("SELECT pts FROM standings") == 2
     assert db.one("SELECT game FROM game_refs WHERE source = 'ccmhat' AND external_id = '500'") == "ccmhat:500"
 
@@ -48,3 +48,33 @@ def test_a_file_without_games_saves_nothing(tmp_path):
         bluenose.collect(archive, SimpleNamespace(bluenose=tmp_path))
     assert "Player" not in str(error.value)
     assert archive.files("bluenose/*") == []
+
+
+def named(last):
+    return {"first": "Player", "last": last}
+
+
+def people(tmp_path, scorer, assists, ids, **game):
+    value = state()
+    value["goals"]["500"][0].update(scorer=scorer, assists=assists, player_ids=ids)
+    value["games"][0].update(game)
+    archive = Archive(tmp_path / "sources")
+    archive.put_json("bluenose/bluenose-state-a.json", value)
+    db = Db(tmp_path / "x.sqlite")
+    bluenose.load(db, archive)
+    return db, [tuple(r) for r in db.db.execute("SELECT role, name FROM shown_event_people ORDER BY role")]
+
+
+@pytest.mark.parametrize("scorer, assists, ids, expected", [
+    (None, [named("Two")], [11], [("assist1", "Player Two")]),
+    (named("One"), [named("Three")], [10, 11, 12],
+     [("assist1", "#11"), ("assist2", "#12"), ("scorer", "#10")]),
+    (None, [named("Three")], [10, 11, 12], [("assist1", "#11"), ("assist2", "#12"), ("scorer", "#10")]),
+    (named("One"), [named("Two")], [11], []),
+])
+def test_names_are_never_guessed_when_the_lists_do_not_line_up(tmp_path, scorer, assists, ids, expected):
+    assert people(tmp_path, scorer, assists, ids)[1] == expected
+
+
+def test_a_team_against_itself_is_skipped(tmp_path):
+    assert people(tmp_path, None, [], [], away_id=1)[0].one("SELECT COUNT(*) FROM games") == 0

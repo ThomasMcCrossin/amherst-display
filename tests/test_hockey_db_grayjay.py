@@ -7,6 +7,8 @@ import sys
 import types
 from pathlib import Path
 
+import pytest
+
 from hockey_db.archive import Archive
 from hockey_db.clocks import halifax
 from hockey_db.config import Origins
@@ -277,3 +279,82 @@ def test_a_final_still_waiting_to_be_read_has_its_score(tmp_path):
     db = load(tmp_path, data)
     assert game(db, "status, home_score, away_score, decision, detail") == ("final", 2, 1, "REG", "none")
     assert rows(db, "SELECT COUNT(*) FROM events") == [(0,)]
+
+
+def schedule(after=0, **changes):
+    """The schedule file, captured ``after`` seconds later, with its one game's fields changed."""
+    data = fixture("grayjay_snapshot.json")
+    data["captured_at_epoch"] += after
+    data["games"][0].update(changes)
+    return data
+
+
+@pytest.mark.parametrize("clock", ["8:00:00", "8:00", "08:00:00"])
+def test_an_hour_without_a_leading_zero(tmp_path, clock):
+    db = load(tmp_path, schedule(game_start_time=clock))
+    assert game(db, "starts_at") == (halifax("2026-11-07", "08:00:00"),)
+
+
+def test_a_team_cannot_play_itself(tmp_path):
+    data = schedule()
+    data["games"].append({**data["games"][0], "game_id": 501, "team_a_id": 20})
+    db = load(tmp_path, data)
+    assert rows(db, "SELECT id FROM games") == [(GAME,)]
+
+
+def test_another_feeds_rows_are_not_league_games(tmp_path):
+    other = schedule(60, feed="grayjay_ccmha_tournament_upcoming", league_name="Cup", game_date="2026-11-08")
+    db = load(tmp_path, schedule(feed="grayjay_ccmha_main"), other)
+    assert rows(db, "SELECT league, starts_at FROM games") == [("U11-C", halifax("2026-11-07", "09:15:00"))]
+
+
+@pytest.mark.parametrize("tba", [1, "1", True])
+def test_a_time_to_be_announced_is_left_empty(tmp_path, tba):
+    later = schedule(60, game_date_tba=tba, game_start_time="00:00:00")
+    db = load(tmp_path, schedule(), later)
+    assert game(db, "starts_at, status") == (None, "scheduled")
+
+
+@pytest.mark.parametrize("periods, decision", [(False, None), (True, "REG")])
+def test_a_forfeit_later_corrected(tmp_path, periods, decision):
+    teams = results()["finals"][0]["teams"]
+    if not periods:
+        for team in teams:
+            team["periods"] = dict.fromkeys(("1", "2", "3", "ot", "so"), 0)
+    db = load(tmp_path, unread(NOV8, forfeit=True), unread(NOV8 + 1, forfeit=False, teams=teams))
+    assert game(db, "status, home_score, away_score, decision") == ("final", 2, 1, decision)
+
+
+def whole(after, *refs, complete=True, end="2026-11-15"):
+    """A schedule file listing games ``refs`` of 7 November."""
+    data = schedule(after)
+    data.update(complete={"grayjay_ccmha_main": complete}, window_end=end)
+    data["games"] = [{**data["games"][0], "game_id": ref, "feed": "grayjay_ccmha_main"} for ref in refs]
+    return data
+
+
+def status(db):
+    return dict(rows(db, "SELECT id, status FROM games"))
+
+
+def test_a_game_dropped_from_the_schedule_is_cancelled(tmp_path):
+    db = load(tmp_path, whole(0, 500, 501), whole(60, 501))
+    assert status(db) == {GAME: "cancelled", "ccmha:501": "scheduled"}
+
+
+@pytest.mark.parametrize("files", [
+    (whole(0, 500), whole(60, complete=False)),            # a part read proves nothing
+    (whole(0, 500), whole(60, end="2026-11-07")),          # the end day is not covered
+    (whole(0, 500), whole(60), whole(120, 500)),           # listed again
+    (whole(0, 500), whole(60), whole(120, 500, complete=False)),
+])
+def test_a_game_not_known_to_be_gone_stays_scheduled(tmp_path, files):
+    assert status(load(tmp_path, *files)) == {GAME: "scheduled"}
+
+
+def test_a_listed_final_is_never_cancelled(tmp_path):
+    teams = results()["finals"][0]["teams"]
+    for team in teams:
+        team.update(score=None)
+    db = load(tmp_path, whole(0, 500), unread(NOV8, teams=teams), whole(NOV8, 501))
+    assert status(db)[GAME] == "scheduled"

@@ -54,7 +54,7 @@ def test_collect_keeps_the_fuller_copy_and_load_reads_it(tmp_path):
     write(cache, "schedule-mhl-46-aa.json", schedule())
     write(cache, "game-summary-mhl-100-bb.json", summary("In Progress", "0"))
     origins.rams_archive = tmp_path / "gone"
-    assert mhl.collect(archive, origins) == {"saved": 0, "unchanged": 0, "kept": 2, "skipped": 0, "box": 0,
+    assert mhl.collect(archive, origins) == {"saved": 0, "unchanged": 1, "kept": 1, "skipped": 0, "box": 0,
                                             "rams_archive": "not mounted"}
 
     db = Db(tmp_path / "x.sqlite")
@@ -79,3 +79,53 @@ def test_a_stale_listing_does_not_undo_a_final_and_notes_mark_playoffs(tmp_path)
     mhl.load(db, archive)
     assert [tuple(r) for r in db.db.execute("SELECT id, class, status, home_score, decision FROM games")] == [
         ("mhl:100", "playoff", "final", 2, "OT")]
+
+
+def listing(ref, status="4", long="Final", home="3", away="1", start="2026-10-02T19:00:00-03:00"):
+    return {"ID": ref, "GameDateISO8601": start, "HomeID": "1", "HomeLongName": "Alpha", "VisitorID": "2",
+            "VisitorLongName": "Beta", "GameStatus": status, "GameStatusStringLong": long, "HomeGoals": home,
+            "VisitorGoals": away}
+
+
+def scorebar(at, *rows):
+    return {"meta": {"fetched_at": at}, "payload": {"SiteKit": {"Scorebar": list(rows)}}}
+
+
+def games(tmp_path, archive, columns):
+    db = Db(tmp_path / "x.sqlite")
+    mhl.load(db, archive)
+    return [tuple(r) for r in db.db.execute(f"SELECT {columns} FROM games ORDER BY id")]
+
+
+def test_games_stay_when_the_scorebar_moves_on(tmp_path):
+    cache = tmp_path / "cache"
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(mhl_cache=cache, rams_archive=tmp_path / "gone")
+    write(cache, "scorebar-mhl-aa.json", scorebar(1790000000, listing("100"), listing("101")))
+    mhl.collect(archive, origins)
+    write(cache, "scorebar-mhl-aa.json", scorebar(1790600000, listing("102")))
+    assert mhl.collect(archive, origins)["saved"] == 1
+    assert mhl.collect(archive, origins)["unchanged"] == 1
+    assert games(tmp_path, archive, "id, status") == [("mhl:100", "final"), ("mhl:101", "final"),
+                                                     ("mhl:102", "final")]
+    saved = archive.read_json("mhl/scorebar-mhl-aa.json")["payload"]["SiteKit"]["Scorebar"]
+    assert [(r["ID"], r["_fetched_at"]) for r in saved] == [
+        ("102", 1790600000), ("100", 1790000000), ("101", 1790000000)]
+
+
+def test_the_newest_listing_wins_whatever_file_it_is_in(tmp_path):
+    archive = Archive(tmp_path / "sources")
+    old = scorebar(1790000000, listing("100", "1", "7:00 pm", "0", "0", "2026-10-02T19:00:00-03:00"))
+    new = schedule(row("100", "0", GameDateISO8601="2026-10-09T19:00:00-03:00"))
+    new["meta"]["fetched_at"] = 1790600000
+    archive.put_json("mhl/scorebar-mhl-aa.json", old)
+    archive.put_json("mhl/schedule-mhl-46-aa.json", new)
+    assert games(tmp_path, archive, "starts_at") == [(1791583200,)]
+
+
+def test_a_scorebar_final_says_how_it_was_decided(tmp_path):
+    archive = Archive(tmp_path / "sources")
+    archive.put_json("mhl/scorebar-mhl-aa.json", scorebar(
+        1790000000, listing("100", long="Final 1st OT"), listing("101", long="Final SO"), listing("102"),
+        listing("103", long="Unofficial Final")))
+    assert games(tmp_path, archive, "decision") == [("OT",), ("SO",), ("REG",), (None,)]

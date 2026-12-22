@@ -33,11 +33,11 @@ def collect(archive: Archive, only: list[str] | None = None) -> dict:
     for name, source in COLLECTED.items():
         if only and name not in only:
             continue
-        if not NEEDED[name](origins).exists():
-            done[name] = {"failed": "the source is not there"}
-            continue
         try:
-            done[name] = source.collect(archive, origins)
+            if NEEDED[name](origins).exists():   # raises when a disk is failing
+                done[name] = source.collect(archive, origins)
+            else:
+                done[name] = {"failed": "the source is not there"}
         except Exception as error:
             done[name] = {"failed": where(error)}
     return done
@@ -57,6 +57,8 @@ def main(argv: list[str] | None = None) -> int:
     for module in (grayjay, decisions, queries, backup):
         module.add_commands(commands)
     args = parser.parse_args(argv)
+    if unknown := set(getattr(args, "source", None) or []) - COLLECTED.keys() if args.command == "collect" else None:
+        parser.error(f"no such source: {', '.join(sorted(unknown))}")
     root = config.root()
     archive = Archive(root / "sources")
     try:
@@ -89,11 +91,15 @@ def nightly(args, root: Path, archive: Archive, database: Path) -> dict:
     steps = {"collect": collect(archive)}
     try:
         steps["rebuild"] = {"sha256": build.rebuild(archive, database), "rows": build.tables(database)}
-        steps["export"] = export.write(database, root / "exports")
     except build.Refused as refused:
         steps["rebuild"] = {"failed": str(refused)}
     except Exception as error:
         steps["rebuild"] = {"failed": where(error)}
+    if "failed" not in steps["rebuild"]:
+        try:
+            steps["export"] = export.write(database, root / "exports")
+        except Exception as error:
+            steps["export"] = {"failed": where(error)}
     if not args.no_backup:   # also after a failed build: the sources are what matters
         try:
             steps["backup"] = backup.push(archive)

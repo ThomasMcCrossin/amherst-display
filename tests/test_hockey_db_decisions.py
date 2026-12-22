@@ -114,3 +114,49 @@ def test_decide_checks_the_live_database_then_appends(monkeypatch, tmp_path):
     decisions.load(db, Archive(tmp_path / "sources"))
     lead = db.db.execute("SELECT venue, status, checked_at FROM stream_leads").fetchone()
     assert tuple(lead) == ("Rink", "none_found", second["checked_at"])
+
+
+def move(ref, to):
+    return {"what": "same_game", "source": "mhl", "id": ref, "game": f"mhl:{to}", "by": "tester", "at": 1}
+
+
+def refs(tmp_path, *moves, games):
+    """What each listing points at after a rebuild holding only ``games``."""
+    archive = lines(tmp_path, *moves)
+    db = Db(tmp_path / "x.sqlite")
+    with db.db:
+        decisions.load_games(db, archive)
+        for ref in games:
+            game(db, ref)
+        decisions.load(db, archive)
+    return dict(db.db.execute("SELECT external_id, game FROM game_refs").fetchall())
+
+
+@pytest.mark.parametrize("moves, games, expected", [
+    ([move("1", "2"), move("1", "1"), move("1", "3")], "23", {"1": "mhl:3", "2": "mhl:2", "3": "mhl:3"}),
+    ([move("1", "2"), move("2", "3")], "3", {"1": "mhl:3", "2": "mhl:3", "3": "mhl:3"}),
+    ([move("1", "9"), move("1", "1")], "1", {"1": "mhl:1"}),
+])
+def test_only_the_last_word_on_a_listing_counts(tmp_path, moves, games, expected):
+    assert refs(tmp_path, *moves, games=games) == expected
+
+
+def test_a_loop_stops_the_rebuild(tmp_path):
+    with pytest.raises(ValueError, match="loop"):
+        refs(tmp_path, move("1", "2"), move("2", "1"), games="")
+
+
+def test_decide_refuses_a_loop(monkeypatch, tmp_path):
+    db = Db(tmp_path / "hockey.sqlite")
+    with db.db:
+        for ref in "123":
+            game(db, ref)
+    db.db.close()
+
+    def run(ref, to):
+        return decide(monkeypatch, tmp_path, "same-game", "--source", "mhl", "--id", ref, "--game", f"mhl:{to}")
+
+    assert [run("1", "2")["status"], run("2", "3")["status"]] == ["ok", "ok"]
+    refused = run("3", "1")
+    assert (refused["status"], "loop" in refused["reason"]) == ("refused", True)
+    assert len((tmp_path / "sources" / decisions.NAME).read_text().splitlines()) == 2

@@ -20,6 +20,7 @@ SCHEDULE_SCHEMA = "grayjay_snapshot/v1"
 RESULTS_SCHEMA = "grayjay_results/v1"
 SCHEDULE_KEEP = ("schema", "captured_at", "captured_at_epoch", "window_start", "window_end", "complete", "games")
 SITE = "ccmha.grayjayleagues.com"
+MAIN_FEED = "grayjay_ccmha_main"   # the league's own schedule; other feeds reuse its game ids
 PERIOD_LENGTHS = (600, 720, 900, 1200)
 
 # The seed's replies, in the order they are applied: games before anything that hangs on them.
@@ -119,20 +120,33 @@ def _schedule_game(db: Db, x: dict) -> None:
     away, home = (db.team("ccmha", season, x[f"team_{s}_id"], x.get(f"team_{s}_name") or UNKNOWN,
                           x.get("league_name") or UNKNOWN, hide=_hidden(x, f"team_{s}_team_sys_admin_hide_team"))
                   for s in "ab")
+    if away == home:
+        return
     kind = (x.get("subseason_name") or "").lower()
     kind = "regular" if "regular" in kind else "playoff" if "playoff" in kind else "exhibition" if kind else None
     locked = str(x.get("game_locked")) == "1"
     forfeit = locked and bool(num(x.get("game_forfeit")))
     scored = x.get("goals_a") not in (None, "") and x.get("goals_b") not in (None, "")
     final = locked and (scored or forfeit)
+    tba = num(x.get("game_date_tba")) == 1   # its '00:00:00' is a placeholder
+    start = None if tba else x.get("game_start_time")
     _put_game(db, game, season=season, league=x.get("league_name"), **{"class": kind},
-              starts_at=halifax(x["game_date"], x["game_start_time"]) if x.get("game_start_time") else None,
+              starts_at=halifax(x["game_date"], start) if start else None,
               venue=x.get("venue_name"), home=home, away=away,
               status="final" if final else known.get("status", "scheduled"),
               home_score=num(x["goals_b"]) if final and scored else None,
               away_score=num(x["goals_a"]) if final and scored else None,
               decision="FORFEIT" if forfeit else None)
+    if tba:
+        db.db.execute("UPDATE games SET starts_at = NULL WHERE id = ?", (game,))
+    if final and scored and x.get("game_forfeit") is not None and not forfeit:
+        _withdraw_forfeit(db, game)
     db.ref("ccmha", x["game_id"], game)
+
+
+def _withdraw_forfeit(db: Db, game: str) -> None:
+    """A later final says it was played after all. Only for a game that has its score."""
+    db.db.execute("UPDATE games SET decision = NULL WHERE id = ? AND decision = 'FORFEIT'", (game,))
 
 
 def _header(rows: list[dict]) -> dict:
@@ -180,6 +194,8 @@ def _final_game(db: Db, entry: dict) -> str | None:
               home_score=home["score"] if scored else None, away_score=away["score"] if scored else None,
               decision="FORFEIT" if forfeit else None)
     db.ref("ccmha", entry["game_id"], game)
+    if scored and not forfeit:
+        _withdraw_forfeit(db, game)
     if final:
         _line_score(db, game, home, away, forfeit)
     return game
@@ -330,19 +346,33 @@ def _league_of(db: Db, at: int, rows: list[dict]) -> str:
 
 # --- load ---------------------------------------------------------------------
 
-def _load_schedule(db: Db, data: dict, touched: dict) -> None:
-    for row in data["games"]:
+def _listed(db: Db, rows: list[dict]) -> set[str]:
+    """The games these schedule rows stand for."""
+    return {db.elsewhere("ccmha", x["game_id"]) or f"ccmha:{x['game_id']}" for x in rows if x.get("game_id")}
+
+
+def _load_schedule(db: Db, data: dict, seen: dict) -> None:
+    rows = [row for row in data["games"] if row.get("feed") in (None, MAIN_FEED)]
+    for row in rows:
         _schedule_game(db, row)
+    if (data.get("complete") or {}).get(MAIN_FEED):
+        # A whole read of its window: what earlier files listed no longer counts.
+        seen["window"] = (data["window_start"], data["window_end"])
+        seen["listed"] = _listed(db, rows)
+    else:
+        seen["listed"] |= _listed(db, rows)
 
 
-def _load_results(db: Db, data: dict, touched: dict) -> None:
-    for entry in (data.get("pending") or {}).get("finals") or []:   # listed with a score, details not read yet
+def _load_results(db: Db, data: dict, seen: dict) -> None:
+    pending = (data.get("pending") or {}).get("finals") or []   # listed with a score, details not read yet
+    seen["finals"] |= {f"ccmha:{entry['game_id']}" for entry in [*pending, *data["finals"]]}
+    for entry in pending:
         _final_game(db, entry)
     for entry in data["finals"]:
         game = _final_game(db, entry)
         if game is None:
             continue
-        touched[game] = True
+        seen["touched"][game] = True
         for part, kind in (("goals", "goal"), ("penalties", "penalty")):
             if entry.get(part) is not None:
                 _events(db, game, kind, entry[part])
@@ -365,22 +395,28 @@ def _seed_reply(reply: dict) -> tuple[int, str, tuple] | None:
     return None
 
 
-def _load_seed(db: Db, data: dict, touched: dict) -> None:
+def _load_seed(db: Db, data: dict, seen: dict) -> None:
+    touched = seen["touched"]
     latest = {reply["path"]: reply for reply in data["replies"]}
     found = [(*_seed_reply(reply), reply) for reply in latest.values() if _seed_reply(reply)]
     for _, kind, ids, reply in sorted(found, key=lambda item: item[0]):
         body, at = reply["data"], reply["at"]
         if kind == "schedule":
-            for row in body.get("games") or body.get("games_and_events") or []:
+            found_rows = body.get("games") or body.get("games_and_events") or []
+            for row in found_rows:
                 _schedule_game(db, row)
+            seen["listed"] |= _listed(db, found_rows)
         elif kind == "game":
             _schedule_game(db, body)
+            seen["listed"] |= _listed(db, [body])
             if _known(db, f"ccmha:{ids[0]}"):
                 touched[f"ccmha:{ids[0]}"] = True
         elif kind == "results":
             for rows in body["results"]:
                 if all(str(row.get("game_locked", 1)) == "1" for row in rows):
-                    game = _final_game(db, _header(rows))
+                    header = _header(rows)
+                    seen["finals"].add(f"ccmha:{header['game_id']}")
+                    game = _final_game(db, header)
                     if game:
                         touched[game] = True
         elif kind == "roster":
@@ -421,6 +457,20 @@ def _finish(db: Db, games: list[str]) -> None:
                           (into_period(event["period"], event["clock_s"], period_s, ot_s), event["id"]))
 
 
+def _cancel_gone(db: Db, seen: dict) -> None:
+    """A scheduled game the newest whole read of its date no longer lists is off, unless seen again since.
+
+    The window's end is the first day it does not cover, as the scraper writes it."""
+    if not seen["window"]:
+        return
+    first, after = seen["window"]
+    for row in db.db.execute("SELECT id, starts_at FROM games WHERE id LIKE 'ccmha:%' AND status = 'scheduled' "
+                             "AND starts_at IS NOT NULL ORDER BY id").fetchall():
+        day = datetime.fromtimestamp(row["starts_at"], HALIFAX).date().isoformat()
+        if first <= day < after and row["id"] not in seen["listed"] and row["id"] not in seen["finals"]:
+            db.db.execute("UPDATE games SET status = 'cancelled' WHERE id = ?", (row["id"],))
+
+
 def load(db: Db, archive: Archive) -> None:
     """Every saved file, oldest capture first, so the newest facts win."""
     loaders = (("seed", "grayjay/seed/*.json", _load_seed),
@@ -431,10 +481,11 @@ def load(db: Db, archive: Archive) -> None:
         for path in archive.files(pattern):
             at = int(json.loads(path.read_bytes())["captured_at_epoch"])
             files.append((at, archive.name(path), path, kind, loader))
-    touched: dict[str, bool] = {}
+    seen = {"touched": {}, "window": None, "listed": set(), "finals": set()}
     for at, _, path, kind, loader in sorted(files, key=lambda item: item[:2]):
-        loader(db, db.read(archive, path, "ccmha", kind, at), touched)
-    _finish(db, sorted(touched))
+        loader(db, db.read(archive, path, "ccmha", kind, at), seen)
+    _finish(db, sorted(seen["touched"]))
+    _cancel_gone(db, seen)
 
 
 # --- the one-off seed ---------------------------------------------------------

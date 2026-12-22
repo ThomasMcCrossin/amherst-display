@@ -36,19 +36,30 @@ def ask(b, tmp_path, question):
 
 def test_league_table_record_is_preferred_and_later_tables_are_ignored(store, tmp_path):
     game(store, "old", 100_000, score=(9, 0))
-    game(store, "g", 500_000)
+    game(store, "ccmha:g", 500_000)
     for as_of, w in ((200_000, 3), (300_000, 4), (600_000, 9)):
-        store.put("standings", source="x", league="U11-C", team="hawks", as_of=as_of, gp=6, w=w, l=1, t=1, otl=0,
+        store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=as_of, gp=6, w=w, l=1, t=1, otl=0,
                   pts=9, gf=20, ga=10)
-    got = ask(store, tmp_path, "g")
+    got = ask(store, tmp_path, "ccmha:g")
     assert got["home"]["record"] == {"gp": 6, "w": 4, "l": 1, "t": 1, "otl": 0, "pts": 9, "gf": 20, "ga": 10,
                                      "from": "league table", "as_of": 300_000}
     assert got["away"]["record"] == {"gp": 1, "w": 0, "l": 1, "t": 0, "otl": 0, "pts": None, "gf": 0, "ga": 9,
                                      "from": "our games", "as_of": 100_000}
     assert got["as_of"] == 1_900_000
     assert got["schema"] == "hockey_matchup/v1"
-    assert got["game"] == {"id": "g", "league": "U11-C", "class": "regular", "stage": None, "starts_at": 500_000,
+    assert got["game"] == {"id": "ccmha:g", "league": "U11-C", "class": "regular", "stage": None, "starts_at": 500_000,
                            "venue": "Amherst Stadium", "status": "scheduled", "home_score": None, "away_score": None}
+
+
+def test_a_table_from_the_other_site_or_older_than_our_games_is_not_used(store, tmp_path):
+    for n in (1, 2):
+        game(store, f"ccmha:{n}", n * 100_000, score=(0, 3))
+    game(store, "ccmha:g", 500_000)
+    row = dict(league="U11-C", team="hawks", w=0, l=0, t=0, otl=0, pts=0, gf=0, ga=0)
+    store.put("standings", source="ccmhat", as_of=400_000, gp=0, **row)       # the tournament's empty table
+    store.put("standings", source="ccmha", as_of=150_000, gp=1, **row | {"l": 1})   # before the second game
+    record = ask(store, tmp_path, "ccmha:g")["home"]["record"]
+    assert (record["gp"], record["l"], record["from"]) == (2, 2, "our games")
 
 
 def test_counted_record_form_series_and_last_meeting_at_the_other_rink(store, tmp_path):
@@ -73,10 +84,10 @@ def test_counted_record_form_series_and_last_meeting_at_the_other_rink(store, tm
 
 
 def test_tournament_game_finds_the_table_saved_under_its_division(store, tmp_path):
-    game(store, "g", 500_000, league="Bluenose U11 C")
+    game(store, "ccmhat:g", 500_000, league="Bluenose U11 C")
     store.put("standings", source="ccmhat", league="U11 C", team="hawks", as_of=1, gp=1, w=1, l=0, t=0, otl=0, pts=2,
               gf=3, ga=1)
-    record = ask(store, tmp_path, "g")["home"]["record"]
+    record = ask(store, tmp_path, "ccmhat:g")["home"]["record"]
     assert (record["from"], record["pts"]) == ("league table", 2)
 
 
@@ -202,3 +213,27 @@ def test_incomplete_short_format_and_clashing_boards_have_no_window(store, tmp_p
     assert result == {"games": 7, "with_board_times": 1}
     assert {g["game"]: g["board"] for g in got["games"]} == {
         "half": None, "u9": None, "u7": None, "same1": None, "same2": None, "none": None, "fine": window(304_000)}
+
+
+def test_a_warm_up_or_break_clock_of_full_length_is_not_the_period(store, tmp_path):
+    game(store, "g", 100_000, score=(1, 0))
+    store.db.execute("UPDATE games SET period_s = 900")
+    clocks = ((1, 100_000, 101_200, 900, 0),
+              (2, 101_250, 101_850, 900, 300), (2, 102_000, 102_500, 900, 400), (2, 102_600, 103_300, 400, 0),
+              (3, 104_000, 104_600, 900, 300), (3, 104_700, 105_200, 300, 0), (3, 105_300, 106_200, 900, 0))
+    for seq, (period, at0, at1, c0, c1) in enumerate(clocks):
+        store.put("clock_runs", game="g", seq=seq, period=period, running=1, at_start=at0, at_end=at1, clock_start=c0,
+                  clock_end=c1)
+    store.db.commit()
+    export.write(tmp_path / "hockey.sqlite", tmp_path / "out")
+    board = json.loads((tmp_path / "out/game-times.json").read_text())["games"][0]["board"]
+    assert [board[k] for k in ("p1", "int1", "p2", "int2", "p3", "end")] == [
+        100_000, 101_200, 102_000, 103_300, 104_000, 105_200]
+
+
+def test_a_playoff_card_shows_the_season_record(store, tmp_path):
+    game(store, "a", 100_000, score=(2, 1), league="MHL")
+    game(store, "b", 200_000, score=(0, 1), league="MHL", kind="playoff")
+    game(store, "g", 500_000, league="MHL", kind="playoff")
+    home = ask(store, tmp_path, "g")["home"]
+    assert (home["record"]["w"], home["record"]["l"], home["last_five"]) == (1, 0, ["L", "W"])

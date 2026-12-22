@@ -151,3 +151,30 @@ def test_the_schema_holds_what_the_rules_say(tmp_path):
     with pytest.raises(sqlite3.IntegrityError):
         db.put("games", **final)
     db.put("games", **final, decision="FORFEIT")
+
+
+def test_a_source_on_a_failing_disk_does_not_stop_the_others(root, tmp_path, capsys, monkeypatch):
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    monkeypatch.setenv("HOCKEY_DB_RAMS_DIR", str(locked))
+    locked.chmod(0)
+    try:
+        said = run(capsys, "run", "--no-backup")[1]
+    finally:
+        locked.chmod(0o700)
+    assert said["collect"]["clips"]["failed"].startswith("PermissionError at ")
+    assert said["rebuild"]["rows"]["games"] == 10
+
+
+def test_a_failed_export_is_not_called_a_failed_rebuild(root, capsys, monkeypatch):
+    def broken(database, folder):
+        raise OSError("disk full")
+    monkeypatch.setattr(cli.export, "write", broken)
+    said = run(capsys, "run", "--no-backup")[1]
+    assert "sha256" in said["rebuild"] and said["export"]["failed"].startswith("OSError at ")
+    assert "export" in said["failed"] and "rebuild" not in said["failed"]
+
+
+def test_a_source_name_with_a_typo_is_an_error(root):
+    with pytest.raises(SystemExit):
+        cli.main(["collect", "grayjya"])

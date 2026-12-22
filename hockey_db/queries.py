@@ -58,7 +58,7 @@ def _side(db, game, team: str, before: int, finals: list) -> dict:
     row = db.execute("SELECT name, organization, season FROM teams WHERE id = ?", (team,)).fetchone()
     played = [f for f in finals if team in (f["home"], f["away"]) and f["class"] != "exhibition"]
     return {"team": team, "name": row["name"], **_brand(db, team, row),
-            "record": _record(db, game["league"], team, before, played),
+            "record": _record(db, game, team, before, played),
             "last_five": [_result(f, team) for f in played[:5]]}
 
 
@@ -78,15 +78,19 @@ def _brand(db, team: str, row: sqlite3.Row) -> dict:
     return {**brand, **dict(other)} if other else brand
 
 
-def _record(db, league: str, team: str, before: int, played: list) -> dict | None:
+def _record(db, game: sqlite3.Row, team: str, before: int, played: list) -> dict | None:
     """The league's own table if one was saved before the game, else a count of the finals we hold."""
-    # The tournament site names a game's league 'Bluenose <division>' and its table just '<division>'.
+    # One team plays on both GrayJay sites, so the table has to come from the game's own site. The tournament
+    # site names a game's league 'Bluenose <division>' and its table just '<division>'.
+    league, source = game["league"], game["id"].split(":", 1)[0]
     table = db.execute("""SELECT gp, w, l, t, otl, pts, gf, ga, as_of FROM standings
-                          WHERE team = ? AND league IN (?, ?) AND as_of < ? ORDER BY as_of DESC, source LIMIT 1""",
-                       (team, league, league.removeprefix("Bluenose "), before)).fetchone()
-    if table:
+                          WHERE team = ? AND source = ? AND league IN (?, ?) AND as_of < ?
+                          ORDER BY as_of DESC LIMIT 1""",
+                       (team, source, league, league.removeprefix("Bluenose "), before)).fetchone()
+    counted = [f for f in played if f["league"] == league and f["class"] != "playoff"]   # a record is the season's
+    behind = table and table["gp"] < sum(f["class"] == "regular" for f in counted)   # saved before the newest games
+    if table and not behind:
         return {**{k: table[k] for k in TABLE}, "from": "league table", "as_of": table["as_of"]}
-    counted = [f for f in played if f["league"] == league]
     if not counted:
         return None
     record = dict.fromkeys(TABLE, 0) | {"pts": None}
