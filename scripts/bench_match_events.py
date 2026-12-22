@@ -49,6 +49,8 @@ PHASES = (
     ("vision", "_locate_goals_by_vision"),
 )
 
+VISION_ENV = ("SCOREBUG_VISION_BASE_URL", "SCOREBUG_VISION_MODEL", "SCOREBUG_VISION_API_KEY")
+
 
 def _cpu_seconds() -> float:
     me = resource.getrusage(resource.RUSAGE_SELF)
@@ -88,17 +90,10 @@ def _load_inputs(game_dir: Path, offset: float, duration: float) -> tuple[list, 
     return readings, events
 
 
-def _vision_env() -> None:
-    """Same vision endpoint as the postgame runner (ollama-cloud DeepSeek Flash, low think)."""
-    os.environ.setdefault("SCOREBUG_VISION_BASE_URL", "https://ollama.com/v1")
-    os.environ.setdefault("SCOREBUG_VISION_MODEL", "deepseek-v4.1-flash:1017")
+def _missing_vision_env() -> list[str]:
+    """The vision route comes from the caller; there is no default model or provider here."""
     os.environ.setdefault("SCOREBUG_VISION_THINK", "low")
-    if os.environ.get("SCOREBUG_VISION_API_KEY"):
-        return
-    env_file = Path(os.environ.get("RAMS_VISION_ENV_FILE", Path.home() / ".config/curlys/ollama-cloud/active.env"))
-    for line in env_file.read_text().splitlines() if env_file.exists() else []:
-        if line.startswith("OLLAMA_CLOUD_API_KEY="):
-            os.environ["SCOREBUG_VISION_API_KEY"] = line.split("=", 1)[1].strip().strip('"').strip("'")
+    return [name for name in VISION_ENV if not os.environ.get(name)]
 
 
 def _compare(a: Path, b: Path) -> bool:
@@ -154,13 +149,15 @@ def main() -> int:
         ap.error("--out is required unless --compare-with is used")
     if args.game_dir is None or args.video is None:
         ap.error("--game-dir and --video are required unless --compare-with is used")
+    missing = _missing_vision_env()
+    if missing:
+        ap.error(f"set {', '.join(missing)} to the vision route to time")
 
     out = args.out.resolve()
     for sub in ("data", "game", "output"):
         (out / sub).mkdir(parents=True, exist_ok=True)
     # Live progress from the pipeline lands here, never in the production status file.
     os.environ["PIPELINE_PROGRESS_JSON"] = str(out / "progress.json")
-    _vision_env()
 
     sys.path.insert(0, str(REPO))
     import config  # noqa: PLC0415

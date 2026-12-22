@@ -43,8 +43,9 @@ OUT=~/.local/state/watch-rams/issue-48/match
 The game folder is read only; everything the pipeline writes (events, normalization and matching
 logs, `goal_locator.json`, the live progress file) goes to `--out`. `bench.json` per run holds
 wall/CPU seconds per phase, the load average, the vision usage and the placed events.
-Vision calls use the postgame runner's endpoint (ollama-cloud DeepSeek Flash, low think), read
-from `~/.config/curlys/ollama-cloud/active.env`.
+Vision calls go to the route the caller names: set `SCOREBUG_VISION_BASE_URL`,
+`SCOREBUG_VISION_MODEL` and `SCOREBUG_VISION_API_KEY` first (the script has no default and exits
+without them). `SCOREBUG_VISION_THINK` defaults to `low`. Compare runs on the same route.
 
 ## Before and after
 
