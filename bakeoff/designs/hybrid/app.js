@@ -519,5 +519,6 @@ load();
 setInterval(load,REFRESH);
 setInterval(function(){if(B)tick();},1000);
 setInterval(function(){if(B)render();},30000); /* calendar roll-over: re-picks mode when midnight passes or a game ends */
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(B){fitText();buildTicker(true);}});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(B)buildTicker(true);});
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fitText); /* re-measure in the real font */
 })();
