@@ -11,13 +11,14 @@ const HYBRID = path.join(ROOT, 'bakeoff', 'designs', 'hybrid');
 const SHOTS = process.env.FINAL_CARD_SHOTS; // optional directory for screenshots
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
 
-// Repo fonts stand in for the page's web fonts. Semi Condensed is wider than the real Condensed, so the fit check is stricter.
-const face = async (family, file, weight) =>
-  `@font-face{font-family:"${family}";font-weight:${weight};src:url(data:font/ttf;base64,${(await fs.readFile(path.join(ROOT, 'assets', 'fonts', file))).toString('base64')})}`;
+// Repo fonts stand in for the page's web fonts, never narrower than the real ones: Semi Condensed is wider than Condensed,
+// and is enlarged to stand in for regular-width Barlow.
+const face = async (family, file, weight, size = 100) =>
+  `@font-face{font-family:"${family}";font-weight:${weight};size-adjust:${size}%;src:url(data:font/ttf;base64,${(await fs.readFile(path.join(ROOT, 'assets', 'fonts', file))).toString('base64')})}`;
 
 let server, browser, base, fontCss, board;
 before(async () => {
-  fontCss = await face('Barlow Condensed', 'BarlowSemiCondensed-SemiBold.ttf', '600 800') + await face('Barlow', 'BarlowSemiCondensed-SemiBold.ttf', '500 700');
+  fontCss = await face('Barlow Condensed', 'BarlowSemiCondensed-SemiBold.ttf', '600 800') + await face('Barlow', 'BarlowSemiCondensed-SemiBold.ttf', '500 700', 112);
   server = http.createServer(async (req, res) => {
     const { pathname } = new URL(req.url, 'http://x');
     if (pathname === '/data/board.json') return res.end(JSON.stringify(board));
@@ -132,4 +133,12 @@ test('a shootout adds the decider the goal list leaves out, for the team that wo
   assert.deepEqual(won.problems, []);
   const lost = await finalCard('so-loss', { goals, score: [6, 7], ot_so: 'SO', result: 'SOL' });
   assert.equal(lost.goals.at(-1), 'YAR SO Shootout winner');
+  const scoreless = await finalCard('so-1-0', { goals: [], score: [1, 0], ot_so: 'SO' });
+  assert.deepEqual(scoreless.goals, ['AMH SO Shootout winner']);
+});
+
+test('a later overtime period fits beside the scorer', async () => {
+  const card = await finalCard('double-ot', { goals: [...DEC_18.slice(0, 12), amh('2nd OT', '16:16', 'Brock Lyons')], score: [7, 6], ot_so: 'OT' });
+  assert.equal(card.goals.at(-1), 'AMH 2OT 16:16 Brock Lyons');
+  assert.deepEqual(card.problems, []);
 });

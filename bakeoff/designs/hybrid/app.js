@@ -193,16 +193,17 @@ function fitText(){
   });
 }
 function initial(n){var a=String(n||'').trim().split(' ');return a.length>1?a[0].charAt(0)+'. '+a.slice(1).join(' '):a[0];}
+function surname(n){return String(n||'').trim().split(' ').slice(1).join(' ')||n;}
 /* Every goal of the game, both teams. Up to 6 get one line each with assists; more go in two columns without them. */
 function goalsHtml(g){
   var list=(g.goals||[]).slice(),won=g.result==='W',two,rows;
   /* the league's goal list leaves out the shootout decider that the final score counts */
-  if(g.ot_so==='SO'&&list.length)list.push({mine:won,team:won?B.team.abbr:(g.opp||{}).abbr,period:'SO',time:'',scorer:'Shootout winner'});
+  if(g.ot_so==='SO'&&g.goals)list.push({mine:won,team:won?B.team.abbr:(g.opp||{}).abbr,period:'SO',time:'',scorer:'Shootout winner'});
   two=list.length>6;rows=two?Math.ceil(list.length/2):list.length;
   var h=list.map(function(x){
     var as=two?[]:(x.assists||[]),pp=x.pp?'<small>PP</small>':'',so=x.period==='SO';
-    function who(f){return esc(so?x.scorer:f(x.scorer))+(as.length?'<small>'+esc(as.map(f).join(', '))+'</small>':'')+pp;}
-    return '<div class="g'+(x.mine?' mine':'')+'"><span class="tm0">'+esc(x.team)+'</span><span class="pd">'+esc(String(x.period).replace('1st OT','OT'))+' '+esc(x.time)+'</span>'+fitTag('span','who',who(String),who(initial))+'</div>';
+    function who(f,fa){return esc(so?x.scorer:f(x.scorer))+(as.length?'<small>'+esc(as.map(fa).join(', '))+'</small>':'')+pp;}
+    return '<div class="g'+(x.mine?' mine':'')+'"><span class="tm0">'+esc(x.team)+'</span><span class="pd">'+esc(String(x.period).replace(/^(\d+)\w+ OT$/,function(_,n){return (n==='1'?'':n)+'OT';}))+' '+esc(x.time)+'</span>'+fitTag('span','who',who(String,String),who(initial,surname))+'</div>';
   }).join('');
   return {rows:rows,html:h&&'<div class="gl'+(two?' gl2':'')+(rows>7?' dense':'')+'" style="--rows:'+rows+'">'+h+'</div>'};
 }
