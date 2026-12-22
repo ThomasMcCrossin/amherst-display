@@ -1,0 +1,14 @@
+[Unit]
+Description=Nightly hockey database: collect, rebuild, export and encrypted backup (amherst-display#97)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/amherst-display/runtime
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=%h/.local/share/amherst-display/runtime/ops/runtime/checkout_guard.sh hockey-db.service
+ExecStart=/usr/bin/python3 -m hockey_db run
+UMask=0077
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=45min
+NoNewPrivileges=true

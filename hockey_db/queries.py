@@ -1,0 +1,142 @@
+"""Read-only questions for Game TV. Each takes an open connection (hockey_db.build.read_only).
+
+Nothing here reads a person, so no answer can name one.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+import time
+
+STADIUM = "Amherst Stadium"
+STILL_ON_S = 3 * 3600   # a game that started this recently may still be on the ice
+TABLE = ("gp", "w", "l", "t", "otl", "pts", "gf", "ga")
+
+
+def matchup(db: sqlite3.Connection, game_id: str) -> dict | None:
+    """The card for one game: both teams' colours, records and form, and how they have done against each other.
+
+    Only games before this one count. None when there is no such game."""
+    game = db.execute("""SELECT id, season, league, class, stage, starts_at, venue, status, home_score, away_score,
+                         home, away FROM games WHERE id = ?""", (game_id,)).fetchone()
+    if not game:
+        return None
+    home, away = game["home"], game["away"]
+    before = game["starts_at"] if game["starts_at"] is not None else 2**62   # no time yet: still to come
+    # Newest first. A forfeit with no score has no result to count.
+    finals = db.execute("""
+        SELECT id, league, class, starts_at, home, away, home_score, away_score, decision FROM games
+        WHERE status = 'final' AND home_score IS NOT NULL AND season = ? AND starts_at < ?
+          AND (home IN (?, ?) OR away IN (?, ?))
+        ORDER BY starts_at DESC, id DESC""", (game["season"], before, home, away, home, away)).fetchall()
+    meetings = [f for f in finals if {f["home"], f["away"]} == {home, away}]
+    series = [_result(f, home) for f in meetings if f["class"] != "exhibition"]
+    last = meetings[0] if meetings else None
+    keys = ("id", "league", "class", "stage", "starts_at", "venue", "status", "home_score", "away_score")
+    return {
+        "schema": "hockey_matchup/v1",
+        "as_of": db.execute("SELECT MAX(captured_at) FROM source_files").fetchone()[0],
+        "game": {k: game[k] for k in keys},
+        "home": _side(db, game, home, before, finals),
+        "away": _side(db, game, away, before, finals),
+        "last_meeting": None if not last else {
+            "game": last["id"], "starts_at": last["starts_at"], "home_team": last["home"],
+            "away_team": last["away"], "home_score": last["home_score"], "away_score": last["away_score"]},
+        "season_series": {"games": len(series), "home_wins": series.count("W"), "away_wins": series.count("L"),
+                          "ties": series.count("T")},
+    }
+
+
+def _result(final: sqlite3.Row, team: str) -> str:
+    ours, theirs = final["home_score"], final["away_score"]
+    if final["away"] == team:
+        ours, theirs = theirs, ours
+    return "W" if ours > theirs else "L" if ours < theirs else "T"
+
+
+def _side(db, game, team: str, before: int, finals: list) -> dict:
+    row = db.execute("SELECT name, organization, season FROM teams WHERE id = ?", (team,)).fetchone()
+    played = [f for f in finals if team in (f["home"], f["away"]) and f["class"] != "exhibition"]
+    return {"team": team, "name": row["name"], **_brand(db, team, row),
+            "record": _record(db, game["league"], team, before, played),
+            "last_five": [_result(f, team) for f in played[:5]]}
+
+
+def _brand(db, team: str, row: sqlite3.Row) -> dict:
+    """The team's own brand, or the colours and logo of the same club's other team that season."""
+    own = db.execute('SELECT short_name, "primary", secondary, logo_path FROM brands WHERE team = ?',
+                     (team,)).fetchone()
+    empty = {"short_name": None, "primary": None, "secondary": None, "logo_path": None}
+    brand = {**(dict(own) if own else empty), "brand_from": None}
+    if brand["primary"] or brand["logo_path"]:
+        return brand
+    other = db.execute("""SELECT b.team AS brand_from, b."primary", b.secondary, b.logo_path
+                          FROM brands b JOIN teams t ON t.id = b.team
+                          WHERE t.organization = ? AND t.season = ?
+                            AND (b."primary" IS NOT NULL OR b.logo_path IS NOT NULL) ORDER BY b.team LIMIT 1""",
+                       (row["organization"], row["season"])).fetchone()
+    return {**brand, **dict(other)} if other else brand
+
+
+def _record(db, league: str, team: str, before: int, played: list) -> dict | None:
+    """The league's own table if one was saved before the game, else a count of the finals we hold."""
+    # The tournament site names a game's league 'Bluenose <division>' and its table just '<division>'.
+    table = db.execute("""SELECT gp, w, l, t, otl, pts, gf, ga, as_of FROM standings
+                          WHERE team = ? AND league IN (?, ?) AND as_of < ? ORDER BY as_of DESC, source LIMIT 1""",
+                       (team, league, league.removeprefix("Bluenose "), before)).fetchone()
+    if table:
+        return {**{k: table[k] for k in TABLE}, "from": "league table", "as_of": table["as_of"]}
+    counted = [f for f in played if f["league"] == league]
+    if not counted:
+        return None
+    record = dict.fromkeys(TABLE, 0) | {"pts": None}
+    for final in counted:
+        result = _result(final, team)
+        if result == "L" and league == "MHL" and final["decision"] in ("OT", "SO"):
+            result = "OTL"
+        record["gp"] += 1
+        record[result.lower()] += 1
+        at_home = final["home"] == team
+        record["gf"] += final["home_score" if at_home else "away_score"]
+        record["ga"] += final["away_score" if at_home else "home_score"]
+    return {**record, "from": "our games", "as_of": counted[0]["starts_at"]}
+
+
+def next_games(db: sqlite3.Connection, now: int, venue: str = STADIUM, limit: int = 5) -> list[dict]:
+    """The next scheduled games at a rink, soonest first, counting one that started in the last three hours."""
+    found = db.execute("""
+        SELECT g.id AS game, g.starts_at, g.league, h.name AS home, a.name AS away
+        FROM games g JOIN teams h ON h.id = g.home JOIN teams a ON a.id = g.away
+        WHERE g.status = 'scheduled' AND g.starts_at >= ? AND instr(lower(g.venue), lower(?))
+        ORDER BY g.starts_at, g.id LIMIT ?""", (now - STILL_ON_S, venue, max(limit, 0))).fetchall()
+    return [dict(row) for row in found]
+
+
+def _ask(root, question):
+    from hockey_db.build import read_only
+    db = read_only(root / "hockey.sqlite")
+    try:
+        return question(db)
+    finally:
+        db.close()
+
+
+def _matchup_command(args, root, archive) -> dict:
+    card = _ask(root, lambda db: matchup(db, args.game_id))
+    return {"status": "ok", "matchup": card} if card else {"status": "refused", "reason": "no such game"}
+
+
+def _next_command(args, root, archive) -> dict:
+    now = int(time.time())
+    return {"status": "ok", "games": _ask(root, lambda db: next_games(db, now, args.venue, args.limit))}
+
+
+def add_commands(commands) -> None:
+    """The two questions as command line commands."""
+    command = commands.add_parser("matchup", help="the matchup card for one game")
+    command.add_argument("game_id", metavar="GAME_ID")
+    command.set_defaults(run=_matchup_command)
+    command = commands.add_parser("next-games", help="the next games at a rink")
+    command.add_argument("--venue", default=STADIUM)
+    command.add_argument("--limit", type=int, default=5)
+    command.set_defaults(run=_next_command)
