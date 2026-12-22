@@ -184,17 +184,40 @@ function tixHtml(){
    '<div class="t3"><span>Adult $15</span><span>Child 5 to 12 $10</span><span>4 and under free</span></div></div>'+
    '<div class="tq rise" style="--i:2"><img src="qr-tickets.svg" alt=""><div class="scan">Scan to buy</div><div class="url">'+TIX_URL+'</div><div class="nr">No refunds on online orders.</div></div></div>';
 }
+/* Text that must never clip: shows `full`, and fitText() swaps in `short` when the line is too wide. Both are escaped HTML. */
+function fitTag(tag,cls,full,short){return '<'+tag+' class="'+cls+' fit" data-full="'+esc(full)+'" data-short="'+esc(short)+'">'+full+'</'+tag+'>';}
+function fitText(){
+  [].forEach.call(document.querySelectorAll('#stage .fit'),function(el){
+    el.innerHTML=el.dataset.full;
+    if(el.scrollWidth>el.clientWidth)el.innerHTML=el.dataset.short;
+  });
+}
+function initial(n){var a=String(n||'').trim().split(' ');return a.length>1?a[0].charAt(0)+'. '+a.slice(1).join(' '):a[0];}
+function surname(n){return String(n||'').trim().split(' ').slice(1).join(' ')||n;}
+/* Every goal of the game, both teams. Up to 6 get one line each with assists; more go in two columns without them. */
+function goalsHtml(g){
+  var list=(g.goals||[]).slice(),won=g.result==='W',two,rows;
+  /* the league's goal list leaves out the shootout decider that the final score counts */
+  if(g.ot_so==='SO'&&g.goals)list.push({mine:won,team:won?B.team.abbr:(g.opp||{}).abbr,period:'SO',time:'',scorer:'Shootout winner'});
+  two=list.length>6;rows=two?Math.ceil(list.length/2):list.length;
+  var h=list.map(function(x){
+    var as=two?[]:(x.assists||[]),pp=x.pp?'<small>PP</small>':'',so=x.period==='SO';
+    function who(f,fa){return esc(so?x.scorer:f(x.scorer))+(as.length?'<small>'+esc(as.map(fa).join(', '))+'</small>':'')+pp;}
+    return '<div class="g'+(x.mine?' mine':'')+'"><span class="tm0">'+esc(x.team)+'</span><span class="pd">'+esc(String(x.period).replace(/^(\d+)\w+ OT$/,function(_,n){return (n==='1'?'':n)+'OT';}))+' '+esc(x.time)+'</span>'+fitTag('span','who',who(String,String),who(initial,surname))+'</div>';
+  }).join('');
+  return {rows:rows,html:h&&'<div class="gl'+(two?' gl2':'')+(rows>7?' dense':'')+'" style="--rows:'+rows+'">'+h+'</div>'};
+}
 function lastHtml(m){
   var g=(m.game&&m.game.rec)||(B.recent||[])[0];if(!g)return '';
   var win=g.result==='W',ot=g.ot_so?(' / '+g.ot_so):'',o=g.opp||{};
   function tm(abbr,logo,sc,w){return '<div class="tm">'+disc(logo)+'<div class="a">'+esc(abbr)+'</div><div class="s '+(w?'w':'l')+'">'+esc(sc)+'</div></div>';}
   var us=tm('AMH',B.team.logo_url,g.score['for'],win),th=tm(o.abbr,o.logo_url,g.score.against,!win);
   var chips=(B.recent||[]).slice(0,5).map(function(r){return '<div class="chip '+rcls(r.result)+'"><b>'+r.score['for']+'-'+r.score.against+'</b><span>'+(r.home?'vs ':'@ ')+esc((r.opp||{}).abbr)+'</span></div>';}).join('');
-  var stars=(g.three_stars||[]).slice(0,3).map(function(s,i){return '<div class="star rise" style="--i:'+(i+1)+'"><div class="ph">'+img('https://assets.leaguestat.com/mhl/240x240/'+s.id+'.jpg')+'</div><div class="sn">&#9733; '+s.star+'</div><div class="nm">'+esc(s.name)+'</div><div class="ln">'+esc(s.team)+' &middot; '+esc(trunc(s.line||'',22))+'</div></div>';}).join('');
-  var gl=(g.goals||[]).slice(0,5).map(function(x){return '<div class="g'+(x.mine?' mine':'')+'"><span class="tm0">'+esc(x.team)+'</span><span class="pd">'+esc(x.period)+' '+esc(x.time)+'</span><span class="who">'+esc(x.scorer)+(x.assists&&x.assists.length?'<small>'+esc(trunc(x.assists.join(', '),34))+'</small>':'')+(x.pp?'<small>PP</small>':'')+'</span></div>';}).join('');
+  var stars=(g.three_stars||[]).slice(0,3).map(function(s,i){return '<div class="star rise" style="--i:'+(i+1)+'"><div class="ph">'+img('https://assets.leaguestat.com/mhl/240x240/'+s.id+'.jpg')+'</div><div class="sn">&#9733; '+s.star+'</div>'+fitTag('div','nm',esc(s.name),esc(initial(s.name)))+'<div class="ln">'+esc(s.team)+' &middot; '+esc(trunc(s.line||'',22))+'</div></div>';}).join('');
+  var gl=goalsHtml(g),tight=gl.rows>10;
   var left=g.home?th:us,right=g.home?us:th; /* visitors on the left, as on the tape */
   return hd('FINAL',niceKey(g.date).toUpperCase()+' · '+(g.home?'AT HOME':'ON THE ROAD'))+'<div class="lg"><div class="sc rise"><div class="fin">FINAL'+esc(ot)+'</div><div class="fin2">'+esc(String(g.venue||'').toUpperCase())+(has(g.attendance)?' &middot; '+esc(g.attendance)+' FANS':'')+'</div><div class="teams">'+left+right+'</div><div class="res5"><div class="rh">LAST 5 RESULTS</div><div class="chips">'+chips+'</div></div></div>'+
-   '<div class="rt">'+(stars?'<div class="stars">'+stars+'</div>':'')+(gl?'<div class="goals rise" style="--i:4"><div class="gh">SCORING</div>'+gl+'</div>':'')+'</div></div>';
+   '<div class="rt'+(tight?' tight':'')+'">'+(stars?'<div class="stars">'+stars+'</div>':'')+(gl.html?'<div class="goals rise" style="--i:4"><div class="gh">SCORING</div>'+gl.html+'</div>':'')+'</div></div>';
 }
 function standingsHtml(){
   var d=myDiv();if(!d)return '';
@@ -459,7 +482,7 @@ function render(){
   var previousSeq=seq.join(',');
   var onStories=cur>=0&&seq[cur]==='stories';
   var storiesPage=onStories?(freshStories?0:Math.max(0,storyPage-1)):null;
-  fillAll(storiesPage);buildBug();buildTicker(false);
+  fillAll(storiesPage);fitText();buildBug();buildTicker(false);
   if(cur>=0&&cur<seq.length&&seq.join(',')===previousSeq){
     var hadPendingShow=cancelTransition();
     for(var i=0;i<panels.length;i++)panels[i].className=i===cur?'panel active':'panel';
@@ -498,4 +521,5 @@ setInterval(load,REFRESH);
 setInterval(function(){if(B)tick();},1000);
 setInterval(function(){if(B)render();},30000); /* calendar roll-over: re-picks mode when midnight passes or a game ends */
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(B)buildTicker(true);});
+if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',fitText); /* re-measure in the real font */
 })();
