@@ -184,26 +184,23 @@ snapshot or a card that expired while the agents ran is retryable too, with no t
 refusal: only the factual gate refusing the reviewed content settles a game's archive. Before any
 inference the run checks that the Pi is on Game TV rotation; when someone has tuned it to
 another channel (a live stream, for example) the tick records a retryable `kiosk` failure,
-buys no generation or review, and exits 75 (the unit's `SuccessExitStatus`) so the next
+buys no review, and exits 75 (the unit's `SuccessExitStatus`) so the next
 tick retries without the unit entering failed.
 
 A new run refetches HockeyTech schedules, standings, skater and goalie stats and every
-completed Ramblers game sheet in an isolated directory. The generation agent
-(`opencode-go/deepseek-v4.1-flash` at `high` reasoning via no-tools Pi) composes
-angles from verified facts about the same player. A separate independent high-effort
+completed Ramblers game sheet in an isolated directory. An independent high-effort
 first-party Antigravity review (`agy --model gemini-helium-high`, never `--agent`) ranks
-the full pool, with a 10-minute budget per call so a long post-game review is not killed
-early. The generation wire trace must confirm its provider, model, effort, zero tools and
-standard/default tier; the Antigravity stream trace must confirm the first-party init model
+the pool of verified facts, with a 10-minute budget per call so a long post-game review is
+not killed early. The Antigravity stream trace must confirm the first-party init model
 (`gemini-helium-high`, launched with `--effort high`), `SUCCESS`, zero tool calls and no
-working-directory change. Both reject
+working-directory change. The model policy rejects
 OpenAI/Codex, `kimi-k3`, direct `deepseek/*`, Claude, retired `xai`/Grok, `ultrafast`, and
 third-party-router frontier/Gemini models such as `opencode-go/gemini-*`. The validator approves the review against the exact
 candidate pool the reviewer received and accepts only referenced facts, re-checking their
-freshness at the publication clock. A fact that expires or goes stale between generation
+freshness at the publication clock. A fact that expires or goes stale between review
 and publication is a freshness failure, not a malformed answer: the attempt is recorded as
 retryable with a non-reusable stage, so the next tick starts from a fresh snapshot and a
-new generation instead of blaming the agent or writing a terminal record.
+new review instead of blaming the agent or writing a terminal record.
 Approved cards expire by the next scheduled game or seven days after the final,
 whichever comes first. Standalone crowd counts are assigned to the attendance visual.
 
