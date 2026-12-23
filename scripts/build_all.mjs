@@ -9,7 +9,7 @@ import { buildMHLStandings } from './standings.mjs';
 import { buildRamblersICS } from './ics.mjs';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
-const OUTPUTS = ['games.json', 'next_games.json', 'standings_mhl.json', 'ccmha_games.json', 'league_stats.json',
+const OUTPUTS = ['games.json', 'next_games.json', 'standings_mhl.json', 'league_stats.json',
   'games', 'rosters', 'assets/headshots', 'assets/standings', 'metadata_build.json', 'monitor_plan.json',
   'ramblers.ics', 'data/ramblers.ics'];
 const writeJSON = (file, data) => fs.writeFile(file, JSON.stringify(data, null, 2) + '\n');
@@ -40,8 +40,8 @@ export async function buildAll() {
     for (const file of OUTPUTS) await copyIfPresent(path.join(ROOT, file), path.join(stage, file));
     process.env.METADATA_OUTPUT_DIR = stage;
     process.chdir(stage);
-    const [{ buildRosters }, { buildRamblersGames }, { buildLeagueStats }, { fetchCCMHAGames }, { snapshotStandings }] = await Promise.all([
-      import('./rosters.mjs'), import('./games.mjs'), import('./league_stats.mjs'), import('./ccmha.mjs'), import('./snap_standings.mjs')
+    const [{ buildRosters }, { buildRamblersGames }, { buildLeagueStats }, { snapshotStandings }] = await Promise.all([
+      import('./rosters.mjs'), import('./games.mjs'), import('./league_stats.mjs'), import('./snap_standings.mjs')
     ]);
     const warnings = [];
     await buildRosters();
@@ -63,12 +63,6 @@ export async function buildAll() {
     }, warnings);
     await writeJSON('standings_mhl.json', await buildMHLStandings({ nameToSlug }));
     await buildLeagueStats();
-    // One GrayJay fetcher (my-web-scrapers#652): only the nightly schedule may ask; any other build keeps the last file.
-    if (process.env.CCMHA_FETCH === '1') await optionalStage('ccmha', async () => {
-      const games = await fetchCCMHAGames({ daysAhead: 7 });
-      await writeJSON('ccmha_games.json', { generated_at: new Date().toISOString(), timezone: 'America/Halifax', games });
-    }, warnings);
-    else console.log('[CCMHA] Not the nightly schedule; prior data kept');
     await writeJSON('games.json', schedule.games);
     const ics = buildRamblersICS(schedule.games.events, { seasonLabel: config.season_label,
       results: new Map(gameData.games.map(game => [String(game.game_id), game])) });
