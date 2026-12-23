@@ -28,10 +28,10 @@ def snapshot(*games, **changes):
             "complete": {"grayjay_ccmha_main": True}, "games": list(games), **changes}
 
 
-def test_file_keeps_its_shape():
+def test_file_shape_with_the_second_listed_team_at_home():
     assert ccmha.build(snapshot(game()), NOW) == {
         "generated_at": "2027-01-02T10:12:00.000Z", "timezone": "America/Halifax",
-        "games": [{"league": "U15-AA", "home_team": "Visitors", "away_team": "Hosts",
+        "games": [{"league": "U15-AA", "home_team": "Hosts", "away_team": "Visitors",
                    "start": "2027-01-02T12:00:00-04:00", "end": "2027-01-02T13:30:00-04:00",
                    "location": "Amherst Stadium", "source": "ccmha"}]}
 

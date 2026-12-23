@@ -47,13 +47,12 @@ def build(snapshot: dict, now: datetime) -> dict:
 
     games = []
     for row in snapshot["games"]:
-        home, away = (row["team_a_name"] or "").strip(), (row["team_b_name"] or "").strip()
+        away, home = (row["team_a_name"] or "").strip(), (row["team_b_name"] or "").strip()  # visitor first
         if (row["feed"] != FEED or VENUE not in (row["venue_name"] or "").lower() or not (home and away)
                 or not row["starts_at"] or not today.isoformat() <= row["day"] <= last.isoformat()):
             continue
         games.append({
             "league": (row["league_name"] or "CCMHA").strip(),
-            # GrayJay lists the visitor first. The file has always called that side home_team; readers rely on it.
             "home_team": home,
             "away_team": away,
             "start": row["starts_at"],
