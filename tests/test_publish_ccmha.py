@@ -53,7 +53,7 @@ def test_the_day_is_the_halifax_day():
 
 @pytest.mark.parametrize("changes", [
     {"schema": "grayjay_snapshot/v2"}, {"complete": {"grayjay_ccmha_main": False}}, {"complete": {}},
-    {"captured_at": "2026-12-31T18:00:00-04:00"}, {"window_end": "2027-01-08"}])
+    {"captured_at": "2026-12-31T18:00:00-04:00"}, {"window_end": "2027-01-09"}])
 def test_a_bad_or_old_snapshot_is_refused(changes):
     with pytest.raises(ccmha.Refused):
         ccmha.build(snapshot(game(), **changes), NOW)

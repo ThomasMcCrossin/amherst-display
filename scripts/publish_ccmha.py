@@ -42,7 +42,7 @@ def build(snapshot: dict, now: datetime) -> dict:
         raise Refused(f"the snapshot is from {snapshot['captured_at']}, which is too old")
     today = now.astimezone(HALIFAX).date()
     last = today + timedelta(days=DAYS_AHEAD)
-    if snapshot["window_end"] < last.isoformat():
+    if snapshot["window_end"] <= last.isoformat():  # that day itself is not in the snapshot
         raise Refused("the snapshot stops before the end of the week")
 
     games = []
