@@ -10,10 +10,6 @@
     "snap": "node scripts/snap_standings.mjs"
   },
   "dependencies": {
-    "cheerio": "^1.0.0-rc.12",
-    "date-fns": "^3.6.0",
-    "date-fns-tz": "^3.2.0",
-    "node-fetch": "^3.3.2",
     "playwright": "^1.64.1"
   },
   "engines": {

@@ -300,9 +300,16 @@
     const cacheKey = 'cache_' + path.replace(/[^a-z0-9]/gi, '_');
 
     try {
-      const resp = await fetch(url, { cache: 'no-store' });
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      const data = await resp.json();
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      let data;
+      try {
+        const resp = await fetch(url, { cache: 'no-store', signal: controller.signal });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        data = await resp.json();
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       // Cache successful response
       try {

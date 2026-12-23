@@ -669,58 +669,61 @@ export async function scrapeRamblersBoxScores(options = {}) {
     args: ['--no-sandbox', '--disable-setuid-sandbox']
   });
 
-  const context = await browser.newContext({
-    viewport: { width: 1920, height: 1080 }
-  });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 1920, height: 1080 }
+    });
 
-  const page = await context.newPage();
-  const boxScores = [];
+    const page = await context.newPage();
+    const boxScores = [];
 
-  for (const game of gamesToScrape) {
-    console.log(`[boxscores] Scraping game ${game.game_id}...`);
-    const boxScore = await scrapeGameBoxScore(page, game.game_id, game.is_home_game);
-    boxScores.push(boxScore);
+    for (const game of gamesToScrape) {
+      console.log(`[boxscores] Scraping game ${game.game_id}...`);
+      const boxScore = await scrapeGameBoxScore(page, game.game_id, game.is_home_game);
+      boxScores.push(boxScore);
 
-    // Rate limiting
-    await new Promise(resolve => setTimeout(resolve, 500));
-  }
-
-  await browser.close();
-  if (boxScores.some(score => score.error)) throw new Error('Optional box score acquisition incomplete; retaining previous enrichments');
-
-  // Merge box score data with existing games data
-  const enhancedGames = gamesData.games.map(game => {
-    const boxScore = boxScores.find(bs => bs.game_id === game.game_id);
-    if (boxScore && !boxScore.error) {
-      return {
-        ...game,
-        box_score: {
-          shots_by_period: boxScore.shots_by_period,
-          scoring_by_period: boxScore.scoring_by_period,
-          power_play_summary: boxScore.power_play_summary,
-          goaltenders: boxScore.goaltenders,
-          shootout: boxScore.shootout,
-          three_stars: boxScore.three_stars,
-          penalties: boxScore.penalties || []
-        },
-        game_info: boxScore.game_info
-      };
+      // Rate limiting
+      await new Promise(resolve => setTimeout(resolve, 500));
     }
-    return game;
-  });
 
-  const output = {
-    ...gamesData,
-    updated_at: nowISO(),
-    games: enhancedGames
-  };
+    if (boxScores.some(score => score.error)) throw new Error('Optional box score acquisition incomplete; retaining previous enrichments');
 
-  // Write enhanced games file
-  const outputPath = path.join(ROOT_DIR, 'games', 'amherst-ramblers.json');
-  await fs.writeFile(outputPath, JSON.stringify(output, null, 2));
-  console.log(`[boxscores] Updated games/amherst-ramblers.json with box score data`);
+    // Merge box score data with existing games data
+    const enhancedGames = gamesData.games.map(game => {
+      const boxScore = boxScores.find(bs => bs.game_id === game.game_id);
+      if (boxScore && !boxScore.error) {
+        return {
+          ...game,
+          box_score: {
+            shots_by_period: boxScore.shots_by_period,
+            scoring_by_period: boxScore.scoring_by_period,
+            power_play_summary: boxScore.power_play_summary,
+            goaltenders: boxScore.goaltenders,
+            shootout: boxScore.shootout,
+            three_stars: boxScore.three_stars,
+            penalties: boxScore.penalties || []
+          },
+          game_info: boxScore.game_info
+        };
+      }
+      return game;
+    });
 
-  return output;
+    const output = {
+      ...gamesData,
+      updated_at: nowISO(),
+      games: enhancedGames
+    };
+
+    // Write enhanced games file
+    const outputPath = path.join(ROOT_DIR, 'games', 'amherst-ramblers.json');
+    await fs.writeFile(outputPath, JSON.stringify(output, null, 2));
+    console.log(`[boxscores] Updated games/amherst-ramblers.json with box score data`);
+
+    return output;
+  } finally {
+    await browser.close();
+  }
 }
 
 // ------------- CLI entry -------------

@@ -30,8 +30,8 @@ def main():
         spec = json.loads((HERE / "samples" / f"{png.stem}.json").read_text())
         choices = BG_FOR.get(spec["kind"], ["play"])
         bg_path = bgdir / f"{choices[i % len(choices)]}.jpg"
-        bg = Image.open(bg_path).convert("RGBA") if bg_path.exists() else Image.new("RGBA", (1920, 1080), "#35506b")
-        frame = Image.alpha_composite(bg.resize((1920, 1080)), Image.open(png).convert("RGBA")).convert("RGB")
+        bg = Image.open(bg_path, formats=("JPEG",)).convert("RGBA") if bg_path.exists() else Image.new("RGBA", (1920, 1080), "#35506b")
+        frame = Image.alpha_composite(bg.resize((1920, 1080)), Image.open(png, formats=("PNG",)).convert("RGBA")).convert("RGB")
         frame.save(out / f"{png.stem}.jpg", quality=88)
         t = frame.resize((640, 360))
         ImageDraw.Draw(t).text((8, 340), png.stem, fill="yellow")
