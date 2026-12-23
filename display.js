@@ -77,7 +77,9 @@
     if (!d) return '';
     const date = new Date(d);
     if (isNaN(date)) return '';
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: TIME_ZONE });
+    // Results carry a date with no time ("2026-12-19"), which parses as midnight UTC.
+    const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(d) ? 'UTC' : TIME_ZONE;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
   }
 
   // Format time like "7:00 PM"

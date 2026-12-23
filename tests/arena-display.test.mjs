@@ -11,6 +11,8 @@ const START = '2026-12-31T19:00:00-04:00';
 const FEEDS = {
   'games.json': { events: [{ game_id: '1', season_id: '46', start: START, location: 'Amherst Stadium', home_slug: 'amherst-ramblers',
     away_slug: 'testville-testers', home_team: 'Amherst Ramblers', away_team: 'Testville Testers' }] },
+  'games/amherst-ramblers.json': { games: [{ game_id: '2', date: '2026-12-19', home_game: true, opponent: { team_name: 'Testville Testers', team_code: 'TST' },
+    result: { won: true, ramblers_score: 4, opponent_score: 1 } }] },
   'standings_mhl.json': { rows: [{ team: 'Amherst Ramblers', slug: 'amherst-ramblers', division: 'Eastlink South', pts: 28 }] },
 };
 
@@ -19,8 +21,8 @@ before(async () => { browser = await launchLocalBrowser({ headless: true }); });
 after(() => browser?.close());
 
 /** Open the board at a moment in time. The screen's own clock is set to UTC to prove Halifax dates are used. */
-async function openBoard(t, at, { query = '' } = {}) {
-  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'UTC' });
+async function openBoard(t, at, { query = '', timezoneId = 'UTC' } = {}) {
+  const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId });
   t.after(() => context.close());
   const page = await context.newPage();
   await page.clock.install({ time: new Date(at) });
@@ -67,4 +69,12 @@ test('the division and points block fits inside the header', async t => {
   assert.ok(block.y >= bar.y + 12 && block.y + block.height <= bar.y + bar.height - 12, JSON.stringify({ bar, block }));
   assert.ok(block.x > clock.x + clock.width && block.x + block.width <= 1920);
   assert.equal(await words(page, '.mini'), 'division #1 south points 28 pts');
+});
+
+test('a result keeps its own date in any screen time zone', async t => {
+  for (const timezoneId of ['America/Halifax', 'UTC', 'Asia/Tokyo']) {
+    const page = await openBoard(t, '2026-12-22T20:30:00-04:00', { timezoneId });
+    assert.match(await words(page, '#lastFive'), /testers dec 19 • h/, timezoneId);
+    assert.equal(await words(page, '#clock'), '8:30 pm', timezoneId);
+  }
 });
