@@ -1,0 +1,31 @@
+{
+ "schema": "grayjay_snapshot/v1",
+ "captured_at": "2026-11-01T06:00:00-04:00",
+ "captured_at_epoch": 1793527200,
+ "window_start": "2026-11-01",
+ "window_end": "2026-11-15",
+ "complete": {
+  "league": true
+ },
+ "feeds": {},
+ "payloads": {},
+ "games": [
+  {
+   "game_id": 500,
+   "team_a_id": 10,
+   "team_b_id": 20,
+   "team_a_name": "Testville U11C Otters",
+   "team_b_name": "Cumberland U11C Ramblers",
+   "team_a_team_sys_admin_hide_team": 0,
+   "team_b_team_sys_admin_hide_team": 0,
+   "league_name": "U11-C",
+   "subseason_name": "Regular Season",
+   "game_date": "2026-11-07",
+   "game_start_time": "09:15:00",
+   "venue_name": "Test Arena",
+   "game_locked": 0,
+   "goals_a": null,
+   "goals_b": null
+  }
+ ]
+}

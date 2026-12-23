@@ -37,9 +37,9 @@ jobs:
         if: env.TIER == 'T1'
         run: |
           BOARD_BROWSER="$(command -v google-chrome)" node --test \
-            tests/central_metadata.test.mjs tests/board-candidates.test.mjs tests/board-overnight.test.mjs \
+            tests/birth-year.test.mjs tests/central_metadata.test.mjs tests/board-candidates.test.mjs tests/board-overnight.test.mjs \
             tests/game-tv-inference-policy.test.mjs tests/attendance.test.mjs tests/board-freshness.test.mjs \
-            tests/board-refresh-overlap.test.mjs tests/gazette.test.mjs tests/browser-stable-chrome.test.mjs tests/runtime-isolation.test.mjs
+            tests/board-refresh-overlap.test.mjs tests/board-final-goals.test.mjs tests/gazette.test.mjs tests/browser-stable-chrome.test.mjs tests/runtime-isolation.test.mjs
       - name: T2 Node suite
         if: env.TIER == 'T2'
         run: BOARD_BROWSER="$(command -v google-chrome)" node --test tests/*.test.mjs
@@ -55,7 +55,7 @@ jobs:
             tests/test_amherst_display_path_resolution.py tests/test_amherst_remote_schedule_fallback.py \
             tests/test_game_tv_proof.py tests/test_goal_timing_rules.py tests/test_recorded_game_guards.py \
             tests/test_clip_review_speed.py tests/test_clip_review_escalation.py \
-            tests/test_video_processor_audio_fallback.py
+            tests/test_video_processor_audio_fallback.py tests/test_hockey_db_*.py
       - name: Install local OCR tool
         if: env.TIER == 'T2'
         run: |

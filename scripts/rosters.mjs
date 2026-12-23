@@ -17,6 +17,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = process.env.METADATA_OUTPUT_DIR || path.resolve(__dirname, '..');
 
 import { config as sourceConfig, request, moduleRows } from './hockeytech.mjs';
+import { birthYear } from './birth_year.mjs';
 const SEASON_ID = Number(sourceConfig.season_ids[0]);
 
 // Stable roster consumer identities (different from display aliases for two teams).
@@ -195,7 +196,7 @@ function parseWeight(weightStr) {
  * Process roster: normalize data and download headshots
  * Note: Amherst Ramblers headshots are served directly from API (not downloaded)
  */
-async function processRoster(teamSlug, teamName, rawPlayers, statsMap) {
+export async function processRoster(teamSlug, teamName, rawPlayers, statsMap) {
   const players = [];
   // Never download headshots for Amherst Ramblers - serve from API to avoid storing player photos in GitHub
   const downloadHeadshots = teamSlug !== 'amherst-ramblers';
@@ -229,6 +230,7 @@ async function processRoster(teamSlug, teamName, rawPlayers, statsMap) {
 
     // Get stats for this player
     const stats = statsMap.get(rawPlayer.id) || {};
+    const born = birthYear(rawPlayer.rawbirthdate, rawPlayer.birthdate, rawPlayer.birthdate_year);
 
     // Create normalized player object
     const player = {
@@ -242,9 +244,9 @@ async function processRoster(teamSlug, teamName, rawPlayers, statsMap) {
       height_inches: parseHeight(rawPlayer.height),
       weight: parseWeight(rawPlayer.weight),
       shoots: rawPlayer.shoots || rawPlayer.catches, // catches for goalies
-      birthdate: rawPlayer.rawbirthdate || rawPlayer.birthdate,
-      birth_year: rawPlayer.birthdate_year,
-      age: rawPlayer.birthdate ? new Date().getFullYear() - new Date(rawPlayer.rawbirthdate).getFullYear() : null,
+      // Public file: birth year only, and an age counted from the year alone so it never moves on a birthday.
+      birth_year: born,
+      age: born === null ? null : new Date().getFullYear() - born,
       hometown: rawPlayer.hometown || rawPlayer.homeplace,
       birthplace: rawPlayer.birthplace,
       rookie: rawPlayer.rookie === '1' || rawPlayer.isRookie === '*',

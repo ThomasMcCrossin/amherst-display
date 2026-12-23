@@ -113,7 +113,7 @@ img{display:block}
 .gs .nums{margin-left:auto;display:flex;gap:28px}
 .gs .nums div{font:800 64px/1 var(--disp);text-align:center}.gs .nums small{display:block;font:700 28px/1 var(--disp);color:var(--dim);letter-spacing:.1em;margin-top:2px}
 /* last game */
-.lg{display:grid;grid-template-columns:780px 1fr;gap:28px;height:714px}
+.lg{display:grid;grid-template-columns:780px minmax(0,1fr);gap:28px;height:714px}
 .sc{background:linear-gradient(180deg,var(--card),#140a24);padding:24px 28px;display:flex;flex-direction:column}
 .sc .fin{font:800 40px/1 var(--disp);color:var(--gold);letter-spacing:.2em;text-align:center}
 .sc .fin2{font:700 32px/1 var(--disp);color:var(--dim);text-align:center;margin-top:8px;letter-spacing:.08em}
@@ -139,11 +139,21 @@ img{display:block}
 .star .ln{font:700 32px/1.1 var(--disp);color:var(--dim);letter-spacing:.06em;margin-top:2px}
 .goals{background:rgba(255,255,255,.05);padding:14px 20px;flex:1;display:flex;flex-direction:column;gap:6px;justify-content:center}
 .goals .gh{font:700 28px/1 var(--disp);letter-spacing:.16em;color:var(--dim);margin-bottom:4px}
-.g{display:grid;grid-template-columns:96px 150px 1fr;white-space:nowrap;align-items:center;font:700 32px/1.1 var(--body);gap:10px;padding:5px 0}
+.g{display:grid;grid-template-columns:96px 150px minmax(0,1fr);white-space:nowrap;align-items:center;font:700 32px/1.1 var(--body);gap:10px;padding:5px 0}
 .g .tm0{font:800 34px/1 var(--disp);letter-spacing:.08em;color:var(--dim)}
 .g.mine .tm0{color:var(--gold)}.g.mine .who{color:#fff}.g .who{color:#d9cfee}
 .g .pd{font:700 30px/1 var(--disp);color:var(--dim)}
 .g .who small{font:600 28px/1 var(--body);color:var(--dim);margin-left:8px}
+/* 7+ goals: two columns, read down then across; 15+ closes up the rows; 21+ also drops the star photos */
+.gl{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.gl2{grid-auto-flow:column;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--rows),auto);column-gap:20px}
+.gl2 .g{grid-template-columns:52px 108px minmax(0,1fr);gap:8px;font:700 32px/1.1 var(--disp)}
+.gl2 .tm0{font-size:30px;letter-spacing:0}
+.gl2 .pd{font-size:28px}
+.dense{row-gap:0}
+.dense .g{padding:2px 0;line-height:1}
+.tight .star .ph{height:0}
+.tight .star{padding-top:44px}
 /* insights */
 .ins{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;height:714px}
 .ic{background:linear-gradient(180deg,var(--card),#140a24);border-top:8px solid var(--gold);padding:34px 34px;display:flex;flex-direction:column}

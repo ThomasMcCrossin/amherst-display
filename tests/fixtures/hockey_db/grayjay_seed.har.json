@@ -1,0 +1,159 @@
+{
+ "log": {
+  "entries": [
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmha.grayjayleagues.com/api/season/roster/3961",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": [{\"team_id\": 20, \"team_name\": \"Cumberland U11C Ramblers\", \"player_id\": 201, \"player_first_name\": \"Player\", \"player_last_name\": \"One\", \"team_season_player_number\": 7, \"position_name\": \"Forward\", \"team_sys_admin_hide_team\": 0}]}"
+     }
+    }
+   },
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmha.grayjayleagues.com/api/games/goals/500",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": [{\"game_goal_id\": 1, \"game_goal_team_id\": 20, \"game_goal_player_id\": 201, \"goal_player_first_name\": \"Player\", \"goal_player_last_name\": \"One\", \"goal_assist_1_player_first_name\": \"Player\", \"goal_assist_1_player_last_name\": \"Two\", \"goal_assist_2_player_first_name\": null, \"goal_assist_2_player_last_name\": null, \"game_goal_assist_1_id\": 202, \"game_goal_assist_2_id\": 0, \"game_goal_goalie_id\": 105, \"game_goal_period\": 1, \"game_goal_time_min\": 10, \"game_goal_time_sec\": 0, \"game_goal_power_play\": 0, \"game_goal_short_handed\": 0, \"game_goal_empty_net\": 0, \"game_goal_shoot_out\": 0, \"game_goal_disabled\": 0, \"game_goal_created\": \"2026-11-07 14:00:00\", \"team_sys_admin_hide_team\": 0}, {\"game_goal_id\": 2, \"game_goal_team_id\": 10, \"game_goal_player_id\": 104, \"goal_player_first_name\": \"Player\", \"goal_player_last_name\": \"Four\", \"goal_assist_1_player_first_name\": null, \"goal_assist_1_player_last_name\": null, \"goal_assist_2_player_first_name\": null, \"goal_assist_2_player_last_name\": null, \"game_goal_assist_1_id\": 0, \"game_goal_assist_2_id\": 0, \"game_goal_goalie_id\": 203, \"game_goal_period\": 2, \"game_goal_time_min\": 0, \"game_goal_time_sec\": 30, \"game_goal_power_play\": 1, \"game_goal_short_handed\": 0, \"game_goal_empty_net\": 0, \"game_goal_shoot_out\": 0, \"game_goal_disabled\": 0, \"game_goal_created\": \"2026-11-07 14:00:00\", \"team_sys_admin_hide_team\": 0}, {\"game_goal_id\": 3, \"game_goal_team_id\": 20, \"game_goal_player_id\": 202, \"goal_player_first_name\": \"Player\", \"goal_player_last_name\": \"Two\", \"goal_assist_1_player_first_name\": null, \"goal_assist_1_player_last_name\": null, \"goal_assist_2_player_first_name\": null, \"goal_assist_2_player_last_name\": null, \"game_goal_assist_1_id\": 0, \"game_goal_assist_2_id\": 0, \"game_goal_goalie_id\": 105, \"game_goal_period\": 3, \"game_goal_time_min\": 5, \"game_goal_time_sec\": 0, \"game_goal_power_play\": 0, \"game_goal_short_handed\": 0, \"game_goal_empty_net\": 0, \"game_goal_shoot_out\": 0, \"game_goal_disabled\": 0, \"game_goal_created\": \"2026-11-07 14:00:00\", \"team_sys_admin_hide_team\": 0}, {\"game_goal_id\": 4, \"game_goal_team_id\": 20, \"game_goal_player_id\": 202, \"goal_player_first_name\": \"Player\", \"goal_player_last_name\": \"Two\", \"goal_assist_1_player_first_name\": null, \"goal_assist_1_player_last_name\": null, \"goal_assist_2_player_first_name\": null, \"goal_assist_2_player_last_name\": null, \"game_goal_assist_1_id\": 0, \"game_goal_assist_2_id\": 0, \"game_goal_goalie_id\": 105, \"game_goal_period\": 3, \"game_goal_time_min\": 4, \"game_goal_time_sec\": 0, \"game_goal_power_play\": 0, \"game_goal_short_handed\": 0, \"game_goal_empty_net\": 0, \"game_goal_shoot_out\": 0, \"game_goal_disabled\": 1, \"game_goal_created\": \"2026-11-07 14:00:00\", \"team_sys_admin_hide_team\": 0}]}"
+     }
+    }
+   },
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmha.grayjayleagues.com/api/games/penalties/500",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": [{\"game_penalty_id\": 9, \"game_penalty_team_id\": 10, \"game_penalty_player_id\": 104, \"goal_player_first_name\": \"Player\", \"goal_player_last_name\": \"Four\", \"game_penalty_period\": 2, \"game_penalty_time\": \"3:10\", \"game_penalty_minutes\": 2, \"game_penalty_disabled\": 0, \"penalty_name\": \"Tripping\", \"game_penalty_served_by_id\": null, \"game_penalty_created\": \"2026-11-07 14:05:00\", \"team_sys_admin_hide_team\": 0}]}"
+     }
+    }
+   },
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmha.grayjayleagues.com/api/games/goals/stats/500/20",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": {\"players\": [{\"player_id\": 201, \"team_season_player_number\": 7, \"player_first_name\": \"Player\", \"player_last_name\": \"One\", \"position_short_name\": \"F\", \"goals\": 1, \"assists\": 0, \"pims\": \"0\"}, {\"player_id\": 202, \"team_season_player_number\": 8, \"player_first_name\": \"Player\", \"player_last_name\": \"Two\", \"position_short_name\": \"D\", \"goals\": 1, \"assists\": 1, \"pims\": \"0\"}, {\"player_id\": 203, \"team_season_player_number\": 30, \"player_first_name\": \"Player\", \"player_last_name\": \"Three\", \"position_short_name\": \"G\", \"goals\": 0, \"assists\": 0, \"pims\": \"0\"}], \"goalies\": [{\"player_id\": 203, \"goal_player_number\": 30, \"goal_player_first_name\": \"Player\", \"goal_player_last_name\": \"Three\", \"position_short_name\": \"G\", \"goals_against\": \"1\", \"minutes_played\": \"36.00\"}], \"game\": {}}}"
+     }
+    }
+   },
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmha.grayjayleagues.com/api/games/goals/stats/500/10",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": {\"players\": [{\"player_id\": 104, \"team_season_player_number\": 4, \"player_first_name\": \"Player\", \"player_last_name\": \"Four\", \"position_short_name\": \"F\", \"goals\": 1, \"assists\": 0, \"pims\": \"2\"}, {\"player_id\": 105, \"team_season_player_number\": 31, \"player_first_name\": \"Player\", \"player_last_name\": \"Five\", \"position_short_name\": \"G\", \"goals\": 0, \"assists\": 0, \"pims\": \"0\"}], \"goalies\": [{\"player_id\": 105, \"goal_player_number\": 31, \"goal_player_first_name\": \"Player\", \"goal_player_last_name\": \"Five\", \"position_short_name\": \"G\", \"goals_against\": \"2\", \"minutes_played\": \"36.00\"}], \"game\": {}}}"
+     }
+    }
+   },
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmha.grayjayleagues.com/api/league/standings/?season_id=3961&subseason_id=1",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": {\"standings\": [{\"team_id\": 20, \"team_name\": \"Cumberland U11C Ramblers\", \"gp\": 5, \"w\": 2, \"l\": 1, \"t\": 0, \"otw\": 1, \"otl\": 1, \"sow\": 0, \"sol\": 0, \"gf\": 12, \"ga\": 9, \"pts\": 7, \"team_sys_admin_hide_team\": 0}]}}"
+     }
+    }
+   },
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmha.grayjayleagues.com/api/games/results/0?offset=0&limit=100&global_season_id=1",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": {\"results\": [[{\"game_id\": 500, \"team_id\": 10, \"team_name\": \"Testville U11C Otters\", \"team_order\": 0, \"league_name\": \"U11-C\", \"game_date\": \"2026-11-07\", \"game_start_time\": \"09:15:00\", \"game_locked\": 1, \"game_forfeit\": 0, \"team_score\": 1, \"total_goals\": 1, \"period_1_goals\": \"0\", \"period_2_goals\": \"1\", \"period_3_goals\": \"0\", \"period_ot_goals\": \"0\", \"period_so_goals\": \"0\"}, {\"game_id\": 500, \"team_id\": 20, \"team_name\": \"Cumberland U11C Ramblers\", \"team_order\": 1, \"league_name\": \"U11-C\", \"game_date\": \"2026-11-07\", \"game_start_time\": \"09:15:00\", \"game_locked\": 1, \"game_forfeit\": 0, \"team_score\": 2, \"total_goals\": 2, \"period_1_goals\": \"1\", \"period_2_goals\": \"0\", \"period_3_goals\": \"1\", \"period_ot_goals\": \"0\", \"period_so_goals\": \"0\"}]], \"pages\": 1}}"
+     }
+    }
+   },
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmha.grayjayleagues.com/api/games/500",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": {\"game_id\": 500, \"team_a_id\": 10, \"team_b_id\": 20, \"team_a_name\": \"Testville U11C Otters\", \"team_b_name\": \"Cumberland U11C Ramblers\", \"team_a_team_sys_admin_hide_team\": 0, \"team_b_team_sys_admin_hide_team\": 0, \"league_name\": \"U11-C\", \"subseason_name\": \"Regular Season\", \"game_date\": \"2026-11-07\", \"game_start_time\": \"09:15:00\", \"venue_name\": \"Test Arena\", \"game_locked\": 1, \"goals_a\": 1, \"goals_b\": 2, \"game_forfeit\": 0}}"
+     }
+    }
+   },
+   {
+    "startedDateTime": "2026-10-01T12:00:00.000Z",
+    "request": {
+     "url": "https://ccmhatournaments.grayjayleagues.com/api/games/501",
+     "headers": [
+      {
+       "name": "Cookie",
+       "value": "SECRET-COOKIE"
+      }
+     ]
+    },
+    "response": {
+     "content": {
+      "text": "{\"status\": \"success\", \"data\": {\"game_id\": 501, \"team_a_id\": 10, \"team_b_id\": 20, \"team_a_name\": \"Testville U11C Otters\", \"team_b_name\": \"Cumberland U11C Ramblers\", \"team_a_team_sys_admin_hide_team\": 0, \"team_b_team_sys_admin_hide_team\": 0, \"league_name\": \"U11-C\", \"subseason_name\": \"Regular Season\", \"game_date\": \"2026-11-07\", \"game_start_time\": \"09:15:00\", \"venue_name\": \"Test Arena\", \"game_locked\": 1, \"goals_a\": 1, \"goals_b\": 2, \"game_forfeit\": 0}}"
+     }
+    }
+   }
+  ]
+ }
+}

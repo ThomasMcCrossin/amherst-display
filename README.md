@@ -290,8 +290,8 @@ and stops the run `HCR_TOOL_GRACE` (8) calls later:
 python3 scripts/review_game.py --game-dir "Games/<game>" --video recording.mp4 --adversary --apply
 
 # agent reviewer (pi + any vision model), cross-model agent adversary, rough stuff in its own reel
-export CLIP_REVIEW_AGENT_CMD='env HCR_MAX_TOOL_CALLS=20 pi -p --mode json --no-session --no-context-files --no-skills --no-extensions -e {skill}/harness/pi-tool-budget.ts --tools read,bash --thinking off --model ollama-cloud/deepseek-v4.1-flash {prompt}'
-export CLIP_REVIEW_ADVERSARY_CMD='pi -p --mode json --no-session --no-context-files --no-skills --no-extensions -e {skill}/harness/pi-tool-budget.ts --tools read,bash --model ollama-cloud/gemma4:31b {prompt}'
+export CLIP_REVIEW_AGENT_CMD='env HCR_MAX_TOOL_CALLS=20 pi -p --mode json --no-session --no-context-files --no-skills --no-extensions -e {skill}/harness/pi-tool-budget.ts --tools read,bash --thinking off --model opencode-go/deepseek-v4.1-flash {prompt}'
+export CLIP_REVIEW_ADVERSARY_CMD='pi -p --mode json --no-session --no-context-files --no-skills --no-extensions -e {skill}/harness/pi-tool-budget.ts --tools read,bash --model <provider/model, a different one> {prompt}'
 python3 scripts/review_game.py --game-dir "Games/<game>" --video recording.mp4 --backend agent --adversary \
   --apply --reel-mode separate-rough --build-reel
 
