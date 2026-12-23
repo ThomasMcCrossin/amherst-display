@@ -22,7 +22,6 @@
     assetsBaseUrl: '',
     // Cache TTL in ms
     cacheTTL: 5 * 60 * 1000, // 5 minutes
-    staleOK: 30 * 60 * 1000, // 30 minutes - still show stale data
     // Slide timing (can be overridden by data-seconds)
     defaultSlideTime: 18000,
     // Refresh interval
@@ -300,6 +299,11 @@
   // DATA LOADING
   // ===========================================================================
 
+  // Last good copy of each feed, kept in memory in case browser storage is full or blocked.
+  const lastGood = {};
+  // Feeds now shown from a saved copy, and when that copy was fetched.
+  const staleSince = {};
+
   async function fetchJson(path) {
     const url = `${CONFIG.baseUrl}/${path}`;
     const cacheKey = 'cache_' + path.replace(/[^a-z0-9]/gi, '_');
@@ -316,32 +320,26 @@
         clearTimeout(timeoutId);
       }
 
-      // Cache successful response
+      if (!data || typeof data !== 'object') throw new Error('not a data file');
+      lastGood[path] = { ts: Date.now(), data };
+      delete staleSince[path];
       try {
-        localStorage.setItem(cacheKey, JSON.stringify({
-          ts: Date.now(),
-          data,
-        }));
+        localStorage.setItem(cacheKey, JSON.stringify(lastGood[path]));
       } catch (e) { /* localStorage might be full */ }
 
       return data;
     } catch (err) {
       console.warn(`[fetch] ${path} failed:`, err.message);
 
-      // Try cache fallback
+      // Show the last good copy however old it is; the status bar says when it is from.
+      let saved = lastGood[path];
       try {
-        const cached = localStorage.getItem(cacheKey);
-        if (cached) {
-          const { ts, data } = JSON.parse(cached);
-          const age = Date.now() - ts;
-          if (age < CONFIG.staleOK) {
-            console.log(`[fetch] Using cached data for ${path} (age: ${Math.round(age / 1000)}s)`);
-            return data;
-          }
-        }
+        saved = saved || JSON.parse(localStorage.getItem(cacheKey));
       } catch (e) { /* cache parse failed */ }
-
-      throw err;
+      if (!saved?.data || !Number.isFinite(saved.ts)) throw err;
+      lastGood[path] = saved;
+      staleSince[path] = saved.ts;
+      return saved.data;
     }
   }
 
@@ -358,7 +356,8 @@
     const [teamsRes, gamesRes, rosterRes, standingsRes, scheduleRes, leagueRes] = results;
 
     if (teamsRes.status === 'fulfilled') {
-      STATE.teams = teamsRes.value?.teams || teamsRes.value || [];
+      const teams = teamsRes.value?.teams || teamsRes.value;
+      STATE.teams = Array.isArray(teams) ? teams : [];
     }
     if (gamesRes.status === 'fulfilled') {
       const games = gamesRes.value?.games || gamesRes.value;
@@ -427,15 +426,19 @@
 
     if (STATE.dataError) {
       if (dot) dot.style.background = 'var(--bad)';
-      if (text) text.innerHTML = 'Data unavailable - using cached data';
+      if (text) text.textContent = 'Data unavailable - retrying';
       return;
     }
+
+    // Any feed on a saved copy: date the board by the oldest one.
+    const savedTimes = Object.values(staleSince);
+    const asOf = savedTimes.length ? ` • as of ${esc(fmtDateTime(Math.min(...savedTimes)).replace(' • ', ', '))}` : '';
 
     const upcoming = upcomingTeamGames();
 
     if (upcoming.length === 0) {
       if (dot) dot.style.background = 'var(--muted)';
-      if (text) text.textContent = 'Cached schedule';
+      if (text) text.innerHTML = `Cached schedule${asOf}`;
       return;
     }
 
@@ -443,14 +446,14 @@
     const opponent = getOpponent(next);
     const days = daysUntil(next.date || next.game_date);
 
-    if (dot) dot.style.background = 'var(--good)';
+    if (dot) dot.style.background = asOf ? 'var(--warn)' : 'var(--good)';
     if (text) {
       if (days === 0) {
-        text.innerHTML = `<b>Game Day!</b> vs ${esc(shortName(opponent.name))} • ${esc(fmtTime(next.date || next.game_date))}`;
+        text.innerHTML = `<b>Game Day!</b> vs ${esc(shortName(opponent.name))} • ${esc(fmtTime(next.date || next.game_date))}${asOf}`;
       } else if (days === 1) {
-        text.innerHTML = `<b>Tomorrow</b> vs ${esc(shortName(opponent.name))} • ${esc(fmtTime(next.date || next.game_date))}`;
+        text.innerHTML = `<b>Tomorrow</b> vs ${esc(shortName(opponent.name))} • ${esc(fmtTime(next.date || next.game_date))}${asOf}`;
       } else {
-        text.innerHTML = `<b>Next</b> vs ${esc(shortName(opponent.name))} • ${esc(fmtDate(next.date || next.game_date))}`;
+        text.innerHTML = `<b>Next</b> vs ${esc(shortName(opponent.name))} • ${esc(fmtDate(next.date || next.game_date))}${asOf}`;
       }
     }
   }
@@ -617,8 +620,8 @@
             </div>
             <div class="seasonMeta">
               <div class="pill"><span class="ic">🏁</span><b>Cached rank</b> ${divRank ? `#${divRank} South` : '--'}</div>
-              ${standingsRow ? `<div class="pill"><span class="ic">🥅</span><b>GF/GA</b> ${standingsRow.gf || 0}/${standingsRow.ga || 0}</div>` : ''}
-              ${standingsRow ? `<div class="pill"><span class="ic">➕</span><b>Diff</b> ${(standingsRow.diff > 0 ? '+' : '') + (standingsRow.diff || 0)}</div>` : ''}
+              ${standingsRow ? `<div class="pill"><span class="ic">🥅</span><b>GF/GA</b> ${esc(standingsRow.gf || 0)}/${esc(standingsRow.ga || 0)}</div>` : ''}
+              ${standingsRow ? `<div class="pill"><span class="ic">➕</span><b>Diff</b> ${esc((standingsRow.diff > 0 ? '+' : '') + (standingsRow.diff || 0))}</div>` : ''}
             </div>
           </div>
 
@@ -652,7 +655,7 @@
                       <div class="playerSub">#${esc(topScorer.number || '?')} • ${esc(topScorer.position || '?')}</div>
                     </div>
                   </div>
-                  <div class="seasonStat"><span class="b">${topScorer.points}</span> PTS • ${topScorer.goals}G ${topScorer.assists}A</div>
+                  <div class="seasonStat"><span class="b">${esc(topScorer.points)}</span> PTS • ${esc(topScorer.goals)}G ${esc(topScorer.assists)}A</div>
                 </div>
               </div>
             ` : ''}
@@ -665,7 +668,7 @@
                     ${headshotHtml(topGoalie)}
                     <div>
                       <div class="playerName">${esc(topGoalie.name)}</div>
-                      <div class="playerSub">${topGoalie.gp} GP • ${topGoalie.wins}-${topGoalie.losses}</div>
+                      <div class="playerSub">${esc(topGoalie.gp)} GP • ${esc(topGoalie.wins)}-${esc(topGoalie.losses)}</div>
                     </div>
                   </div>
                   <div class="seasonStat"><span class="b">${topGoalie.svPct.toFixed(3).slice(1)}</span> SV% • ${topGoalie.gaa.toFixed(2)} GAA</div>
@@ -684,7 +687,7 @@
                       <div class="playerSub">#${esc(topGoals.number || '?')} • ${esc(topGoals.position || '?')}</div>
                     </div>
                   </div>
-                  <div class="seasonStat"><span class="b">${topGoals.goals}</span> G • ${topGoals.points} PTS</div>
+                  <div class="seasonStat"><span class="b">${esc(topGoals.goals)}</span> G • ${esc(topGoals.points)} PTS</div>
                 </div>
               </div>
             ` : ''}
@@ -1104,10 +1107,10 @@
 
       scoringSummary.innerHTML = periodSummary.map(p => `
         <div class="row">
-          <div><b>${p.period === 'OT' ? 'OT' : `P${p.period}`}</b></div>
+          <div><b>${p.period === 'OT' ? 'OT' : `P${esc(p.period)}`}</b></div>
           <div class="meta">
-            <span>AMH: <b>${p.our}</b></span>
-            <span>OPP: <b>${p.their}</b></span>
+            <span>AMH: <b>${esc(p.our)}</b></span>
+            <span>OPP: <b>${esc(p.their)}</b></span>
           </div>
         </div>
       `).join('') || '<div class="row">No scoring data</div>';
@@ -1179,11 +1182,11 @@
               ${logoHtml({ slug: team.slug, name: team.team })}
               <div class="nm">${esc(shortName(team.team))}</div>
             </div>
-            <div class="num">${team.gp || 0}</div>
-            <div class="num">${team.w || 0}</div>
-            <div class="num">${team.l || 0}</div>
-            <div class="num">${team.pts || 0}</div>
-            <div class="num">${team.diff > 0 ? '+' : ''}${team.diff || 0}</div>
+            <div class="num">${esc(team.gp || 0)}</div>
+            <div class="num">${esc(team.w || 0)}</div>
+            <div class="num">${esc(team.l || 0)}</div>
+            <div class="num">${esc(team.pts || 0)}</div>
+            <div class="num">${team.diff > 0 ? '+' : ''}${esc(team.diff || 0)}</div>
           </div>
         `;
       }).join('');
@@ -1291,7 +1294,7 @@
             ${headshotHtml(g, { style: 'width:44px;height:44px;border-radius:14px' })}
             <div>
               <div class="playerName">${esc(g.name)}</div>
-              <div class="playerSub">#${esc(g.number || '?')} • ${stats.gp} GP</div>
+              <div class="playerSub">#${esc(g.number || '?')} • ${esc(stats.gp)} GP</div>
             </div>
           </div>
           <div class="statBox">
@@ -1305,7 +1308,7 @@
     // Story
     if (story && ourGoalie) {
       story.innerHTML = `
-        <p>${esc(ourGoalie.name)} has started ${ourStats.gp} games this season with a record of ${ourStats.wins}-${ourStats.losses}.</p>
+        <p>${esc(ourGoalie.name)} has started ${esc(ourStats.gp)} games this season with a record of ${esc(ourStats.wins)}-${esc(ourStats.losses)}.</p>
         <p class="faint">Save percentage: ${ourStats.svPct.toFixed(3)}</p>
       `;
     }
@@ -1338,10 +1341,10 @@
             <div class="rank">${i + 1}</div>
             <div class="who">
               <div class="playerName">${esc(player.name)}${isAmherst ? ' <span style="color:var(--accent)">★</span>' : ''}</div>
-              <div class="playerSub">${esc(player.team)} • ${player.goals || 0}G ${player.assists || 0}A</div>
+              <div class="playerSub">${esc(player.team)} • ${esc(player.goals || 0)}G ${esc(player.assists || 0)}A</div>
             </div>
             <div class="statBox">
-              <div class="big">${player.points || 0}</div>
+              <div class="big">${esc(player.points || 0)}</div>
               <div class="lbl">PTS</div>
             </div>
           </div>
@@ -1359,10 +1362,10 @@
             ${logoHtml({ slug: team.slug, name: team.team })}
             <div class="who">
               <div class="playerName">${esc(team.team)}</div>
-              <div class="playerSub">${team.w || 0}-${team.l || 0}-${team.otl || 0}</div>
+              <div class="playerSub">${esc(team.w || 0)}-${esc(team.l || 0)}-${esc(team.otl || 0)}</div>
             </div>
             <div class="statBox">
-              <div class="big">${team.pts || 0}</div>
+              <div class="big">${esc(team.pts || 0)}</div>
               <div class="lbl">PTS</div>
             </div>
           </div>
@@ -1387,8 +1390,8 @@
         </div>
         <div class="row">
           <div class="meta" style="gap:24px">
-            ${amherstPP ? `<span>PP: <b>${amherstPP.pp_pct}%</b> (#${ppRanking})</span>` : ''}
-            ${amherstPK ? `<span>PK: <b>${amherstPK.pk_pct}%</b> (#${pkRanking})</span>` : ''}
+            ${amherstPP ? `<span>PP: <b>${esc(amherstPP.pp_pct)}%</b> (#${ppRanking})</span>` : ''}
+            ${amherstPK ? `<span>PK: <b>${esc(amherstPK.pk_pct)}%</b> (#${pkRanking})</span>` : ''}
           </div>
         </div>
       `;
@@ -1425,7 +1428,7 @@
               <span class="b">${i + 1}.</span>
               <span>${esc(goalie.name)} (${esc(goalie.team)})</span>
             </div>
-            <div class="pill">${(goalie.sv_pct || 0).toFixed(3).slice(1)} SV%</div>
+            <div class="pill">${safeNum(goalie.sv_pct).toFixed(3).slice(1)} SV%</div>
           </div>
         `;
       }).join('') + specialTeamsHtml || '<div class="row">No data</div>';
@@ -1448,7 +1451,7 @@
         r.slug === CONFIG.team || (r.team || '').toLowerCase().includes('amherst')
       );
       if (ramblers) {
-        items.push(`<span class="b">Ramblers</span> ${ramblers.pts || 0} PTS • ${ramblers.w || 0}-${ramblers.l || 0}-${ramblers.otl || 0}`);
+        items.push(`<span class="b">Ramblers</span> ${esc(ramblers.pts || 0)} PTS • ${esc(ramblers.w || 0)}-${esc(ramblers.l || 0)}-${esc(ramblers.otl || 0)}`);
       }
     }
 
@@ -1460,7 +1463,7 @@
     if (future.length > 0) {
       const next = future[0];
       const opponent = getOpponent(next);
-      items.push(`<span class="b">Next Game</span> vs ${shortName(opponent.name)} • ${fmtDateTime(next.date || next.date_time || next.game_date)}`);
+      items.push(`<span class="b">Next Game</span> vs ${esc(shortName(opponent.name))} • ${esc(fmtDateTime(next.date || next.date_time || next.game_date))}`);
     }
 
     // Add last result
@@ -1474,14 +1477,14 @@
       const won = didWeWin(last);
       const ourScore = getOurScore(last);
       const theirScore = getTheirScore(last);
-      items.push(`<span class="b">Last Game</span> ${won ? 'W' : 'L'} ${ourScore}-${theirScore} vs ${shortName(opponent.name)}`);
+      items.push(`<span class="b">Last Game</span> ${won ? 'W' : 'L'} ${esc(ourScore)}-${esc(theirScore)} vs ${esc(shortName(opponent.name))}`);
     }
 
     // P1: Add league scoring leader
     const scoringLeader = STATE.leagueStats?.leaders?.points?.[0];
     if (scoringLeader) {
       const isAmherst = scoringLeader.team === 'AMH';
-      items.push(`<span class="b">MHL Points Leader</span> ${scoringLeader.name} (${scoringLeader.team}) ${scoringLeader.points} PTS${isAmherst ? ' ★' : ''}`);
+      items.push(`<span class="b">MHL Points Leader</span> ${esc(scoringLeader.name)} (${esc(scoringLeader.team)}) ${esc(scoringLeader.points)} PTS${isAmherst ? ' ★' : ''}`);
     }
 
     // P1: Add Amherst players in top 10 scoring (if any besides leader)
@@ -1490,7 +1493,7 @@
     amherstInTop10.forEach((p, idx) => {
       const rank = top10.findIndex(x => x.player_id === p.player_id) + 1;
       if (rank > 1) { // Skip leader, already shown
-        items.push(`<span class="b">${p.name}</span> #${rank} in MHL scoring • ${p.points} PTS (${p.goals}G ${p.assists}A)`);
+        items.push(`<span class="b">${esc(p.name)}</span> #${rank} in MHL scoring • ${esc(p.points)} PTS (${esc(p.goals)}G ${esc(p.assists)}A)`);
       }
     });
 
@@ -1501,10 +1504,10 @@
     const amherstPointStreak = pointStreaks.find(s => s.team === 'AMH' && s.active);
 
     if (amherstGoalStreak) {
-      items.push(`<span class="b">🔥 Hot Streak</span> ${amherstGoalStreak.name} has scored in ${amherstGoalStreak.streak_length} straight games`);
+      items.push(`<span class="b">🔥 Hot Streak</span> ${esc(amherstGoalStreak.name)} has scored in ${esc(amherstGoalStreak.streak_length)} straight games`);
     }
     if (amherstPointStreak && amherstPointStreak.player_id !== amherstGoalStreak?.player_id) {
-      items.push(`<span class="b">🔥 Point Streak</span> ${amherstPointStreak.name} has ${amherstPointStreak.streak_length} games with a point`);
+      items.push(`<span class="b">🔥 Point Streak</span> ${esc(amherstPointStreak.name)} has ${esc(amherstPointStreak.streak_length)} games with a point`);
     }
 
     // P1: Special teams rankings
@@ -1516,10 +1519,10 @@
     const pkRank = pkTeams.findIndex(t => t.code === 'AMH') + 1;
 
     if (amherstPP && ppRank <= 3) {
-      items.push(`<span class="b">Power Play</span> Ramblers #${ppRank} in MHL at ${amherstPP.pp_pct}%`);
+      items.push(`<span class="b">Power Play</span> Ramblers #${ppRank} in MHL at ${esc(amherstPP.pp_pct)}%`);
     }
     if (amherstPK && pkRank <= 3) {
-      items.push(`<span class="b">Penalty Kill</span> Ramblers #${pkRank} in MHL at ${amherstPK.pk_pct}%`);
+      items.push(`<span class="b">Penalty Kill</span> Ramblers #${pkRank} in MHL at ${esc(amherstPK.pk_pct)}%`);
     }
 
     // Add promos/announcements HERE (not in slides!)
@@ -1538,7 +1541,7 @@
 
       const leader = southTeams[0];
       if (leader) {
-        items.push(`<span class="b">Eastlink South Leader</span> ${leader.team} • ${leader.pts} PTS`);
+        items.push(`<span class="b">Eastlink South Leader</span> ${esc(leader.team)} • ${esc(leader.pts)} PTS`);
       }
     }
 
@@ -1774,15 +1777,11 @@
   }
 
   function renderAll() {
-    updateStatus();
-    updateDivisionMeta();
-    renderNextUp();
-    renderFaces();
-    renderRecap();
-    renderStandings();
-    renderGoalies();
-    renderLeague();
-    renderTicker();
+    // One bad feed must not blank the other panels or stop the slideshow.
+    for (const render of [updateStatus, updateDivisionMeta, renderNextUp, renderFaces, renderRecap,
+      renderStandings, renderGoalies, renderLeague, renderTicker]) {
+      try { render(); } catch (e) { console.error(`[render] ${render.name} failed:`, e); }
+    }
   }
 
   // Start when DOM ready
