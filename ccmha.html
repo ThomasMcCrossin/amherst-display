@@ -89,112 +89,30 @@
 <script>
 // ========= CONFIG =========
 const CONFIG = {
-  DATA_JSON_URL: "https://raw.githubusercontent.com/ThomasMcCrossin/ccmha-schedule-monitor/main/data/amherst_stadium_schedule.json",
-  DATA_CSV_URL: "https://raw.githubusercontent.com/ThomasMcCrossin/ccmha-schedule-monitor/main/data/amherst_stadium_schedule.csv",
-  LEGACY_URL: "https://thomasmccrossin.github.io/amherst-display/ccmha_games.json",
-  DAYS_AHEAD: 14,
+  // Published by this repository's nightly build: games at Amherst Stadium for the next 7 days.
+  DATA_URL: "https://thomasmccrossin.github.io/amherst-display/ccmha_games.json",
+  DAYS_AHEAD: 7,
   HOME_VENUES: ["Amherst Stadium"],
   TIMEZONE: "America/Halifax",
-  REFRESH_MINUTES: 10,
-  SHOW_TYPES: ["Game", "Practice", "Evaluation", "Meeting", "Tournament", "Other"]
+  REFRESH_MINUTES: 10
 };
 
-const CACHE_KEY = 'ccmha_schedule_cache_v2';
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const CACHE_KEY = 'ccmha_schedule_cache_v3';
+const STALE_MS = 36 * 60 * 60 * 1000; // more than one nightly build missed
 let CLOCK_TIMER = null;
 let REFRESH_TIMER = null;
 let RETRY_TIMER = null;
 let IS_ACTIVE = true;
+let LAST_GOOD = null; // in case browser storage is full or blocked
 
 // Utility functions
-function fmtDate(d){ return new Intl.DateTimeFormat('en-CA',{weekday:'short',month:'short',day:'numeric'}).format(d); }
-function fmtLong(d){ return new Intl.DateTimeFormat('en-CA',{weekday:'long',month:'long',day:'numeric'}).format(d); }
+function esc(v){ return String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`); }
+function fmtDate(d){ return new Intl.DateTimeFormat('en-CA',{weekday:'short',month:'short',day:'numeric',timeZone:CONFIG.TIMEZONE}).format(d); }
+function fmtLong(d){ return new Intl.DateTimeFormat('en-CA',{weekday:'long',month:'long',day:'numeric',timeZone:CONFIG.TIMEZONE}).format(d); }
 function fmtTime(d){ return new Intl.DateTimeFormat('en-CA',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:CONFIG.TIMEZONE}).format(d); }
-function startOfDay(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function dayKey(d){ return new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:CONFIG.TIMEZONE}).format(d); }
 function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
 function withinWindow(dt){ const now=new Date(), end=addDays(now, CONFIG.DAYS_AHEAD); return dt>=now&&dt<end; }
-
-function normalizeType(type){
-  const t = String(type || '').toLowerCase();
-  if (t.includes('game')) return 'Game';
-  if (t.includes('practice')) return 'Practice';
-  if (t.includes('evaluation')) return 'Evaluation';
-  if (t.includes('tournament')) return 'Tournament';
-  if (t.includes('meeting')) return 'Meeting';
-  return 'Other';
-}
-
-function buildDate(dateStr, timeStr){
-  if (!dateStr || !timeStr) return null;
-  const iso = `${dateStr}T${timeStr}`;
-  const dt = new Date(iso);
-  return Number.isNaN(dt.getTime()) ? null : dt;
-}
-
-function parseCSV(text){
-  const rows = [];
-  let row = [];
-  let field = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c === '"') {
-      if (inQuotes && text[i + 1] === '"') {
-        field += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-      continue;
-    }
-    if (c === ',' && !inQuotes) {
-      row.push(field);
-      field = '';
-      continue;
-    }
-    if ((c === '\n' || c === '\r') && !inQuotes) {
-      if (c === '\r' && text[i + 1] === '\n') i++;
-      row.push(field);
-      field = '';
-      if (row.length > 1 || row[0]) rows.push(row);
-      row = [];
-      continue;
-    }
-    field += c;
-  }
-  if (field.length || row.length) {
-    row.push(field);
-    rows.push(row);
-  }
-  return rows;
-}
-
-function parseCSVToItems(text){
-  const rows = parseCSV(text);
-  if (!rows.length) return [];
-  const headers = rows.shift().map(h => h.trim());
-  return rows.map(row => {
-    const item = {};
-    headers.forEach((h, idx) => {
-      item[h] = (row[idx] || '').trim();
-    });
-    return item;
-  });
-}
-
-async function fetchText(url, timeoutMs = 15000){
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const res = await fetch(url + `?t=${Date.now()}`, { cache: 'no-store', signal: controller.signal });
-    clearTimeout(timeoutId);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return await res.text();
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
 
 async function fetchJSON(url, timeoutMs = 15000){
   const controller = new AbortController();
@@ -210,6 +128,7 @@ async function fetchJSON(url, timeoutMs = 15000){
 }
 
 function saveCache(payload){
+  LAST_GOOD = payload;
   try { localStorage.setItem(CACHE_KEY, JSON.stringify(payload)); } catch(e) {}
 }
 
@@ -218,54 +137,31 @@ function loadCache(){
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || !parsed.fetchedAt) return null;
+    if (!parsed || !parsed.fetchedAt || !Array.isArray(parsed.games)) return null;
     return parsed;
   } catch(e) {
     return null;
   }
 }
 
-function updateStatus(fetchedAt, isCached){
+function isOld(generatedAt){ return Date.now() - Date.parse(generatedAt) > STALE_MS; }
+
+// Always say when the schedule is from; flag it when offline or when the nightly build has stopped.
+function updateStatus(generatedAt, isCached){
   const $status = document.getElementById('status');
   if (!$status) return;
-  if (!fetchedAt) {
-    $status.textContent = 'Waiting for data...';
-    return;
-  }
-  const dt = new Date(fetchedAt);
+  const dt = new Date(generatedAt || NaN);
   if (Number.isNaN(dt.getTime())) {
-    $status.textContent = 'Updated recently';
+    $status.textContent = isCached ? 'Saved copy' : 'Waiting for data...';
     return;
   }
-  const ageMs = Date.now() - dt.getTime();
-  const stale = ageMs > CACHE_TTL_MS;
-  const timeStr = new Intl.DateTimeFormat('en-CA', {
-    hour:'numeric', minute:'2-digit', hour12:true, timeZone:CONFIG.TIMEZONE
-  }).format(dt);
-  const label = isCached ? 'Cached' : 'Updated';
-  $status.innerHTML = `${label} ${timeStr}${stale ? ' <span class="stale">stale</span>' : ''}`;
+  const stale = isCached || isOld(generatedAt);
+  const label = `${isCached ? 'Saved copy, as of' : 'Schedule as of'} ${fmtDate(dt)}, ${fmtTime(dt)}`;
+  $status.innerHTML = stale ? `<span class="stale">${esc(label)}</span>` : esc(label);
 }
 
-function normalizeItems(items){
-  return (items || []).map(item => {
-    const dateStr = item.date || item.game_date || item.team_schedule_date || '';
-    const startStr = item.start_time || item.game_start_time || item.team_schedule_start_time || '';
-    const endStr = item.end_time || item.game_end_time || item.team_schedule_end_time || '';
-    const start = buildDate(dateStr, startStr);
-    const end = endStr ? buildDate(dateStr, endStr) : null;
-    return {
-      start,
-      end,
-      type: normalizeType(item.type || item.type_name || 'Other'),
-      league: item.league || item.league_name || '',
-      team: item.team || item.team_name || '',
-      venue: item.venue || item.venue_name || ''
-    };
-  }).filter(item => item.start);
-}
-
-function normalizeLegacyGames(games){
-  return (games || []).map(game => {
+function normalizeGames(games){
+  return (games || []).filter(Boolean).map(game => {
     const start = game.start ? new Date(game.start) : null;
     const end = game.end ? new Date(game.end) : null;
     const team = game.home_team && game.away_team ? `${game.home_team} vs ${game.away_team}` : (game.team || 'TBA');
@@ -281,46 +177,18 @@ function normalizeLegacyGames(games){
 }
 
 async function fetchSchedule(){
-  const fetchedAt = new Date().toISOString();
-  try {
-    const data = await fetchJSON(CONFIG.DATA_JSON_URL);
-    if (data && Array.isArray(data.items)) {
-      return {
-        items: normalizeItems(data.items),
-        generatedAt: data.generated_at || data.generatedAt || null,
-        fetchedAt
-      };
-    }
-  } catch(e) {}
-
-  try {
-    const csvText = await fetchText(CONFIG.DATA_CSV_URL);
-    return {
-      items: normalizeItems(parseCSVToItems(csvText)),
-      generatedAt: null,
-      fetchedAt
-    };
-  } catch(e) {}
-
-  const legacy = await fetchJSON(CONFIG.LEGACY_URL);
-  if (legacy && Array.isArray(legacy.games)) {
-    return {
-      items: normalizeLegacyGames(legacy.games),
-      generatedAt: legacy.generated_at || null,
-      fetchedAt
-    };
-  }
-  throw new Error('No schedule data available');
+  const data = await fetchJSON(CONFIG.DATA_URL);
+  if (!data || !Array.isArray(data.games)) throw new Error('No schedule data available');
+  // Keep the raw feed: dates are rebuilt from its text each time, from the network or the saved copy.
+  return { games: data.games, generatedAt: data.generated_at || null, fetchedAt: new Date().toISOString() };
 }
 
-function renderSchedule(items, generatedAt, fetchedAt, isCached){
+function renderSchedule({ games, generatedAt, fetchedAt }, isCached){
   const now = new Date();
-  const allowedTypes = new Set(CONFIG.SHOW_TYPES.map(t => t.toLowerCase()));
-  const filtered = (items || [])
+  const filtered = normalizeGames(games)
     .filter(item => {
       const venueOk = !CONFIG.HOME_VENUES.length || CONFIG.HOME_VENUES.some(v => (item.venue || '').toLowerCase().includes(v.toLowerCase()));
-      const typeOk = !CONFIG.SHOW_TYPES.length || allowedTypes.has(item.type.toLowerCase());
-      return item.start && withinWindow(item.start) && venueOk && typeOk;
+      return item.start && withinWindow(item.start) && venueOk;
     })
     .sort((a,b) => a.start - b.start)
     .slice(0, 18);
@@ -328,14 +196,17 @@ function renderSchedule(items, generatedAt, fetchedAt, isCached){
   const $grid = document.getElementById('games-grid');
 
   if (filtered.length === 0) {
-    $grid.innerHTML = '<div class="empty-state">No upcoming ice times in the next 14 days</div>';
-    updateStatus(fetchedAt || generatedAt, isCached);
+    // An old copy cannot tell us the coming week is empty.
+    const message = isOld(generatedAt || fetchedAt) ? 'Schedule not available right now'
+      : `No games at Amherst Stadium in the next ${CONFIG.DAYS_AHEAD} days`;
+    $grid.innerHTML = `<div class="empty-state">${message}</div>`;
+    updateStatus(generatedAt || fetchedAt, isCached);
     return;
   }
 
   const groups = new Map();
   for (const item of filtered) {
-    const key = item.start.toISOString().slice(0, 10);
+    const key = dayKey(item.start);
     if (!groups.has(key)) {
       groups.set(key, { date: item.start, items: [] });
     }
@@ -343,7 +214,7 @@ function renderSchedule(items, generatedAt, fetchedAt, isCached){
   }
 
   const dayBlocks = Array.from(groups.values()).sort((a,b) => a.date - b.date).map(group => {
-    const dayOffset = Math.floor((startOfDay(group.date) - startOfDay(now)) / 86400000);
+    const dayOffset = Math.round((Date.parse(dayKey(group.date)) - Date.parse(dayKey(now))) / 86400000);
     const relative = dayOffset === 0 ? 'Today' : (dayOffset === 1 ? 'Tomorrow' : '');
     const header = `${fmtLong(group.date)}${relative ? ' - ' + relative : ''}`;
 
@@ -358,15 +229,15 @@ function renderSchedule(items, generatedAt, fetchedAt, isCached){
       return `
         <div class="game-card">
           <div>
-            <div class="game-time">${startLabel}</div>
-            <div class="game-date">${timeSub}</div>
+            <div class="game-time">${esc(startLabel)}</div>
+            <div class="game-date">${esc(timeSub)}</div>
           </div>
           <div class="game-matchup">
-            <div class="game-teams">${teamLabel}</div>
-            <div class="game-location">${item.venue || 'Amherst Stadium'}</div>
+            <div class="game-teams">${esc(teamLabel)}</div>
+            <div class="game-location">${esc(item.venue || 'Amherst Stadium')}</div>
             <div class="game-meta">
               <span class="tag ${typeClass}">${item.type}</span>
-              <span class="tag">${leagueLabel}</span>
+              <span class="tag">${esc(leagueLabel)}</span>
             </div>
           </div>
           <div class="game-league">
@@ -380,9 +251,9 @@ function renderSchedule(items, generatedAt, fetchedAt, isCached){
 
   $grid.innerHTML = dayBlocks;
 
-  const s = startOfDay(now), t = addDays(s, CONFIG.DAYS_AHEAD - 1);
+  const s = now, t = addDays(now, CONFIG.DAYS_AHEAD - 1);
   document.getElementById('date-range').textContent = `Schedule from ${fmtDate(s)} to ${fmtDate(t)} at Amherst Stadium`;
-  updateStatus(fetchedAt || generatedAt, isCached);
+  updateStatus(generatedAt || fetchedAt, isCached);
 }
 
 async function loadSchedule() {
@@ -390,12 +261,12 @@ async function loadSchedule() {
   try {
     const payload = await fetchSchedule();
     saveCache(payload);
-    renderSchedule(payload.items, payload.generatedAt, payload.fetchedAt, false);
+    renderSchedule(payload, false);
   } catch(e) {
     console.error('[CCMHA] Error loading data:', e);
-    const cached = loadCache();
+    const cached = LAST_GOOD || loadCache();
     if (cached) {
-      renderSchedule(cached.items, cached.generatedAt, cached.fetchedAt, true);
+      renderSchedule(cached, true);
     } else {
       document.getElementById('games-grid').innerHTML = '<div class="empty-state">Unable to load schedule</div>';
       updateStatus(null, false);
@@ -443,7 +314,7 @@ function setActive(active) {
 
 function bootstrap() {
   const cached = loadCache();
-  if (cached) renderSchedule(cached.items, cached.generatedAt, cached.fetchedAt, true);
+  if (cached) renderSchedule(cached, true);
   startTimers();
 
   if (window.parent && window.parent.YodeckAPI) {
