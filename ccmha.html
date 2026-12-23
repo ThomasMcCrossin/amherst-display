@@ -171,7 +171,7 @@ function normalizeGames(games){
       type: 'Game',
       league: game.league || '',
       team,
-      venue: game.location || ''
+      venue: String(game.location || '')
     };
   }).filter(item => item.start && !Number.isNaN(item.start.getTime()));
 }
@@ -260,8 +260,8 @@ async function loadSchedule() {
   if (!IS_ACTIVE) return;
   try {
     const payload = await fetchSchedule();
-    saveCache(payload);
     renderSchedule(payload, false);
+    saveCache(payload); // only a copy that rendered
   } catch(e) {
     console.error('[CCMHA] Error loading data:', e);
     const cached = LAST_GOOD || loadCache();
@@ -314,7 +314,7 @@ function setActive(active) {
 
 function bootstrap() {
   const cached = loadCache();
-  if (cached) renderSchedule(cached, true);
+  try { if (cached) renderSchedule(cached, true); } catch(e) { console.error('[CCMHA] Saved copy unusable:', e); }
   startTimers();
 
   if (window.parent && window.parent.YodeckAPI) {

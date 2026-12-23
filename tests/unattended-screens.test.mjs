@@ -47,7 +47,7 @@ let browser;
 before(async () => { browser = await launchLocalBrowser({ headless: true }); });
 after(() => browser?.close());
 
-/** Open a screen. `net.mode` can change while it runs: 'ok', 'offline' or 'hung'. */
+/** Open a screen. `net.mode` can change while it runs: 'ok', 'offline', 'hung' or 'null' (an empty answer). */
 async function openScreen(t, file, feeds, { mode = 'ok', storage } = {}) {
   const net = { mode };
   const context = await browser.newContext({ viewport: { width: 1920, height: 1080 }, timezoneId: 'America/Halifax', storageState: storage });
@@ -64,7 +64,7 @@ async function openScreen(t, file, feeds, { mode = 'ok', storage } = {}) {
     if (!feeds[name]) return route.fulfill({ status: 404, body: '' });
     if (net.mode === 'hung') return; // never answers
     if (net.mode === 'offline') return route.abort('internetdisconnected');
-    return route.fulfill({ json: feeds[name], headers: { 'access-control-allow-origin': '*' } });
+    return route.fulfill({ json: net.mode === 'null' ? null : feeds[name], headers: { 'access-control-allow-origin': '*' } });
   });
   await page.goto(`http://board.test/${file}`);
   return { page, net, context, errors };
@@ -78,6 +78,9 @@ test('arena screen: a hung feed times out and leaves the last good board, dated'
   await page.clock.runFor(5 * 60_000 + 16_000);
   await shows(page, '#statusText', /^Next vs Testers • Dec 31 • as of Dec 22, 8:3\d PM$/);
   assert.match(await page.locator('#nextHero').innerText(), /Testers/);
+  net.mode = 'null';
+  await page.clock.runFor(5 * 60_000);
+  await shows(page, '#statusText', /as of Dec 22, 8:3\d PM$/);
   net.mode = 'ok';
   await page.clock.runFor(5 * 60_000);
   await shows(page, '#statusText', /^Next vs Testers • Dec 31$/);

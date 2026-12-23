@@ -320,6 +320,7 @@
         clearTimeout(timeoutId);
       }
 
+      if (!data || typeof data !== 'object') throw new Error('not a data file');
       lastGood[path] = { ts: Date.now(), data };
       delete staleSince[path];
       try {
