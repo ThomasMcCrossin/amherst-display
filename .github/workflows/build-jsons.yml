@@ -25,8 +25,8 @@ permissions:
   contents: write
 
 concurrency:
-  group: central-mhl-metadata
-  cancel-in-progress: false
+  group: ${{ github.ref == 'refs/heads/main' && 'central-mhl-metadata' || format('central-mhl-metadata-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -37,6 +37,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # A build that waited for another one starts from what that one pushed.
+          ref: ${{ github.ref }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -113,5 +116,7 @@ jobs:
             echo "No changes"
           else
             git commit -m "chore: nightly JSON & standings snapshot update"
+            # Another job may have pushed while this one was building.
+            git pull -q --rebase --autostash
             git push
           fi
