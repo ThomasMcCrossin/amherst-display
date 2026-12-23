@@ -32,9 +32,9 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 | # | Idea | Source field | Status | Example line |
 |---|---|---|---|---|
 | 1 | Hometown hero, first career goal | `skaters[].hometown`, `career.g == g`, `recent[].scorers` | Built [local-first-goal-3647] | Amherst's own Ethan Fraser has his first MHL goal. Scored with 36 seconds left against Pictou County on Oct 3. |
-| 2 | Birthdays this week | `skaters[].birthdate` | Built [birthdays] | Birthday boys: Fraser and Dyke both turn 18 on Thursday |
+| 2 | Birthdays this week | `skaters[].birthdate` | Built [birthdays] | (private board only) Birthday boys: Player A and Player B both turn 18 on Thursday |
 | 3 | First-goal class (rookies scoring first career goals) | `career.g == g`, `rookie` | Built [first-goal-class] | Five Ramblers have scored their first MHL goals this season: Lyons, Duval, Fraser, Boivin and Lau. |
-| 4 | Rookie spotlight with league rookie rank | `skaters[]`, `raw/league_skaters.json` | Built [rookie-3867] | 17-year-old rookie Lyons has 8 points. Tied for 6th among MHL rookies. |
+| 4 | Rookie spotlight with league rookie rank | `skaters[]`, `raw/league_skaters.json` | Built [rookie-3867] | Rookie Lyons has 8 points. Tied for 6th among MHL rookies. |
 | 5 | Rookie class totals | `skaters[rookie]` | Built [rookie-class] | The rookie class has 20 points and 7 goals |
 | 6 | Career milestone within reach (50 goals, 50 points) | `milestones_near` | Built [milestone-2794, milestone-3562] | Miller is 3 goals shy of 50 career MHL goals |
 | 7 | Smaller milestones grouped | `milestones_near` | Built [milestones-more] | Christian White: 3 goals from 10. Darien Reynolds: 3 points from 25. |

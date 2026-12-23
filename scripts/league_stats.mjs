@@ -21,6 +21,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = process.env.METADATA_OUTPUT_DIR || path.resolve(__dirname, '..');
 
 import { config, statView, statSections } from './hockeytech.mjs';
+import { birthYear } from './birth_year.mjs';
 const SEASON_ID = Number(config.season_ids[0]);
 
 const nowISO = () => new Date().toISOString();
@@ -108,7 +109,7 @@ async function fetchSpecialTeams() {
 /**
  * Normalize player data from statviewfeed format
  */
-function normalizePlayer(p) {
+export function normalizePlayer(p) {
   return {
     player_id: p.player_id || p.id,
     name: p.name || `${p.first_name || ''} ${p.last_name || ''}`.trim(),
@@ -141,7 +142,7 @@ function normalizePlayer(p) {
     sh_pct: parseFloat(p.shooting_percentage) || 0,
     pts_per_game: parseFloat(p.points_per_game) || 0,
     pim_per_game: parseFloat(p.penalty_minutes_per_game) || 0,
-    birthdate: p.birthdate,
+    birth_year: birthYear(p.birthdate),
     rookie: p.rookie === '1' || p.rookie === true,
   };
 }
