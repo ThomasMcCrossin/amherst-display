@@ -74,6 +74,9 @@ jobs:
       - name: Build and validate metadata, plan and snapshot (tee logs)
         id: metadata
         shell: bash
+        env:
+          # Pushes and manual runs must not call GrayJay (my-web-scrapers#652).
+          CCMHA_FETCH: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           set -euo pipefail
           node scripts/build_all.mjs 2>&1 | tee build.log

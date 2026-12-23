@@ -63,10 +63,12 @@ export async function buildAll() {
     }, warnings);
     await writeJSON('standings_mhl.json', await buildMHLStandings({ nameToSlug }));
     await buildLeagueStats();
-    await optionalStage('ccmha', async () => {
+    // One GrayJay fetcher (my-web-scrapers#652): only the nightly schedule may ask; any other build keeps the last file.
+    if (process.env.CCMHA_FETCH === '1') await optionalStage('ccmha', async () => {
       const games = await fetchCCMHAGames({ daysAhead: 7 });
       await writeJSON('ccmha_games.json', { generated_at: new Date().toISOString(), timezone: 'America/Halifax', games });
     }, warnings);
+    else console.log('[CCMHA] Not the nightly schedule; prior data kept');
     await writeJSON('games.json', schedule.games);
     const ics = buildRamblersICS(schedule.games.events, { seasonLabel: config.season_label,
       results: new Map(gameData.games.map(game => [String(game.game_id), game])) });
