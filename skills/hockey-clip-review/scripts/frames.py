@@ -69,7 +69,7 @@ def extract(video: Path, start: float, end: float, step: float, width: int = CEL
             t = start + i * step
             if t > end + 1e-6:
                 break
-            with Image.open(p) as im:
+            with Image.open(p, formats=("JPEG",)) as im:
                 frames.append((t, im.convert("RGB").copy()))
     return frames
 
@@ -81,7 +81,7 @@ def grab(video: Path, t: float, width: int = 960) -> Optional[Image.Image]:
                         "-frames:v", "1", "-vf", f"scale={width}:-2", "-q:v", "3", str(out)], check=True)
         if not out.exists():
             return None
-        with Image.open(out) as im:
+        with Image.open(out, formats=("JPEG",)) as im:
             return im.convert("RGB").copy()
 
 

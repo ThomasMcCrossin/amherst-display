@@ -606,10 +606,8 @@ For the live pages, look in the `<style>` sections of `index.html` and `ccmha.ht
 | Technology | Purpose |
 |------------|---------|
 | **Vanilla HTML/CSS/JS** | Frontend display (no frameworks) |
-| **Node.js 20** | Backend data processing |
+| **Node.js 22** | Backend data processing |
 | **Playwright** | Drives stable system Chrome for JS-rendered external sites; bundled Chromium for local renders |
-| **Cheerio** | HTML parsing for scraping |
-| **date-fns** | Date/time manipulation |
 | **GitHub Actions** | CI/CD automation |
 | **GitHub Pages** | Static hosting |
 

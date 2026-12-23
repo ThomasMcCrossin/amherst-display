@@ -1399,12 +1399,19 @@ const PATHS = {
     }
 
     try{
-      const fetchUrl = (NO_CACHE || !schemaOk)
-        ? url + (url.includes("?") ? "&" : "?") + "cb=" + now
-        : url;
-      const res = await fetch(fetchUrl, { cache: "no-store" });
-      if(!res.ok) throw new Error("HTTP " + res.status);
-      const data = await res.json();
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      let data;
+      try{
+        const fetchUrl = (NO_CACHE || !schemaOk)
+          ? url + (url.includes("?") ? "&" : "?") + "cb=" + now
+          : url;
+        const res = await fetch(fetchUrl, { cache: "no-store", signal: controller.signal });
+        if(!res.ok) throw new Error("HTTP " + res.status);
+        data = await res.json();
+      }finally{
+        clearTimeout(timeoutId);
+      }
       saveCache(url, data);
       return { data, fromCache: false };
     }catch(err){

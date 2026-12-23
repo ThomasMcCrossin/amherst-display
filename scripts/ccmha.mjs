@@ -2,8 +2,6 @@
 // Fetches CCMHA (Cumberland County Minor Hockey) games from GrayJay API
 // Filters for games only (not practices) at Amherst Stadium
 
-import fetch from 'node-fetch';
-
 const CCMHA_API_BASE = 'https://ccmha.grayjayleagues.com';
 const VENUE_FILTER = 'Amherst Stadium';
 

@@ -655,9 +655,16 @@
 
   async function init() {
     try {
-      const res = await fetch(DATA_URL, { cache: 'no-cache' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const ed = await res.json();
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      let ed;
+      try {
+        const res = await fetch(DATA_URL, { cache: 'no-cache', signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        ed = await res.json();
+      } finally {
+        clearTimeout(timeoutId);
+      }
       const now = nowDate();
       const stories = activeStorylines(ed.storylines, now.getTime());
 
