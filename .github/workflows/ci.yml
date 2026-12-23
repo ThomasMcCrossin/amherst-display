@@ -56,11 +56,11 @@ jobs:
             tests/test_game_tv_proof.py tests/test_goal_timing_rules.py tests/test_recorded_game_guards.py \
             tests/test_clip_review_speed.py tests/test_clip_review_escalation.py \
             tests/test_video_processor_audio_fallback.py tests/test_hockey_db_*.py
-      - name: Install local OCR tool
+      - name: Install local OCR and video tools
         if: env.TIER == 'T2'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y --no-install-recommends tesseract-ocr
+          sudo apt-get install -y --no-install-recommends tesseract-ocr ffmpeg
       - name: T2 portable pytest suite
         if: env.TIER == 'T2'
         run: python -m pytest -q -rs
