@@ -9,6 +9,7 @@ import { launchLocalBrowser } from '../scripts/browser.mjs';
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const START = '2026-12-31T19:00:00-04:00';
 const FEEDS = {
+  'teams.json': { teams: [] },
   'games.json': { events: [{ game_id: '1', season_id: '46', start: START, location: 'Amherst Stadium', home_slug: 'amherst-ramblers',
     away_slug: 'testville-testers', home_team: 'Amherst Ramblers', away_team: 'Testville Testers' }] },
   'games/amherst-ramblers.json': { games: [{ game_id: '2', date: '2026-12-19', home_game: true, opponent: { team_name: 'Testville Testers', team_code: 'TST' },
