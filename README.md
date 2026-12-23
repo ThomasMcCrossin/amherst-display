@@ -45,7 +45,7 @@ A modern, automated sports display system for showcasing Amherst Ramblers (MHL) 
 | **Player Stats** | HockeyTech API | Daily |
 | **Game Summaries** | HockeyTech API | Daily |
 | **MHL Standings** | HockeyTech statviewfeed (snapshot rendered locally) | Daily |
-| **Minor Hockey** | GrayJay Leagues API | Daily |
+| **Minor Hockey** | Saved GrayJay snapshot, from `cubuntucanteen` ([docs](docs/ccmha-games.md)) | Daily |
 
 ## Quick Start
 
@@ -384,7 +384,7 @@ amherst-display/
 ├── standings_mhl.json         # MHL standings (generated)
 ├── rosters/*.json             # Player rosters for all MHL teams (generated)
 ├── games/amherst-ramblers.json  # Detailed game summaries (generated)
-├── ccmha_games.json           # Minor hockey games (generated)
+├── ccmha_games.json           # Minor hockey games (published from cubuntucanteen)
 ├── ramblers.ics               # Ramblers season calendar, also at data/ramblers.ics (generated)
 ├── assets/
 │   ├── logos/                 # Team and league logos
@@ -397,7 +397,7 @@ amherst-display/
 │   ├── rosters.mjs            # HockeyTech roster fetching
 │   ├── games.mjs              # Game summaries & box scores
 │   ├── ics.mjs                # Season calendar from games.json + results
-│   └── ccmha.mjs              # GrayJay API integration
+│   └── publish_ccmha.py       # ccmha_games.json from the saved GrayJay snapshot
 └── .github/workflows/
     └── build-jsons.yml        # Automated daily build
 ```
@@ -408,7 +408,6 @@ amherst-display/
 Data Sources
     ├── HockeyTech modulekit (one schedule acquisition; seasons and rosters)
     ├── HockeyTech statviewfeed (stats, summaries, standings)
-    ├── GrayJay API (minor hockey)
     └── teams.json (team metadata)
          ↓
 Node.js Scripts (GitHub Actions)
@@ -416,8 +415,7 @@ Node.js Scripts (GitHub Actions)
     ├── ics.mjs        → ramblers.ics, data/ramblers.ics (subscribe: https://thomasmccrossin.github.io/amherst-display/ramblers.ics)
     ├── rosters.mjs    → rosters/*.json
     ├── games.mjs      → games/amherst-ramblers.json
-    ├── standings.mjs  → standings_*.json
-    └── ccmha.mjs      → ccmha_games.json
+    └── standings.mjs  → standings_*.json
          ↓
 Static JSON Files (GitHub Pages)
          ↓
@@ -444,8 +442,8 @@ directory. A missing key, wrong season, missing/invalid/empty schedule, incomple
 standings, summary/stats error, or snapshot failure exits nonzero without publishing staged
 outputs. Actions uses bash pipefail through tee, uploads the log even on failure, and commits
 the JSONs, plan, build receipt and PNG together only after success. `metadata_build.json`
-records row coverage, snapshot success and explicit optional warnings. Optional GrayJay and
-box-score enrichment failures retain prior data (box scores matched by exact game ID).
+records row coverage, snapshot success and explicit optional warnings. Optional
+box-score enrichment failures retain prior data, matched by exact game ID.
 Existing archive files are not rewritten. Image-download failures retain existing local files.
 
 The public plan is published at the repository root alongside the display metadata:

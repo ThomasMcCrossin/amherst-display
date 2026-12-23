@@ -2,7 +2,7 @@
 
 `amherst-display` owns this library, its identity catalog format and its
 SQLite projection. Existing CCMHA schedule publishing stays in
-`amherst-display/scripts/ccmha.mjs`. The Bluenose fetcher and live Game TV
+`amherst-display/scripts/publish_ccmha.py`. The Bluenose fetcher and live Game TV
 director stay in `watch-rams/ops/pi-tv/bluenose/`. The KB consumes saved or
 configured HTTPS feeds. Its scope stops before production storage, collection
 scheduling, director integration, live camera collection and logo acquisition.
@@ -242,7 +242,7 @@ still performs zero writes.
 | --- | --- | --- |
 | `grayjay` | Successful `{"status":"success","data":[...]}` response from GrayJay games endpoint | Team B is home and team A away. `game_locked` 0 means scheduled, 1 means final and 2 means live. Prefer epoch seconds, then an unambiguous venue-local date/time. |
 | `bluenose` | `grayjay_bluenose.mjs` output with `tournament`, `divisions` and `games` | Use labeled sides. Read division standings for source team IDs and retain the tournament name. |
-| `ccmha` | `ccmha_games.json` output from `scripts/ccmha.mjs` | Schedule only, with the labeled sides. The exported file has no source game IDs. |
+| `ccmha` | `ccmha_games.json` output from `scripts/publish_ccmha.py` | Schedule only, with the labeled sides. The exported file has no source game IDs. |
 
 Supply a stable workspace name for `--source`, and a consistent season label.
 Use the same workspace name for raw and Bluenose views of the same GrayJay

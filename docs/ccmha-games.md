@@ -8,8 +8,7 @@ and commits it to `main`. It never contacts GrayJay. The one daily fetch belongs
 - **Time shown:** `generated_at` is when the snapshot was captured, so the page says how old the schedule is.
 - **Refusals:** an incomplete snapshot, or one more than 36 hours old, publishes nothing and the service fails.
   The last file stays online, and the page marks it as old.
-- **Sides:** GrayJay lists the visitor first, and the file calls that side `home_team`. That is the file's
-  long-standing layout.
+- **Sides:** GrayJay lists the visitor first (`team_a`) and the home team second (`team_b`).
 - **Push access:** the host's own GitHub SSH key. There is no separate deploy key.
 
 ## Install

@@ -77,9 +77,6 @@ jobs:
       - name: Build and validate metadata, plan and snapshot (tee logs)
         id: metadata
         shell: bash
-        env:
-          # Pushes and manual runs must not call GrayJay (my-web-scrapers#652).
-          CCMHA_FETCH: ${{ github.event_name == 'schedule' && '1' || '' }}
         run: |
           set -euo pipefail
           node scripts/build_all.mjs 2>&1 | tee build.log
@@ -111,7 +108,7 @@ jobs:
           set -euo pipefail
           git config --global user.name "github-actions"
           git config --global user.email "actions@users.noreply.github.com"
-          git add ramblers.ics data/ramblers.ics games.json next_games.json monitor_plan.json metadata_build.json standings_mhl.json ccmha_games.json league_stats.json games/ rosters/ assets/headshots/ assets/standings/ gazette/data/edition.json
+          git add ramblers.ics data/ramblers.ics games.json next_games.json monitor_plan.json metadata_build.json standings_mhl.json league_stats.json games/ rosters/ assets/headshots/ assets/standings/ gazette/data/edition.json
           if git diff --cached --quiet; then
             echo "No changes"
           else
