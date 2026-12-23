@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the nightly hockey database job after the morning GrayJay run
+
+[Timer]
+OnCalendar=*-*-* 07:10:00 America/Halifax
+Persistent=true
+Unit=hockey-db.service
+
+[Install]
+WantedBy=timers.target
