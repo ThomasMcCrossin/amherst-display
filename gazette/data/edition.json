@@ -283,26 +283,6 @@
       "category": "streaks"
     },
     {
-      "id": "birthdays",
-      "kind": "fun",
-      "priority": 2,
-      "headline": "Birthday on Friday: Sheppard",
-      "detail": "Max Sheppard (#58, St. John's, NL, turning 18).",
-      "stat": {
-        "value": "18",
-        "label": "turning"
-      },
-      "player_id": 4138,
-      "team_id": 1,
-      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4138.jpg",
-      "valid_until": "2026-12-25T23:59:59-03:00",
-      "confidence": "fact",
-      "sources": [
-        "board.json:skaters[id=4138].birthdate"
-      ],
-      "category": "team"
-    },
-    {
       "id": "extra-time-points",
       "kind": "team",
       "priority": 2,
@@ -328,7 +308,7 @@
       "kind": "player",
       "priority": 2,
       "headline": "Three Ramblers scored their first MHL goals this season",
-      "detail": "Duval, Ginnish and McNeil. Ages 17 to 18.",
+      "detail": "Duval, Ginnish and McNeil.",
       "stat": {
         "value": "3",
         "label": "first career MHL goals"
@@ -515,7 +495,7 @@
       "id": "rookie-3867",
       "kind": "player",
       "priority": 2,
-      "headline": "17-year-old rookie Lyons has 28 points",
+      "headline": "Rookie Lyons has 28 points",
       "detail": "15 goals, 13 assists. From Quispamsis, NB. 3rd on the team. Tied for 4th among MHL rookies.",
       "stat": {
         "value": "28",
@@ -1551,5 +1531,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "d2eb84596a64d7e49eed64d04fe1b35f6b40cbb0bd0d85bb990df5fd4b1f3818"
+  "content_hash": "2e7f133f3161d67cf41c9bf916968b31185139fd72bc156dadc7ec7b8561ac55"
 }

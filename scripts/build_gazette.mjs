@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildItems, goalieViolations, loadRaw, validate } from '../bakeoff/build_insights.mjs';
+import { revealsAge } from './birth_year.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -728,7 +729,9 @@ export function editionContentHash(edition) {
 
 export function buildEdition(board, insights, opts = {}) {
   if (!board || typeof board !== 'object') throw new Error('board snapshot is required');
-  const rawItems = insights?.items ?? buildItems(board, { raw: opts.raw ?? {} }).items;
+  // The edition is public: no birthdays or exact ages, including from a supplied private insights file.
+  const rawItems = (insights?.items ?? buildItems(board, { raw: opts.raw ?? {}, publicCopy: true }).items)
+    .filter(it => ![it.id, it.headline, it.detail].some(revealsAge));
   const sortedItems = dedupeStorylines([...rawItems])
     .sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99) || String(a.id).localeCompare(String(b.id)))
     .map(it => ({
@@ -907,7 +910,7 @@ function main() {
   const raw = rawDir ? loadRaw(rawDir) : {};
   const insights = args.insights
     ? JSON.parse(fs.readFileSync(args.insights, 'utf8'))
-    : { generated_at: new Date().toISOString(), source_generated_at: board.generated_at, items: buildItems(board, { raw }).items };
+    : { generated_at: new Date().toISOString(), source_generated_at: board.generated_at, items: buildItems(board, { raw, publicCopy: true }).items };
 
   const edition = buildEdition(board, insights, { raw });
 
