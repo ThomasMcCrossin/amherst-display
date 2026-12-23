@@ -8,6 +8,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 import { buildItems } from '../bakeoff/build_insights.mjs';
+import { birthdateFields } from '../scripts/birth_year.mjs';
 import { buildEdition, editionContentHash, validateEdition } from '../scripts/build_gazette.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -81,23 +82,23 @@ function makeFixtureBoard(overrides = {}) {
         attendance: 742,
         opp: { id: 3, name: 'Valley Wildcats', abbr: 'VAL', logo_url: null },
         scorers: [
-          { team: 'AMH', mine: true, period: '1st', time: '04:12', scorer: 'Coen Miller', scorer_id: 2794, assists: ['Zach Wheeler'], pp: true, sh: false, en: false, gwg: false },
-          { team: 'AMH', mine: true, period: '2nd', time: '11:40', scorer: 'Brock Lyons', scorer_id: 3867, assists: [], pp: false, sh: false, en: false, gwg: true },
+          { team: 'AMH', mine: true, period: '1st', time: '04:12', scorer: 'Alex Testa', scorer_id: 9001, assists: ['Zach Wheeler'], pp: true, sh: false, en: false, gwg: false },
+          { team: 'AMH', mine: true, period: '2nd', time: '11:40', scorer: 'Pat Fixter', scorer_id: 9003, assists: [], pp: false, sh: false, en: false, gwg: true },
         ],
         goals: [
-          { team: 'AMH', mine: true, period: '1st', time: '04:12', scorer: 'Coen Miller', scorer_id: 2794, assists: ['Zach Wheeler'], pp: true, sh: false, en: false, gwg: false },
-          { team: 'AMH', mine: true, period: '2nd', time: '11:40', scorer: 'Brock Lyons', scorer_id: 3867, assists: [], pp: false, sh: false, en: false, gwg: true },
+          { team: 'AMH', mine: true, period: '1st', time: '04:12', scorer: 'Alex Testa', scorer_id: 9001, assists: ['Zach Wheeler'], pp: true, sh: false, en: false, gwg: false },
+          { team: 'AMH', mine: true, period: '2nd', time: '11:40', scorer: 'Pat Fixter', scorer_id: 9003, assists: [], pp: false, sh: false, en: false, gwg: true },
         ],
         three_stars: [
-          { star: 1, name: 'Coen Miller', number: 19, team: 'AMH', id: 2794, line: '1G 2A' },
-          { star: 2, name: 'Brock Lyons', number: 9, team: 'AMH', id: 3867, line: '1G 0A' },
-          { star: 3, name: 'Brandon Lavoie', number: 29, team: 'AMH', id: 3766, line: '29 saves' },
+          { star: 1, name: 'Alex Testa', number: 19, team: 'AMH', id: 9001, line: '1G 2A' },
+          { star: 2, name: 'Pat Fixter', number: 9, team: 'AMH', id: 9003, line: '1G 0A' },
+          { star: 3, name: 'Robin Sampleton', number: 29, team: 'AMH', id: 9004, line: '29 saves' },
         ],
         shots: { for: 38, against: 31 },
         pp: { for: '2/4', against: '0/3' },
         pim: { for: 8, against: 12 },
         starting_goalie: {
-          for: { id: 3766, name: 'Brandon Lavoie', sa: 31, ga: 2, sv: 29, toi: '60:00' },
+          for: { id: 9004, name: 'Robin Sampleton', sa: 31, ga: 2, sv: 29, toi: '60:00' },
           against: { id: 910, name: 'Sam Porter', sa: 38, ga: 5, sv: 33, toi: '60:00' },
         },
       },
@@ -133,15 +134,15 @@ function makeFixtureBoard(overrides = {}) {
     },
     skaters: [
       {
-        id: 2794,
-        name: 'Coen Miller',
+        id: 9001,
+        name: 'Alex Testa',
         number: 19,
         pos: 'C',
-        age: 19,
-        birthdate: 'Apr 10, 2007',
+        age: 25,
+        birthdate: 'Jan 5, 2001',
         hometown: 'Bedford, NS',
         rookie: false,
-        headshot_url: 'https://assets.leaguestat.com/mhl/240x240/2794.jpg',
+        headshot_url: 'https://assets.leaguestat.com/mhl/240x240/9001.jpg',
         gp: 25,
         g: 15,
         a: 18,
@@ -156,12 +157,12 @@ function makeFixtureBoard(overrides = {}) {
         career: { gp: 112, g: 55, a: 68, pts: 123 },
       },
       {
-        id: 3562,
-        name: 'Elliot Wright',
+        id: 9002,
+        name: 'Sam Mockford',
         number: 13,
         pos: 'F',
-        age: 19,
-        birthdate: 'Mar 12, 2007',
+        age: 25,
+        birthdate: 'Feb 6, 2001',
         hometown: "St. John's, NL",
         rookie: false,
         headshot_url: null,
@@ -175,12 +176,12 @@ function makeFixtureBoard(overrides = {}) {
         career: { gp: 97, g: 31, a: 33, pts: 64 },
       },
       {
-        id: 3867,
-        name: 'Brock Lyons',
+        id: 9003,
+        name: 'Pat Fixter',
         number: 9,
         pos: 'LW',
-        age: 17,
-        birthdate: 'Jun 5, 2009',
+        age: 25,
+        birthdate: 'Mar 7, 2001',
         hometown: 'Quispamsis, NB',
         rookie: true,
         headshot_url: null,
@@ -196,8 +197,8 @@ function makeFixtureBoard(overrides = {}) {
     ],
     goalies: [
       {
-        id: 3766,
-        name: 'Brandon Lavoie',
+        id: 9004,
+        name: 'Robin Sampleton',
         number: 29,
         hometown: 'Amherst, NS',
         headshot_url: null,
@@ -217,18 +218,18 @@ function makeFixtureBoard(overrides = {}) {
       },
     ],
     league_leaders: {
-      points: [{ id: 2794, name: 'Coen Miller', team: 'AMH', pts: 33 }],
-      goals: [{ id: 2794, name: 'Coen Miller', team: 'AMH', g: 15 }],
+      points: [{ id: 9001, name: 'Alex Testa', team: 'AMH', pts: 33 }],
+      goals: [{ id: 9001, name: 'Alex Testa', team: 'AMH', g: 15 }],
       assists: [],
       ramblers_ranks: {
-        points: [{ id: 2794, rank: 4 }],
-        goals: [{ id: 2794, rank: 12 }],
+        points: [{ id: 9001, rank: 4 }],
+        goals: [{ id: 9001, rank: 12 }],
         assists: [],
       },
     },
     milestones_near: [
-      { id: 3562, name: 'Elliot Wright', number: 13, stat: 'career MHL games', current: 97, milestone: 100, needs: 3, scope: 'MHL regular season' },
-      { id: 3867, name: 'Brock Lyons', number: 9, stat: 'career MHL goals', current: 9, milestone: 10, needs: 1, scope: 'MHL regular season' },
+      { id: 9002, name: 'Sam Mockford', number: 13, stat: 'career MHL games', current: 97, milestone: 100, needs: 3, scope: 'MHL regular season' },
+      { id: 9003, name: 'Pat Fixter', number: 9, stat: 'career MHL goals', current: 9, milestone: 10, needs: 1, scope: 'MHL regular season' },
     ],
     streaks: { goal_streaks: [], point_streaks: [], ramblers: [], team_streaks: [] },
     copyright: 'Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com',
@@ -262,31 +263,31 @@ test('buildEdition enforces goalie rule, notability gate, and milestone game uni
   assert.equal(byLabel.get('Penalty Kill').badge, null);
 
   // Milestone unit fix: career MHL games must say "games", never "points"
-  const wrightMilestone = edition.leaders.milestones.find((m) => m.id === 3562);
-  assert.equal(wrightMilestone.summary, '3 games from 100 career MHL games');
-  const wrightStory = buildItems(board).items.find((i) => i.id === 'milestone-3562');
-  assert.match(wrightStory.headline, /3 games shy of 100 career MHL games/);
-  assert.equal(wrightStory.stat.label, 'games to 100');
+  const mockfordMilestone = edition.leaders.milestones.find((m) => m.id === 9002);
+  assert.equal(mockfordMilestone.summary, '3 games from 100 career MHL games');
+  const mockfordStory = buildItems(board).items.find((i) => i.id === 'milestone-9002');
+  assert.match(mockfordStory.headline, /3 games shy of 100 career MHL games/);
+  assert.equal(mockfordStory.stat.label, 'games to 100');
 });
 
 test('buildEdition shows official starters with source only when published, and rejects forecast phrases', () => {
   const board = makeFixtureBoard();
   board.next_game.official_starters = {
-    home: { id: 3766, name: 'Brandon Lavoie', number: 29, source: 'statviewfeed gameSummary' },
+    home: { id: 9004, name: 'Robin Sampleton', number: 29, source: 'statviewfeed gameSummary' },
     away: { id: 902, name: 'Alex Montoya', number: 29, source: 'statviewfeed gameSummary' },
   };
   const edition = buildEdition(board, null, { builtAt: '2026-12-10T18:05:00Z' });
-  assert.equal(edition.next_game.starters_official.home.name, 'Brandon Lavoie');
+  assert.equal(edition.next_game.starters_official.home.name, 'Robin Sampleton');
   assert.equal(edition.next_game.starters_official.home.source, 'statviewfeed gameSummary');
-  assert.match(edition.next_game.starters_label, /Official game-sheet starters: Alex Montoya \(away\) · Brandon Lavoie \(home\)/);
+  assert.match(edition.next_game.starters_label, /Official game-sheet starters: Alex Montoya \(away\) · Robin Sampleton \(home\)/);
 
   // Mutating copy to violate goalie rule or individual player negativity must fail validation
   const badGoalie = structuredClone(edition);
-  badGoalie.lead.note = 'Brandon Lavoie is expected to start tonight.';
+  badGoalie.lead.note = 'Robin Sampleton is expected to start tonight.';
   assert.ok(validateEdition(badGoalie, board).some((e) => /forecast/.test(e)));
 
   const badNeg = structuredClone(edition);
-  badNeg.lead.deck = 'Coen Miller is in a scoring slump.';
+  badNeg.lead.deck = 'Alex Testa is in a scoring slump.';
   assert.ok(validateEdition(badNeg, board).some((e) => /negative wording/.test(e)));
 });
 
@@ -302,15 +303,15 @@ test('buildEdition promotes next unplayed game when next_game is Unofficial Fina
     source_generated_at: board.generated_at,
     items: [
       {
-        id: 'active-points-2794', kind: 'streak', priority: 2,
-        headline: 'Miller has a point in 5 straight', detail: 'Active run through Dec 10.',
-        stat: { value: '5', label: 'game point streak' }, player_id: 2794, team_id: 1,
-        headshot_url: null, valid_until: null, confidence: 'fact', sources: ['board.json:skaters[id=2794].last5'],
+        id: 'active-points-9001', kind: 'streak', priority: 2,
+        headline: 'Testa has a point in 5 straight', detail: 'Active run through Dec 10.',
+        stat: { value: '5', label: 'game point streak' }, player_id: 9001, team_id: 1,
+        headshot_url: null, valid_until: null, confidence: 'fact', sources: ['board.json:skaters[id=9001].last5'],
       },
       {
-        id: 'streak-points-2794', kind: 'streak', priority: 3,
-        headline: 'Miller has had a point in 8 straight', detail: 'Nov 7 to now: 6 goals and 11 assists.',
-        stat: { value: '8', label: 'game point streak' }, player_id: 2794, team_id: 1,
+        id: 'streak-points-9001', kind: 'streak', priority: 3,
+        headline: 'Testa has had a point in 8 straight', detail: 'Nov 7 to now: 6 goals and 11 assists.',
+        stat: { value: '8', label: 'game point streak' }, player_id: 9001, team_id: 1,
         headshot_url: null, valid_until: null, confidence: 'fact', sources: ['board.json:streaks'],
       },
     ],
@@ -324,9 +325,22 @@ test('buildEdition promotes next unplayed game when next_game is Unofficial Fina
   assert.equal(edition.next_game.starters_label, 'Starter TBA');
   assert.equal(edition.upcoming.some((g) => g.id === 5200), false);
 
-  // Conflicting last5 active-points-2794 suppressed in favor of longer streak-points-2794
-  assert.equal(edition.storylines.some((s) => s.id === 'active-points-2794'), false);
-  assert.equal(edition.storylines.some((s) => s.id === 'streak-points-2794'), true);
+  // Conflicting last5 active-points-9001 suppressed in favor of longer streak-points-9001
+  assert.equal(edition.storylines.some((s) => s.id === 'active-points-9001'), false);
+  assert.equal(edition.storylines.some((s) => s.id === 'streak-points-9001'), true);
+});
+
+test('the public edition leaves out birthdays and exact ages that the private board shows', () => {
+  const board = makeFixtureBoard();
+  board.skaters[2].birthdate = 'Dec 12, 2001'; // two days after the snapshot
+  const privateInsights = buildItems(board);
+  assert.ok(privateInsights.items.some((i) => i.id === 'birthdays'));
+  assert.match(privateInsights.items.find((i) => i.id === 'rookie-9003').headline, /^25-year-old rookie Fixter/);
+
+  const edition = buildEdition(board, null, { builtAt: '2026-12-10T18:05:00Z' });
+  assert.equal(edition.storylines.find((s) => s.id === 'rookie-9003').headline, 'Rookie Fixter has 18 points');
+  assert.deepEqual(birthdateFields(edition), []);
+  assert.deepEqual(birthdateFields(buildEdition(board, privateInsights, { builtAt: '2026-12-10T18:05:00Z' })), []);
 });
 
 test('build_gazette CLI writes atomically and stays idempotent across different snapshot timestamps', () => {

@@ -30,7 +30,7 @@
         "sh_pct": 0,
         "pts_per_game": 2.08,
         "pim_per_game": 0.96,
-        "birthdate": "May 14, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -58,7 +58,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.74,
         "pim_per_game": 0.97,
-        "birthdate": "Jul 15, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -86,7 +86,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.47,
         "pim_per_game": 1.13,
-        "birthdate": "May 24, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -114,7 +114,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.48,
         "pim_per_game": 0.71,
-        "birthdate": "Apr  7, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -142,7 +142,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.38,
         "pim_per_game": 0.94,
-        "birthdate": "Jul  8, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -170,7 +170,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.43,
         "pim_per_game": 0.13,
-        "birthdate": "Jul 10, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -198,7 +198,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.32,
         "pim_per_game": 0.45,
-        "birthdate": "May 31, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -226,7 +226,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.37,
         "pim_per_game": 1.7,
-        "birthdate": "Feb 27, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -254,7 +254,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.38,
         "pim_per_game": 1.1,
-        "birthdate": "Apr 13, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -282,7 +282,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.27,
         "pim_per_game": 0.53,
-        "birthdate": "Oct 22, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -310,7 +310,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.31,
         "pim_per_game": 0.97,
-        "birthdate": "Mar 26, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -338,7 +338,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.23,
         "pim_per_game": 1.42,
-        "birthdate": "Sep 26, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -366,7 +366,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.23,
         "pim_per_game": 0.6,
-        "birthdate": "Aug 25, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -394,7 +394,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.16,
         "pim_per_game": 0.26,
-        "birthdate": "Mar 23, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -422,7 +422,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.21,
         "pim_per_game": 1.1,
-        "birthdate": "Dec  3, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -450,7 +450,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.17,
         "pim_per_game": 1.03,
-        "birthdate": "Oct 15, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -478,7 +478,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.06,
         "pim_per_game": 0.88,
-        "birthdate": "Feb 27, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -506,7 +506,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.17,
         "pim_per_game": 0.48,
-        "birthdate": "Mar 21, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -534,7 +534,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.06,
         "pim_per_game": 1.56,
-        "birthdate": "Oct 25, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -562,7 +562,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.1,
         "pim_per_game": 0.84,
-        "birthdate": "Aug 14, 2007",
+        "birth_year": 2007,
         "rookie": false
       }
     ],
@@ -592,7 +592,7 @@
         "sh_pct": 0,
         "pts_per_game": 2.08,
         "pim_per_game": 0.96,
-        "birthdate": "May 14, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -620,7 +620,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.74,
         "pim_per_game": 0.97,
-        "birthdate": "Jul 15, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -648,7 +648,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.32,
         "pim_per_game": 0.45,
-        "birthdate": "May 31, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -676,7 +676,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.23,
         "pim_per_game": 0.6,
-        "birthdate": "Aug 25, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -704,7 +704,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.38,
         "pim_per_game": 0.94,
-        "birthdate": "Jul  8, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -732,7 +732,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.48,
         "pim_per_game": 0.71,
-        "birthdate": "Apr  7, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -760,7 +760,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.47,
         "pim_per_game": 1.13,
-        "birthdate": "May 24, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -788,7 +788,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.37,
         "pim_per_game": 1.7,
-        "birthdate": "Feb 27, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -816,7 +816,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.18,
         "pim_per_game": 2.82,
-        "birthdate": "May 10, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -844,7 +844,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.97,
         "pim_per_game": 0.5,
-        "birthdate": "Jan 31, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -872,7 +872,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.21,
         "pim_per_game": 1.1,
-        "birthdate": "Dec  3, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -900,7 +900,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.06,
         "pim_per_game": 0.88,
-        "birthdate": "Feb 27, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -928,7 +928,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.27,
         "pim_per_game": 0.53,
-        "birthdate": "Oct 22, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -956,7 +956,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.17,
         "pim_per_game": 0.48,
-        "birthdate": "Mar 21, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -984,7 +984,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.38,
         "pim_per_game": 1.1,
-        "birthdate": "Apr 13, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1012,7 +1012,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.97,
         "pim_per_game": 0.97,
-        "birthdate": "Feb 18, 2009",
+        "birth_year": 2009,
         "rookie": true
       },
       {
@@ -1040,7 +1040,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.93,
         "pim_per_game": 0.79,
-        "birthdate": "Oct 25, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1068,7 +1068,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.31,
         "pim_per_game": 0.97,
-        "birthdate": "Mar 26, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1096,7 +1096,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.17,
         "pim_per_game": 1.03,
-        "birthdate": "Oct 15, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1124,7 +1124,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.14,
         "pim_per_game": 1.17,
-        "birthdate": "Jan 16, 2007",
+        "birth_year": 2007,
         "rookie": false
       }
     ],
@@ -1154,7 +1154,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.43,
         "pim_per_game": 0.13,
-        "birthdate": "Jul 10, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1182,7 +1182,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.74,
         "pim_per_game": 0.97,
-        "birthdate": "Jul 15, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1210,7 +1210,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.47,
         "pim_per_game": 1.13,
-        "birthdate": "May 24, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1238,7 +1238,7 @@
         "sh_pct": 0,
         "pts_per_game": 1,
         "pim_per_game": 0.63,
-        "birthdate": "Sep 27, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1266,7 +1266,7 @@
         "sh_pct": 0,
         "pts_per_game": 2.08,
         "pim_per_game": 0.96,
-        "birthdate": "May 14, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1294,7 +1294,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.23,
         "pim_per_game": 1.42,
-        "birthdate": "Sep 26, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1322,7 +1322,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.1,
         "pim_per_game": 1.31,
-        "birthdate": "Feb 24, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1350,7 +1350,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.48,
         "pim_per_game": 0.71,
-        "birthdate": "Apr  7, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1378,7 +1378,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.38,
         "pim_per_game": 1.1,
-        "birthdate": "Apr 13, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1406,7 +1406,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.16,
         "pim_per_game": 0.26,
-        "birthdate": "Mar 23, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1434,7 +1434,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.31,
         "pim_per_game": 0.97,
-        "birthdate": "Mar 26, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1462,7 +1462,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.1,
         "pim_per_game": 0.84,
-        "birthdate": "Aug 14, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1490,7 +1490,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.06,
         "pim_per_game": 1.56,
-        "birthdate": "Oct 25, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1518,7 +1518,7 @@
         "sh_pct": 0,
         "pts_per_game": 1,
         "pim_per_game": 1.4,
-        "birthdate": "Sep 28, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1546,7 +1546,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.38,
         "pim_per_game": 0.94,
-        "birthdate": "Jul  8, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1574,7 +1574,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.37,
         "pim_per_game": 1.7,
-        "birthdate": "Feb 27, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1602,7 +1602,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.27,
         "pim_per_game": 0.53,
-        "birthdate": "Oct 22, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1630,7 +1630,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.87,
         "pim_per_game": 0.73,
-        "birthdate": "May 17, 2008",
+        "birth_year": 2008,
         "rookie": false
       },
       {
@@ -1658,7 +1658,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.96,
         "pim_per_game": 0.62,
-        "birthdate": "Jan  3, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1686,7 +1686,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.17,
         "pim_per_game": 1.03,
-        "birthdate": "Oct 15, 2006",
+        "birth_year": 2006,
         "rookie": false
       }
     ],
@@ -1716,7 +1716,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.23,
         "pim_per_game": 0.6,
-        "birthdate": "Aug 25, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -1744,7 +1744,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.48,
         "pim_per_game": 0.71,
-        "birthdate": "Apr  7, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1772,7 +1772,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.38,
         "pim_per_game": 0.94,
-        "birthdate": "Jul  8, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1800,7 +1800,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.37,
         "pim_per_game": 1.7,
-        "birthdate": "Feb 27, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1828,7 +1828,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.38,
         "pim_per_game": 1.1,
-        "birthdate": "Apr 13, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1856,7 +1856,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.27,
         "pim_per_game": 0.53,
-        "birthdate": "Oct 22, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1884,7 +1884,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.21,
         "pim_per_game": 1.1,
-        "birthdate": "Dec  3, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1912,7 +1912,7 @@
         "sh_pct": 0,
         "pts_per_game": 2.08,
         "pim_per_game": 0.96,
-        "birthdate": "May 14, 2006",
+        "birth_year": 2006,
         "rookie": false
       },
       {
@@ -1940,7 +1940,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.06,
         "pim_per_game": 0.9,
-        "birthdate": "May  9, 2007",
+        "birth_year": 2007,
         "rookie": false
       },
       {
@@ -1968,7 +1968,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.47,
         "pim_per_game": 1.13,
-        "birthdate": "May 24, 2007",
+        "birth_year": 2007,
         "rookie": false
       }
     ],
@@ -1998,7 +1998,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.23,
         "pim_per_game": 0.6,
-        "birthdate": "Aug 25, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -2026,7 +2026,7 @@
         "sh_pct": 0,
         "pts_per_game": 1.06,
         "pim_per_game": 0.88,
-        "birthdate": "Feb 27, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -2054,7 +2054,7 @@
         "sh_pct": 0,
         "pts_per_game": 1,
         "pim_per_game": 2.79,
-        "birthdate": "Jun  8, 2009",
+        "birth_year": 2009,
         "rookie": true
       },
       {
@@ -2082,7 +2082,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.97,
         "pim_per_game": 0.97,
-        "birthdate": "Feb 18, 2009",
+        "birth_year": 2009,
         "rookie": true
       },
       {
@@ -2110,7 +2110,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.97,
         "pim_per_game": 1.1,
-        "birthdate": "Aug 25, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -2138,7 +2138,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.89,
         "pim_per_game": 0.07,
-        "birthdate": "Jun 13, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -2166,7 +2166,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.8,
         "pim_per_game": 0.6,
-        "birthdate": "Jun 26, 2010",
+        "birth_year": 2010,
         "rookie": true
       },
       {
@@ -2194,7 +2194,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.83,
         "pim_per_game": 1.38,
-        "birthdate": "Jan 26, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -2222,7 +2222,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.8,
         "pim_per_game": 1.47,
-        "birthdate": "Feb  9, 2008",
+        "birth_year": 2008,
         "rookie": true
       },
       {
@@ -2250,7 +2250,7 @@
         "sh_pct": 0,
         "pts_per_game": 0.69,
         "pim_per_game": 0.25,
-        "birthdate": "Sep  5, 2008",
+        "birth_year": 2008,
         "rookie": true
       }
     ]

@@ -94,6 +94,10 @@ jobs:
           name: build-log
           path: build.log
 
+      # Must pass before anything is committed: these files are public.
+      - name: Check data files hold birth years only
+        run: node scripts/birth_year.mjs
+
       - name: Commit & push if changed
         if: success() && steps.metadata.outcome == 'success' && github.ref == 'refs/heads/main'
         shell: bash

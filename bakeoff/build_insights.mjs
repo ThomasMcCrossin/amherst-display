@@ -54,7 +54,7 @@ const provOf = h => {
   const [city, prov] = h.split(',').map(x => x.trim());
   return prov || CITY_PROV[city] || null;
 };
-const parseBirth = s => { // "Oct  8, 2008"
+const parseBirth = s => { // "Jan  5, 2001"
   const m = /^([A-Za-z]{3})\s+(\d{1,2}),\s+(\d{4})$/.exec(s ?? '');
   return m ? { mon: MONTHS.indexOf(m[1]) + 1, day: +m[2], year: +m[3] } : null;
 };
@@ -92,6 +92,7 @@ function selfTest() {
 // ------------------------------------------------------------------ the engine
 export function buildItems(board, opts = {}) {
   const raw = opts.raw ?? {};
+  const showAges = !opts.publicCopy; // birthdays and exact ages stay on the private board
   const items = [];
   const notes = []; // data warnings for the operator, printed by the CLI
   const today = halifaxDate(board.generated_at);
@@ -496,7 +497,7 @@ export function buildItems(board, opts = {}) {
     firsts.sort((a, b) => b.s.g - a.s.g || a.s.name.localeCompare(b.s.name));
     add({ id: 'first-goal-class', kind: 'player', priority: 2, team_id: me.id, confidence: 'derived',
       headline: `${cap(word(firsts.length))} Ramblers scored their first MHL goals this season`,
-      detail: `${list(firsts.slice(0, 6).map(f => surname(f.s.name)))}${firsts.length > 6 ? ' among them' : ''}. Ages ${Math.min(...firsts.map(f => f.s.age))} to ${Math.max(...firsts.map(f => f.s.age))}.`,
+      detail: `${list(firsts.slice(0, 6).map(f => surname(f.s.name)))}${firsts.length > 6 ? ' among them' : ''}.${showAges ? ` Ages ${Math.min(...firsts.map(f => f.s.age))} to ${Math.max(...firsts.map(f => f.s.age))}.` : ''}`,
       stat: { value: String(firsts.length), label: 'first career MHL goals' }, sources: firsts.map(f => `board.json:skaters[id=${f.s.id}].career`) });
   }
   // hometown heroes (Amherst)
@@ -519,7 +520,7 @@ export function buildItems(board, opts = {}) {
     }
   }
   // birthdays
-  {
+  if (showAges) {
     const [ty, tm, td] = today.split('-').map(Number);
     const bd = [];
     for (const s of [...skaters, ...board.goalies.filter(g => !byId.has(g.id))]) {
@@ -550,7 +551,7 @@ export function buildItems(board, opts = {}) {
     const topR = [...rookies].sort((a, b) => b.pts - a.pts || b.g - a.g)[0];
     if (topR && topR.pts >= 5) {
       const ranksTeam = 1 + skaterOnly.filter(s => s.pts > topR.pts).length;
-      const youngest = [...skaterOnly].sort((a, b) => (parseBirth(b.birthdate).year * 400 + parseBirth(b.birthdate).mon * 32 + parseBirth(b.birthdate).day) - (parseBirth(a.birthdate).year * 400 + parseBirth(a.birthdate).mon * 32 + parseBirth(a.birthdate).day))[0];
+      const youngest = showAges && [...skaterOnly].sort((a, b) => (parseBirth(b.birthdate).year * 400 + parseBirth(b.birthdate).mon * 32 + parseBirth(b.birthdate).day) - (parseBirth(a.birthdate).year * 400 + parseBirth(a.birthdate).mon * 32 + parseBirth(a.birthdate).day))[0];
       let rankTxt = '';
       const lg = raw.league_skaters;
       if (lg) {
@@ -561,7 +562,7 @@ export function buildItems(board, opts = {}) {
           rankTxt = ` ${tiedN > 1 ? 'Tied for ' : ''}${ord(ahead + 1)} among MHL rookies.`;
       }
       playerItem(topR, { id: `rookie-${topR.id}`, kind: 'player', priority: 2,
-        headline: `${topR.age}-year-old rookie ${surname(topR.name)} has ${topR.pts} points`.slice(0, 60),
+        headline: `${showAges ? `${topR.age}-year-old rookie` : 'Rookie'} ${surname(topR.name)} has ${topR.pts} points`.slice(0, 60),
         detail: `${topR.g} goals, ${topR.a} assists. From ${topR.hometown}${youngest.id === topR.id ? ', youngest skater on the roster' : ''}. ${ranksTeam === 1 ? 'Tops' : ord(ranksTeam)} on the team.${rankTxt}`.slice(0, 140),
         stat: { value: String(topR.pts), label: 'rookie points' }, sources: [`board.json:skaters[id=${topR.id}]`, ...(rankTxt ? ['raw/league_skaters.json'] : [])] });
     }
