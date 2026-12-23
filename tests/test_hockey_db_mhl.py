@@ -129,3 +129,16 @@ def test_a_scorebar_final_says_how_it_was_decided(tmp_path):
         1790000000, listing("100", long="Final 1st OT"), listing("101", long="Final SO"), listing("102"),
         listing("103", long="Unofficial Final")))
     assert games(tmp_path, archive, "decision") == [("OT",), ("SO",), ("REG",), (None,)]
+
+
+def test_an_unplayed_game_that_leaves_the_schedule_is_cancelled(tmp_path):
+    cache = tmp_path / "cache"
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(mhl_cache=cache, rams_archive=tmp_path / "gone")
+    write(cache, "schedule-mhl-46-aa.json", schedule(row("100"), row("101", "0"), row("102", "0")))
+    mhl.collect(archive, origins)
+    write(cache, "schedule-mhl-46-aa.json", schedule(row("102", "0")))
+    mhl.collect(archive, origins)
+    assert mhl.collect(archive, origins)["unchanged"] == 1
+    assert games(tmp_path, archive, "id, status") == [("mhl:100", "final"), ("mhl:101", "cancelled"),
+                                                     ("mhl:102", "scheduled")]

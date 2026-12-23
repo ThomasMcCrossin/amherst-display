@@ -231,6 +231,23 @@ def test_a_warm_up_or_break_clock_of_full_length_is_not_the_period(store, tmp_pa
         100_000, 101_200, 102_000, 103_300, 104_000, 105_200]
 
 
+@pytest.mark.parametrize("break_clock,play", [
+    ((101_250, 101_400, 900, 750), (102_000, 103_300)),    # put back to full after only 2.5 minutes
+    ((101_250, 102_155, 900, 0), (102_200, 103_100)),      # a period without stoppages takes no longer than a break
+])
+def test_the_period_is_found_after_a_short_or_an_equal_break_clock(store, tmp_path, break_clock, play):
+    game(store, "g", 100_000, score=(1, 0))
+    store.db.execute("UPDATE games SET period_s = 900")
+    clocks = ((1, 100_000, 101_200, 900, 0), (2, *break_clock), (2, *play, 900, 0), (3, 104_000, 105_200, 900, 0))
+    for seq, (period, at0, at1, c0, c1) in enumerate(clocks):
+        store.put("clock_runs", game="g", seq=seq, period=period, running=1, at_start=at0, at_end=at1, clock_start=c0,
+                  clock_end=c1)
+    store.db.commit()
+    export.write(tmp_path / "hockey.sqlite", tmp_path / "out")
+    board = json.loads((tmp_path / "out/game-times.json").read_text())["games"][0]["board"]
+    assert (board["p2"], board["int2"]) == play
+
+
 def test_a_playoff_card_shows_the_season_record(store, tmp_path):
     game(store, "a", 100_000, score=(2, 1), league="MHL")
     game(store, "b", 200_000, score=(0, 1), league="MHL", kind="playoff")

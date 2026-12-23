@@ -75,7 +75,10 @@ def _fetched_at(document) -> int:
 
 
 def _merged(kind, data, saved) -> dict:
-    """The new listing, plus the saved rows it no longer lists. Each row says when it was last fetched."""
+    """The new listing, plus the saved rows it no longer lists. Each row says when it was last fetched.
+
+    The scorebar only covers a few days, so a game leaving it means nothing. An unplayed game that leaves the
+    schedule is off."""
     document = json.loads(data)
     rows = document["payload"]["SiteKit"][kind.capitalize()]
     for row in rows:
@@ -83,9 +86,14 @@ def _merged(kind, data, saved) -> dict:
     if saved is not None and _snapshot(kind, saved) is not None:
         old = json.loads(saved)
         listed = {str(row[LISTS[kind]]) for row in rows}
+        whole = kind == "schedule" and bool(rows)
         for row in old["payload"]["SiteKit"][kind.capitalize()]:
-            if str(row[LISTS[kind]]) not in listed:
-                rows.append({**row, "_fetched_at": row.get("_fetched_at", _fetched_at(old))})
+            if str(row[LISTS[kind]]) in listed:
+                continue
+            kept = {**row, "_fetched_at": row.get("_fetched_at", _fetched_at(old))}
+            if whole and row.get("final") != "1" and not row.get("_gone"):
+                kept |= {"_gone": True, "_fetched_at": _fetched_at(document)}
+            rows.append(kept)
     return document
 
 
@@ -134,7 +142,7 @@ def _from_schedule(x) -> dict:
     return {"ref": x["game_id"], "start": x["GameDateISO8601"], "home": (x["home_team"], x["home_team_name"]),
             "away": (x["visiting_team"], x["visiting_team_name"]), "final": final,
             "home_score": x["home_goal_count"], "away_score": x["visiting_goal_count"], "venue": x["venue_name"],
-            "attendance": x["attendance"], "class": "playoff" if playoff else "regular",
+            "attendance": x["attendance"], "class": "playoff" if playoff else "regular", "gone": x.get("_gone"),
             "decision": ("SO" if x["shootout"] == "1" else "OT" if x["overtime"] != "0" else "REG")
             if final and x["venue_name"] else None}
 
@@ -168,7 +176,7 @@ def _listing(db, row) -> None:
            starts_at=int(start.timestamp()), venue=row["venue"],
            home=db.team("mhl", season, home, home_name, DIVISION),
            away=db.team("mhl", season, away, away_name, DIVISION),
-           status="final" if final else "scheduled",
+           status="final" if final else "cancelled" if row.get("gone") else "scheduled",
            home_score=num(row["home_score"]) if final else None, away_score=num(row["away_score"]) if final else None,
            decision=row["decision"], period_s=1200, period_s_from="league", attendance=num(row["attendance"]) or None)
     db.ref("mhl", ref, game)

@@ -236,7 +236,7 @@ def test_collect_copies_once(tmp_path):
         "grayjay/results/2026-11-08/a/raw/goals-500.json", "grayjay/results/2026-11-08/a/results.json",
         "grayjay/schedule/1793527200.json"]
     saved = archive.read_json("grayjay/schedule/1793527200.json")
-    assert sorted(saved) == ["captured_at", "captured_at_epoch", "complete", "games", "schema", "window_end",
+    assert sorted(saved) == ["captured_at", "captured_at_epoch", "complete", "feeds", "games", "schema", "window_end",
                              "window_start"]
 
 
@@ -345,6 +345,8 @@ def test_a_game_dropped_from_the_schedule_is_cancelled(tmp_path):
 @pytest.mark.parametrize("files", [
     (whole(0, 500), whole(60, complete=False)),            # a part read proves nothing
     (whole(0, 500), whole(60, end="2026-11-07")),          # the end day is not covered
+    (whole(0, 500), {**whole(60), "window_start": "2026-11-07"}),   # on the day itself it may have begun
+    (whole(0, 500), {**whole(60), "feeds": {"grayjay_ccmha_main": {"league_id": 5}}}),   # one league only
     (whole(0, 500), whole(60), whole(120, 500)),           # listed again
     (whole(0, 500), whole(60), whole(120, 500, complete=False)),
 ])
@@ -358,3 +360,13 @@ def test_a_listed_final_is_never_cancelled(tmp_path):
         team.update(score=None)
     db = load(tmp_path, whole(0, 500), unread(NOV8, teams=teams), whole(NOV8, 501))
     assert status(db)[GAME] == "scheduled"
+
+
+def test_a_cancelled_game_stays_cancelled_once_its_day_has_passed(tmp_path):
+    later = {**whole(120, 501), "window_start": "2026-11-09"}
+    assert status(load(tmp_path, whole(0, 500, 501), whole(60, 501), later))[GAME] == "cancelled"
+
+
+def test_midnight_on_the_results_list_is_no_time_at_all(tmp_path):
+    db = load(tmp_path, results(start_time="00:00:00"))
+    assert game(db, "starts_at, status") == (None, "final")

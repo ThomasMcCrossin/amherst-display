@@ -18,9 +18,10 @@ from hockey_db.store import UNKNOWN, Db
 
 SCHEDULE_SCHEMA = "grayjay_snapshot/v1"
 RESULTS_SCHEMA = "grayjay_results/v1"
-SCHEDULE_KEEP = ("schema", "captured_at", "captured_at_epoch", "window_start", "window_end", "complete", "games")
+SCHEDULE_KEEP = ("schema", "captured_at", "captured_at_epoch", "window_start", "window_end", "complete", "feeds", "games")
 SITE = "ccmha.grayjayleagues.com"
 MAIN_FEED = "grayjay_ccmha_main"   # the league's own schedule; other feeds reuse its game ids
+NO_TIME = "00:00:00"               # what GrayJay writes when no time is set
 PERIOD_LENGTHS = (600, 720, 900, 1200)
 
 # The seed's replies, in the order they are applied: games before anything that hangs on them.
@@ -128,12 +129,12 @@ def _schedule_game(db: Db, x: dict) -> None:
     forfeit = locked and bool(num(x.get("game_forfeit")))
     scored = x.get("goals_a") not in (None, "") and x.get("goals_b") not in (None, "")
     final = locked and (scored or forfeit)
-    tba = num(x.get("game_date_tba")) == 1   # its '00:00:00' is a placeholder
+    tba = num(x.get("game_date_tba")) == 1 or x.get("game_start_time") == NO_TIME
     start = None if tba else x.get("game_start_time")
     _put_game(db, game, season=season, league=x.get("league_name"), **{"class": kind},
               starts_at=halifax(x["game_date"], start) if start else None,
               venue=x.get("venue_name"), home=home, away=away,
-              status="final" if final else known.get("status", "scheduled"),
+              status="final" if final or known.get("status") == "final" else "scheduled",   # listed again: on again
               home_score=num(x["goals_b"]) if final and scored else None,
               away_score=num(x["goals_a"]) if final and scored else None,
               decision="FORFEIT" if forfeit else None)
@@ -187,7 +188,7 @@ def _final_game(db: Db, entry: dict) -> str | None:
     scored = home.get("score") is not None and away.get("score") is not None
     forfeit = bool(entry.get("forfeit"))
     final = scored or forfeit
-    start = entry.get("start_time")
+    start = entry.get("start_time") if entry.get("start_time") != NO_TIME else None
     _put_game(db, game, season=season, league=entry.get("league"),
               starts_at=halifax(entry["date"], start) if start else None, home=teams["home"], away=teams["away"],
               status="final" if final else known.get("status", "scheduled"),
@@ -355,12 +356,9 @@ def _load_schedule(db: Db, data: dict, seen: dict) -> None:
     rows = [row for row in data["games"] if row.get("feed") in (None, MAIN_FEED)]
     for row in rows:
         _schedule_game(db, row)
-    if (data.get("complete") or {}).get(MAIN_FEED):
-        # A whole read of its window: what earlier files listed no longer counts.
-        seen["window"] = (data["window_start"], data["window_end"])
-        seen["listed"] = _listed(db, rows)
-    else:
-        seen["listed"] |= _listed(db, rows)
+    one_league = ((data.get("feeds") or {}).get(MAIN_FEED) or {}).get("league_id")
+    if (data.get("complete") or {}).get(MAIN_FEED) and not one_league:
+        _cancel_gone(db, data["window_start"], data["window_end"], _listed(db, rows) | seen["finals"])
 
 
 def _load_results(db: Db, data: dict, seen: dict) -> None:
@@ -402,13 +400,10 @@ def _load_seed(db: Db, data: dict, seen: dict) -> None:
     for _, kind, ids, reply in sorted(found, key=lambda item: item[0]):
         body, at = reply["data"], reply["at"]
         if kind == "schedule":
-            found_rows = body.get("games") or body.get("games_and_events") or []
-            for row in found_rows:
+            for row in body.get("games") or body.get("games_and_events") or []:
                 _schedule_game(db, row)
-            seen["listed"] |= _listed(db, found_rows)
         elif kind == "game":
             _schedule_game(db, body)
-            seen["listed"] |= _listed(db, [body])
             if _known(db, f"ccmha:{ids[0]}"):
                 touched[f"ccmha:{ids[0]}"] = True
         elif kind == "results":
@@ -457,17 +452,15 @@ def _finish(db: Db, games: list[str]) -> None:
                           (into_period(event["period"], event["clock_s"], period_s, ot_s), event["id"]))
 
 
-def _cancel_gone(db: Db, seen: dict) -> None:
-    """A scheduled game the newest whole read of its date no longer lists is off, unless seen again since.
+def _cancel_gone(db: Db, first: str, after: str, listed: set[str]) -> None:
+    """A scheduled game that a whole read of its date does not list is off, until a later file lists it again.
 
-    The window's end is the first day it does not cover, as the scraper writes it."""
-    if not seen["window"]:
-        return
-    first, after = seen["window"]
+    The first day is the day of the read, when a game that has begun may already be off the list, so it does not
+    count. The window's end is the first day it does not cover, as the scraper writes it."""
     for row in db.db.execute("SELECT id, starts_at FROM games WHERE id LIKE 'ccmha:%' AND status = 'scheduled' "
                              "AND starts_at IS NOT NULL ORDER BY id").fetchall():
         day = datetime.fromtimestamp(row["starts_at"], HALIFAX).date().isoformat()
-        if first <= day < after and row["id"] not in seen["listed"] and row["id"] not in seen["finals"]:
+        if first < day < after and row["id"] not in listed:
             db.db.execute("UPDATE games SET status = 'cancelled' WHERE id = ?", (row["id"],))
 
 
@@ -481,11 +474,10 @@ def load(db: Db, archive: Archive) -> None:
         for path in archive.files(pattern):
             at = int(json.loads(path.read_bytes())["captured_at_epoch"])
             files.append((at, archive.name(path), path, kind, loader))
-    seen = {"touched": {}, "window": None, "listed": set(), "finals": set()}
+    seen = {"touched": {}, "finals": set()}
     for at, _, path, kind, loader in sorted(files, key=lambda item: item[:2]):
         loader(db, db.read(archive, path, "ccmha", kind, at), seen)
     _finish(db, sorted(seen["touched"]))
-    _cancel_gone(db, seen)
 
 
 # --- the one-off seed ---------------------------------------------------------

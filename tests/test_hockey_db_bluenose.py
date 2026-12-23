@@ -66,7 +66,8 @@ def people(tmp_path, scorer, assists, ids, **game):
 
 
 @pytest.mark.parametrize("scorer, assists, ids, expected", [
-    (None, [named("Two")], [11], [("assist1", "Player Two")]),
+    (None, [named("Two")], [11], []),      # the id can be the unnamed scorer's
+    (None, [], [10], []),
     (named("One"), [named("Three")], [10, 11, 12],
      [("assist1", "#11"), ("assist2", "#12"), ("scorer", "#10")]),
     (None, [named("Three")], [10, 11, 12], [("assist1", "#11"), ("assist2", "#12"), ("scorer", "#10")]),

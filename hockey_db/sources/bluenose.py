@@ -79,19 +79,16 @@ def _goals(db, game, season, goals) -> None:
 
 
 def _goal_people(db, event, goal) -> None:
-    """The feed drops blank ids and blank names separately, so a name is used only when the two lists line up."""
+    """Who scored and assisted. The feed drops blank ids and blank names separately, so its two lists can stop
+    lining up. Nobody is better than the wrong child: a goal is left without people when their places are unsure."""
     ids = [ref for ref in goal["player_ids"] if ref]
     named = [who for who in (goal["scorer"], *goal["assists"]) if who]
-    roles = ("scorer", "assist1", "assist2")
+    if len(ids) < 3 and (not goal["scorer"] or len(ids) < len(named)):   # three ids fill all three places
+        return
+    names = [None] * len(ids)
     if len(ids) == len(named):
         names = [f"{who.get('first') or ''} {who.get('last') or ''}".strip() for who in named]
-    else:
-        names = [None] * len(ids)
-        if goal["scorer"] and len(ids) < len(named):
-            return   # an id is missing and nothing says whose: the first one left may be an assist's
-    if not goal["scorer"] and len(ids) < len(roles):   # three ids fill all three places
-        roles = roles[1:]
-    for role, ref, name in zip(roles, ids, names):
+    for role, ref, name in zip(("scorer", "assist1", "assist2"), ids, names):
         db.cast(event, role, db.person("grayjay", ref, name))
 
 

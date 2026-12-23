@@ -82,16 +82,18 @@ def _played(db, game: str, period: int, period_s: int) -> tuple[int, int] | None
     """When a period was played. Its clock can also run for a warm-up or a break set to the same length.
 
     Each time the clock is put back to full, a new stretch begins. Play stops the clock and a break does not, so
-    the period is the stretch that took longest in real time."""
-    stretches, lowest = [], None
+    the period is the stretch that took longest in real time, and the later one when they are about equal."""
+    stretches, clock = [], None
     for run in db.execute("""SELECT at_start, at_end, clock_start, clock_end FROM clock_runs
                              WHERE game = ? AND period = ? AND running = 1 AND clock_start <= ?
                                AND clock_start - clock_end >= 10 ORDER BY seq""", (game, period, period_s)):
         full = run["clock_start"] >= period_s - 90
-        if full and (not stretches or lowest < period_s - 180):
-            stretches.append([run["at_start"], run["at_end"]])
-            lowest = run["clock_end"]
+        if full and (not stretches or run["clock_start"] > clock + 30):
+            stretches.append((run["at_start"], run["at_end"]))
         elif stretches:
-            stretches[-1][1] = run["at_end"]
-            lowest = min(lowest, run["clock_end"])
-    return tuple(max(stretches, key=lambda s: s[1] - s[0])) if stretches else None
+            stretches[-1] = (stretches[-1][0], run["at_end"])
+        clock = run["clock_end"]
+    if not stretches:
+        return None
+    longest = max(end - start for start, end in stretches)
+    return [s for s in stretches if s[1] - s[0] >= 0.95 * longest][-1]
