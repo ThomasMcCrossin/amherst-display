@@ -119,3 +119,76 @@ test('snapshot process rejects stale season without replacing prior image', asyn
     assert.equal(await fs.readFile(path.join(tmp, 'assets/standings/standings_mhl.png'), 'utf8'), 'previous-image');
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });
+
+test('build-jsons workflow isolates non-main concurrency and checks out latest ref', async () => {
+  const workflow = await fs.readFile(new URL('.github/workflows/build-jsons.yml', root), 'utf8');
+  const concMatch = workflow.match(/^concurrency:\n((?:  .*\n)+)/m);
+  assert.ok(concMatch, 'workflow must define concurrency');
+  const conc = concMatch[1];
+  assert.match(conc, /group:.*refs\/heads\/main.*central-mhl-metadata.*github\.ref/,
+    'non-main branches must not share the main central-mhl-metadata concurrency group');
+  assert.match(conc, /cancel-in-progress:.*github\.ref\s*!=\s*'refs\/heads\/main'/,
+    'main runs stay non-cancelling while non-main branch runs stay supersedable');
+  assert.match(workflow, /uses:\s*actions\/checkout@v4\n\s+with:\n(?:\s+#.*\n)*\s+ref:\s*\$\{\{\s*github\.ref\s*\}\}/,
+    'queued runs must check out the latest branch ref');
+});
+
+test('build-jsons workflow push step rebases over a concurrent main commit on a shallow clone', async () => {
+  const workflow = await fs.readFile(new URL('.github/workflows/build-jsons.yml', root), 'utf8');
+  const stepMatch = workflow.match(/- name: Commit & push if changed[\s\S]*?\n\s+run:\s*\|\n((?:          .*\n| *\n)+)/);
+  assert.ok(stepMatch, 'workflow must contain Commit & push if changed run script');
+  const script = stepMatch[1].replace(/^          /gm, '');
+
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'build-jsons-push-'));
+  try {
+    const gitEnv = { ...process.env, HOME: tmp, GIT_CONFIG_GLOBAL: path.join(tmp, '.gitconfig') };
+    const git = (args, cwd) => {
+      const res = spawnSync('git', args, { cwd, env: gitEnv, encoding: 'utf8' });
+      assert.equal(res.status, 0, `git ${args.join(' ')} failed: ${res.stderr}`);
+      return res.stdout;
+    };
+    const origin = path.join(tmp, 'origin.git');
+    const seed = path.join(tmp, 'seed');
+    const runner = path.join(tmp, 'runner');
+    const concurrent = path.join(tmp, 'concurrent');
+    git(['init', '-q', '--bare', origin], tmp);
+    git(['clone', '-q', origin, seed], tmp);
+    git(['config', 'user.name', 'seed'], seed);
+    git(['config', 'user.email', 'seed@example.com'], seed);
+    for (const rel of [
+      'ramblers.ics', 'data/ramblers.ics', 'games.json', 'next_games.json', 'monitor_plan.json',
+      'metadata_build.json', 'standings_mhl.json', 'ccmha_games.json', 'league_stats.json',
+      'games/amherst-ramblers.json', 'rosters/amherst-ramblers.json',
+      'assets/headshots/test.png', 'assets/standings/standings_mhl.png',
+      'gazette/data/edition.json', 'scripts/other.mjs'
+    ]) {
+      const target = path.join(seed, rel);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      await fs.writeFile(target, 'v1\n');
+    }
+    git(['add', '.'], seed);
+    git(['commit', '-q', '-m', 'initial'], seed);
+    git(['push', '-q', '-u', 'origin', 'HEAD:main'], seed);
+    git(['symbolic-ref', 'HEAD', 'refs/heads/main'], origin);
+
+    git(['clone', '-q', '--depth=1', '--branch', 'main', `file://${origin}`, runner], tmp);
+    git(['clone', '-q', '--branch', 'main', `file://${origin}`, concurrent], tmp);
+    git(['config', 'user.name', 'other'], concurrent);
+    git(['config', 'user.email', 'other@example.com'], concurrent);
+    await fs.writeFile(path.join(concurrent, 'scripts/other.mjs'), 'v2-concurrent\n');
+    git(['commit', '-qam', 'concurrent merge on main'], concurrent);
+    git(['push', '-q', 'origin', 'main'], concurrent);
+
+    await fs.writeFile(path.join(runner, 'games.json'), 'v2-nightly\n');
+    await fs.writeFile(path.join(runner, 'build.log'), 'untracked log\n');
+    const run = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+      cwd: runner, env: gitEnv, encoding: 'utf8', timeout: 20000
+    });
+    assert.equal(run.status, 0, `workflow push step failed:\n${run.stdout}\n${run.stderr}`);
+
+    const verify = path.join(tmp, 'verify');
+    git(['clone', '-q', '--branch', 'main', `file://${origin}`, verify], tmp);
+    assert.equal(await fs.readFile(path.join(verify, 'scripts/other.mjs'), 'utf8'), 'v2-concurrent\n');
+    assert.equal(await fs.readFile(path.join(verify, 'games.json'), 'utf8'), 'v2-nightly\n');
+  } finally { await fs.rm(tmp, { recursive: true, force: true }); }
+});
