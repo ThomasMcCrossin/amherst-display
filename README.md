@@ -105,8 +105,8 @@ Separate fan-facing editorial web page published at `https://thomasmccrossin.git
 
 The persistent Ramblers game panel consumes the read-only `canteen.live-game.v1`
 DTO from Canteen Ops, independently of the daily JSON build and rotating slides.
-It never polls HockeyTech. No endpoint is enabled by default: the panel says
-`Not configured` and the existing schedule, stats, slides and ticker still work.
+It never polls HockeyTech. No endpoint is enabled by default: the panel stays
+hidden and the existing schedule, stats, slides and ticker still work.
 
 The Next Up panel and header use future team fixtures from the daily central
 `games.json` schedule (team slugs and offset-qualified start times). Completed

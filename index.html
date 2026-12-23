@@ -149,7 +149,8 @@
 
     .topbar-right{
       display:flex;
-      align-items:flex-end;
+      align-items:center;
+      justify-content:flex-end;
       gap: 18px;
       text-align:right;
       min-width: 360px;
@@ -169,11 +170,11 @@
       margin-top: 6px;
     }
     .mini{
-      display:flex;
-      flex-direction:column;
-      gap:6px;
-      align-items:flex-end;
-      padding-left: 10px;
+      display:grid;
+      grid-template-columns: auto auto;
+      gap: 6px 10px;
+      align-items:baseline;
+      padding-left: 18px;
       border-left: 1px solid rgba(255,255,255,.10);
     }
     .mini .k{ color: var(--faint); font-size: 11px; letter-spacing: 1.8px; text-transform:uppercase; }
@@ -1064,6 +1065,7 @@
     .live-game{ flex-shrink:0; margin:12px var(--pad) 0; padding:14px 20px;
       border:1px solid var(--accent2); border-radius:var(--r); background:var(--surface);
       display:grid; grid-template-columns:180px minmax(0,1.2fr) minmax(0,1fr); gap:6px 24px; }
+    .live-game[hidden]{ display:none; }
     .live-heading h2{ font-size:18px; text-transform:uppercase; }
     .live-heading>strong{ color:var(--warn); font-size:14px; }
     .live-game[data-health="current"] .live-heading>strong{ color:var(--good); }
@@ -1118,7 +1120,7 @@
       </div>
     </header>
 
-    <section class="live-game" id="liveGame" aria-label="Ramblers live game observations"></section>
+    <section class="live-game" id="liveGame" aria-label="Ramblers live game observations" hidden></section>
     <main class="stage">
       <div class="slides" id="slides">
         <div class="watermark" id="watermark" aria-hidden="true"></div>
