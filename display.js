@@ -69,12 +69,17 @@
     return isNaN(n) ? fallback : n;
   }
 
+  // The arena is in Halifax; never depend on the screen's own time zone setting.
+  const TIME_ZONE = 'America/Halifax';
+
   // Format date like "Jan 8"
   function fmtDate(d) {
     if (!d) return '';
     const date = new Date(d);
     if (isNaN(date)) return '';
-    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    // Results carry a date with no time ("2026-12-19"), which parses as midnight UTC.
+    const timeZone = /^\d{4}-\d{2}-\d{2}$/.test(d) ? 'UTC' : TIME_ZONE;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone });
   }
 
   // Format time like "7:00 PM"
@@ -82,7 +87,7 @@
     if (!d) return '';
     const date = new Date(d);
     if (isNaN(date)) return '';
-    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    return date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: TIME_ZONE });
   }
 
   // Format date and time
@@ -91,13 +96,13 @@
     return fmtDate(d) + ' • ' + fmtTime(d);
   }
 
-  // Days until a date
+  // Calendar days from today to a date in Halifax: 0 is today, 1 is tomorrow
   function daysUntil(d) {
     if (!d) return null;
-    const now = new Date();
     const target = new Date(d);
-    const diff = target - now;
-    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    if (isNaN(target)) return null;
+    const day = date => Date.parse(date.toLocaleDateString('en-CA', { timeZone: TIME_ZONE }));
+    return Math.round((day(target) - day(new Date())) / (1000 * 60 * 60 * 24));
   }
 
   // Player initials
@@ -399,6 +404,7 @@
       clock.textContent = now.toLocaleTimeString('en-US', {
         hour: 'numeric',
         minute: '2-digit',
+        timeZone: TIME_ZONE,
       });
     }
     if (date) {
@@ -406,6 +412,7 @@
         weekday: 'short',
         month: 'short',
         day: 'numeric',
+        timeZone: TIME_ZONE,
       });
     }
   }
@@ -523,7 +530,11 @@
       const gameDate = new Date(next.date || next.game_date);
       const days = daysUntil(next.date || next.game_date);
 
+      // Only a number of days counts down; "Tomorrow" and dates get the start time.
       let countdown = '';
+      const countdownLabel = days === 0 ? 'Game Day'
+        : days > 1 && days < 7 ? 'Until puck drop'
+        : `Puck drop ${fmtTime(next.date || next.game_date)}`;
       if (days === 0) countdown = 'Today';
       else if (days === 1) countdown = 'Tomorrow';
       else if (days < 7) countdown = `${days} days`;
@@ -537,7 +548,7 @@
           </div>
           <div class="countdown">
             <div class="t">${esc(countdown)}</div>
-            <div class="l">${days === 0 ? 'Game Day' : 'Until puck drop'}</div>
+            <div class="l">${esc(countdownLabel)}</div>
           </div>
         </div>
         <div class="matchMid">
@@ -1646,7 +1657,7 @@
       const age = Number.isFinite(observed) ? Math.max(0, Math.floor((Date.now() - observed) / 1000)) : null;
       const stale = !!game && (age === null || age > feed.stale_after_seconds || observed > Date.now() + 60000);
       const sourceOK = feed?.source_status === 'ok' && !failure;
-      const health = !configured ? 'Not configured' : failure ||
+      const health = failure ||
         (!feed ? 'Connecting' : !sourceOK ? 'Source ' + feed.source_status : stale ? 'Stale source' : !game ? 'No Amherst game' : 'Collection current');
       panel.dataset.health = sourceOK && !stale && game ? 'current' : 'unavailable';
       let detail = '<div class="live-empty">Static schedule and stats remain available.</div>';
@@ -1676,8 +1687,9 @@
       panel.innerHTML = '<div class="live-heading"><h2>Ramblers game</h2><strong>' + esc(health) + '</strong></div>' + detail;
     }
 
-    render();
+    panel.hidden = !configured; // No feed set up: say nothing on the public screen.
     if (!configured) return;
+    render();
     try {
       endpoint = new URL(configured, window.location.href);
       if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password ||
