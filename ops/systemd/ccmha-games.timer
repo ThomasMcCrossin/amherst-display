@@ -1,0 +1,12 @@
+[Unit]
+Description=Publish minor hockey games after each GrayJay snapshot time
+
+[Timer]
+# The snapshot runs at 06:10, and at 14:10 if the morning run found no session.
+OnCalendar=*-*-* 07:20:00 America/Halifax
+OnCalendar=*-*-* 15:00:00 America/Halifax
+Persistent=true
+Unit=ccmha-games.service
+
+[Install]
+WantedBy=timers.target

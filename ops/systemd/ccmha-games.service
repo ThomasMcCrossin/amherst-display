@@ -1,0 +1,12 @@
+[Unit]
+Description=Publish minor hockey games at Amherst Stadium from the saved GrayJay snapshot (amherst-display#97)
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/amherst-display/runtime
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStartPre=%h/.local/share/amherst-display/runtime/ops/runtime/checkout_guard.sh ccmha-games.service
+ExecStart=/usr/bin/python3 scripts/publish_ccmha.py
+UMask=0077
+TimeoutStartSec=20min
+NoNewPrivileges=true
