@@ -372,16 +372,48 @@ def test_first_meeting_false_when_real_earlier_meeting_exists(store, tmp_path):
                                    "home_team": "owls", "away_team": "hawks", "home_score": 2, "away_score": 5}
 
 
-def test_first_meeting_false_when_post_table_game_masks_missing_pre_table_game(store, tmp_path):
+def test_first_meeting_false_when_post_table_or_in_progress_game_masks_missing_game(store, tmp_path):
     _add_teams(store, "bears", "foxes")
     game(store, "ccmha:pre", NOW - 3 * DAY, home="hawks", away="bears", score=(3, 1))
     _table(store, "hawks", gp=2, as_of=NOW - DAY)
+    # Started after the table was saved: cannot be counted in table gp
     game(store, "ccmha:post", NOW - DAY + 100, home="hawks", away="foxes", score=(4, 2))
     game(store, "ccmha:g", NOW)
     got = _ask_at(store, tmp_path, "ccmha:g")
     assert got["home"]["record"]["from"] == "league table"
     assert got["home"]["record"]["gp"] == 2
     assert got["first_meeting"] is False
+
+    # Started 1 hour before the table was saved (still in progress within STILL_ON_S)
+    store.db.execute("UPDATE games SET starts_at = ? WHERE id = 'ccmha:post'", (NOW - DAY - 3600,))
+    got2 = _ask_at(store, tmp_path, "ccmha:g")
+    assert got2["first_meeting"] is False
+
+
+def test_first_meeting_handles_earlier_scheduled_live_and_cancelled_meetings(store, tmp_path):
+    _add_teams(store, "bears", "foxes")
+    game(store, "ccmha:h1", NOW - 4 * DAY, home="hawks", away="bears", score=(3, 1))
+    game(store, "ccmha:h2", NOW - 3 * DAY, home="hawks", away="foxes", score=(2, 0))
+    _table(store, "hawks", gp=2, as_of=NOW - 2 * DAY)
+
+    # Two upcoming meetings: first is True, second is False
+    game(store, "ccmha:u1", NOW + 3 * DAY, home="hawks", away="owls", status="scheduled")
+    game(store, "ccmha:u2", NOW + 5 * DAY, home="owls", away="hawks", status="scheduled")
+    assert _ask_at(store, tmp_path, "ccmha:u1")["first_meeting"] is True
+    assert _ask_at(store, tmp_path, "ccmha:u2")["first_meeting"] is False
+
+    # Earlier unrecorded scheduled meeting (played after table was saved, still scheduled) -> False
+    game(store, "ccmha:unloaded", NOW - DAY, home="hawks", away="owls", status="scheduled")
+    assert _ask_at(store, tmp_path, "ccmha:u1")["first_meeting"] is False
+
+    # Live earlier meeting -> False
+    store.db.execute("UPDATE games SET status = 'live' WHERE id = 'ccmha:unloaded'")
+    assert _ask_at(store, tmp_path, "ccmha:u1")["first_meeting"] is False
+
+    # Postponed or cancelled earlier meeting does not block first_meeting
+    for st in ("postponed", "cancelled"):
+        store.db.execute("UPDATE games SET status = ? WHERE id = 'ccmha:unloaded'", (st,))
+        assert _ask_at(store, tmp_path, "ccmha:u1")["first_meeting"] is True
 
 
 def test_first_meeting_false_for_tournament_game(store, tmp_path):

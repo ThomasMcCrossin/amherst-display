@@ -50,14 +50,24 @@ def matchup(db: sqlite3.Connection, game_id: str, now: int | None = None) -> dic
             "away_team": last["away"], "home_score": last["home_score"], "away_score": last["away_score"]},
         "season_series": {"games": len(series), "home_wins": series.count("W"), "away_wins": series.count("L"),
                           "ties": series.count("T")},
-        "first_meeting": _first_meeting(game, home_side, away_side, results),
+        "first_meeting": _first_meeting(db, game, home_side, away_side, results, before),
     }
 
 
-def _first_meeting(game: sqlite3.Row, home_side: dict, away_side: dict, results: list) -> bool:
+def _first_meeting(db: sqlite3.Connection, game: sqlite3.Row, home_side: dict, away_side: dict,
+                   results: list, before: int) -> bool:
     """True when a current league table confirms we hold every league game for one team and none met the other."""
-    pair = {game["home"], game["away"]}
-    if game["class"] == "tournament" or any({f["home"], f["away"]} == pair for f in results):
+    if game["class"] == "tournament":
+        return False
+    home, away = game["home"], game["away"]
+    earlier = db.execute("""
+        SELECT 1 FROM games
+        WHERE season = ? AND id != ?
+          AND ((home = ? AND away = ?) OR (home = ? AND away = ?))
+          AND ((status IN ('final', 'scheduled', 'live') AND starts_at < ?)
+               OR (status = 'final' AND starts_at IS NULL))
+        LIMIT 1""", (game["season"], game["id"], home, away, away, home, before)).fetchone()
+    if earlier:
         return False
     return any(_proves_first_meeting(game, side["record"], results, side["team"]) for side in (home_side, away_side))
 
@@ -67,7 +77,7 @@ def _proves_first_meeting(game: sqlite3.Row, record: dict | None, results: list,
         return False
     held = [f for f in results if team in (f["home"], f["away"]) and f["home_score"] is not None
             and f["league"] == game["league"] and f["class"] not in ("exhibition", "playoff", "tournament")]
-    return len(held) == record["gp"] and all(f["starts_at"] < record["as_of"] for f in held)
+    return len(held) == record["gp"] and all(f["starts_at"] + STILL_ON_S <= record["as_of"] for f in held)
 
 
 def _result(final: sqlite3.Row, team: str) -> str:
