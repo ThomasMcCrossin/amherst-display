@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 import scorebug_detect
 
@@ -49,26 +50,19 @@ def test_close_ocr_vote_keeps_the_leader_without_vision(monkeypatch):
     assert report["method"] == "ocr_vote_close"
 
 
-def test_high_confidence_vision_with_zero_ocr_hits_does_not_override_ocr_leader(monkeypatch):
-    # Spring games 3 & 5 (#21): Summerside banner had OCR hits, while vision guessed
-    # mhl_flo_stacked_topleft at 0.95 with 0 OCR hits. Keep the OCR-supported leader.
-    monkeypatch.setattr(scorebug_detect, "sample_frames", lambda *a, **k: [np.zeros((10, 10, 3), np.uint8)] * 8)
-    monkeypatch.setattr(scorebug_detect, "ocr_vote", lambda frames, profiles, engine=None: {
-        p.profile_id: {"mhl_summerside_home_banner": 4, "mhl_flo_strip": 3}.get(p.profile_id, 0) for p in profiles})
-
-    def fake_vision(frames, profiles):
-        return "mhl_flo_stacked_topleft", {
-            "answer": {"choice": "mhl_flo_stacked_topleft", "confidence": 0.95}}
-
-    monkeypatch.setattr(scorebug_detect, "vision_choose", fake_vision)
+# The votes recorded by the two spring runs that matched no events (#21).
+@pytest.mark.parametrize("hits, guess", [
+    ({"mhl_summerside_home_banner": 1, "mhl_flo_strip": 1}, "mhl_flo_strip"),          # game 3
+    ({"mhl_summerside_home_banner": 1}, "mhl_flo_stacked_topleft"),                    # game 5
+])
+def test_thin_ocr_reads_leave_a_confident_guess_undecided(monkeypatch, hits, guess):
+    _patch(monkeypatch, hits)
+    monkeypatch.setattr(scorebug_detect, "vision_choose",
+                        lambda frames, profiles: (guess, {"answer": {"choice": guess, "confidence": 0.95}}))
     profile, report = scorebug_detect.detect_scorebug_profile("game.mp4")
-    assert profile.profile_id == "mhl_summerside_home_banner"
-    assert report["method"] == "ocr_vote_close"
-    assert report["vision_rejected"] == {
-        "choice": "mhl_flo_stacked_topleft",
-        "confidence": 0.95,
-        "ocr_hits": 0,
-    }
+    assert profile is None
+    assert report["method"] == "undecided"
+    assert report["vision_rejected"] == {"choice": guess, "confidence": 0.95, "ocr_hits": hits.get(guess, 0)}
 
 
 def test_low_confidence_vision_with_no_ocr_hits_stays_undecided(monkeypatch):
