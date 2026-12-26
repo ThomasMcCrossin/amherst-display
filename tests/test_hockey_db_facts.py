@@ -1,6 +1,7 @@
 import argparse
 import json
 import sqlite3
+import time
 
 import pytest
 
@@ -51,8 +52,8 @@ def test_missing_game_and_no_history_returns_empty_facts(store, tmp_path):
     assert card["schema"] == "hockey_minor_facts/v1"
     assert card["as_of"] == NOW - 100
     assert card["game"]["id"] == "ccmha:g"
-    assert card["home"]["team"] == "hawks"
-    assert card["away"]["team"] == "owls"
+    assert card["home"]["team"].startswith("team-") and "hawks" not in card["home"]["team"]
+    assert card["away"]["team"] != card["home"]["team"]
     assert card["facts"] == []
 
 
@@ -336,7 +337,7 @@ def test_a_long_streak_is_counted_whole(store, tmp_path):
     game(store, "ccmha:up", NOW + DAY, away="lynx")
     card = ask_game(store, tmp_path, "ccmha:up")
     [streak] = by_topic(card, "hot-streak", "home")
-    assert streak["headline"] == "Hawks U11-C on a 8-game win streak"
+    assert streak["headline"] == "Hawks U11-C on an 8-game win streak"
     assert streak["stat"]["value"] == "8W"
 
 
@@ -385,3 +386,14 @@ def test_display_text_uses_club_and_division_not_the_team_name(store, tmp_path):
     assert card["home"]["name"] == "Hawks 2 U11-C"
     assert card["home"]["short_name"] == "Hawks"
     assert "Testname" not in json.dumps(card)
+
+
+@pytest.mark.parametrize("days, source", [(6, "league table"), (8, "our games")])
+def test_an_old_minor_table_is_not_shown_as_the_record(store, tmp_path, days, source):
+    game(store, "ccmha:past", NOW - 10 * DAY, score=(5, 2))
+    game(store, "ccmha:up", NOW + DAY)
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=int(time.time()) - days * DAY,
+              gp=6, w=4, l=1, t=1, otl=0, pts=9, gf=20, ga=10)
+    store.db.execute("UPDATE games SET starts_at = ? WHERE id = 'ccmha:up'", (int(time.time()) + DAY,))
+    [record] = by_topic(ask_game(store, tmp_path, "ccmha:up"), "team-record", "home")
+    assert record["evidence"]["record_from"] == source

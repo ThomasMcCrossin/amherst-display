@@ -10,7 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from hockey_db.clocks import HALIFAX, halifax, num, seconds
-from hockey_db.queries import TABLE_STALE_S
+from hockey_db.queries import AHEAD_S, TABLE_STALE_S
 
 KINDS = ("schedule", "scorebar", "game-summary")
 BOXES = "games-2025-26-rerun/Games/*/data/game_metadata.json"
@@ -19,7 +19,6 @@ LISTS = {"schedule": "game_id", "scorebar": "ID"}   # the rows of each listing a
 TABLE_SCHEMA = "hockey_mhl_standings/v1"
 TABLE_FILE = "mhl/standings-mhl.json"
 MHL_TEAMS = 12   # a table with fewer is not the whole league
-AHEAD_S = 600    # how far a fetch time may run ahead of this clock
 NUMBERS = ("gp", "w", "l", "otl", "sol", "pts", "gf", "ga")
 
 
@@ -95,7 +94,8 @@ def _from_board(board) -> dict:
 
 def _checked(table) -> int:
     """When the table was fetched. Raises unless every row of a whole league is there and well formed."""
-    if table["schema"] != TABLE_SCHEMA or not re.fullmatch(r"\d{4}-\d{2}", table["season"]):
+    years = re.fullmatch(r"(\d{4})-(\d{2})", table["season"])
+    if table["schema"] != TABLE_SCHEMA or not years or (int(years[1]) + 1) % 100 != int(years[2]):
         raise ValueError("not a league table")
     fetched = datetime.fromisoformat(table["generated_at"].replace("Z", "+00:00"))
     if fetched.tzinfo is None:

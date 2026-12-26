@@ -12,6 +12,8 @@ STADIUM = "Amherst Stadium"
 STILL_ON_S = 3 * 3600   # a game that started this recently may still be on the ice
 TABLE = ("gp", "w", "l", "t", "otl", "pts", "gf", "ga")
 TABLE_STALE_S = 36 * 3600   # the MHL table is fetched all day; one this old is not current
+MINOR_STALE_S = 7 * 86400   # minor hockey tables are read less often; older ones can be from a past tournament
+AHEAD_S = 600               # how far a fetch time may run ahead of this clock
 
 
 def matchup(db: sqlite3.Connection, game_id: str, now: int | None = None) -> dict | None:
@@ -103,12 +105,12 @@ def _record(db, game: sqlite3.Row, team: str, before: int, now: int, played: lis
     # One team plays on both GrayJay sites, so the table has to come from the game's own site. The tournament
     # site names a game's league 'Bluenose <division>' and its table just '<division>'.
     league, source = game["league"], game["id"].split(":", 1)[0]
-    # An old MHL table is left out. A past game is judged at its own start, not today.
-    oldest = min(before, now) - TABLE_STALE_S if league == "MHL" else 0
+    # An old table is left out. A past game is judged at its own start, not today.
+    oldest = min(before, now) - (TABLE_STALE_S if league == "MHL" else MINOR_STALE_S)
     table = db.execute("""SELECT gp, w, l, t, otl, pts, gf, ga, as_of FROM standings
-                          WHERE team = ? AND source = ? AND league IN (?, ?) AND as_of < ? AND as_of >= ?
+                          WHERE team = ? AND source = ? AND league IN (?, ?) AND as_of < ? AND as_of BETWEEN ? AND ?
                           ORDER BY as_of DESC LIMIT 1""",
-                       (team, source, league, league.removeprefix("Bluenose "), before, oldest)).fetchone()
+                       (team, source, league, league.removeprefix("Bluenose "), before, oldest, now + AHEAD_S)).fetchone()
     counted = [f for f in played if f["league"] == league and f["class"] != "playoff"]   # a record is the season's
     behind = table and table["gp"] < sum(f["class"] == "regular" for f in counted)   # saved before the newest games
     if table and not behind:

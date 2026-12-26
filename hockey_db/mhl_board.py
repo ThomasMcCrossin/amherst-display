@@ -45,7 +45,8 @@ def snapshot(
     focus_id = focus["id"] if focus else None
     standings = _standings(db, season, focus_id)
     fetched = max((row["as_of"] for row in standings), default=None)
-    state = "missing" if fetched is None else "stale" if now - fetched > queries.TABLE_STALE_S else "current"
+    current = fetched is not None and -queries.AHEAD_S <= now - fetched <= queries.TABLE_STALE_S
+    state = "missing" if fetched is None else "current" if current else "stale"
     status = {"state": state, "as_of": fetched, "age_s": None if fetched is None else max(now - fetched, 0),
               "stale_after_s": queries.TABLE_STALE_S}
     if state == "stale":

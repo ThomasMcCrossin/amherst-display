@@ -208,7 +208,8 @@ known then.
 rewritten on each `export` / `run`. Emits grounded, positive-only team facts for upcoming Amherst Stadium minor-hockey games
 (rematch / season series, team record with explicit `"league table"` vs `"our games"` provenance, win/unbeaten streaks >= 2,
 scoring pace >= 3.0 GPG over >= 3 GP). Winless records are left out. A forfeit ends a streak. Exhibitions count in neither
-the series nor the last meeting. Teams are named by club and division, not by the source's team name. Never queries `people`, `rosters`, `appearances`, or `event_people` — zero player names
+the series nor the last meeting. Teams are named by club and division, not by the source's team name, and `team` is an
+opaque id. A minor hockey league table more than 7 days old is not used. Never queries `people`, `rosters`, `appearances`, or `event_people` — zero player names
 or IDs can appear.
 
 ## Reader contract: MHL board data (#20)

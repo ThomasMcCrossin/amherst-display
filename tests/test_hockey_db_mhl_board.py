@@ -162,13 +162,13 @@ def test_a_goalie_dressed_but_unused_has_not_played(store, tmp_path):
     assert [(g["name"], g["gp"]) for g in ask(store, tmp_path)["team_leaders"]["goalies"]] == [("Starter Sample", 2)]
 
 
-@pytest.mark.parametrize("hours, state, listed", [(1, "current", 1), (37, "stale", 0)])
+@pytest.mark.parametrize("hours, state, listed", [(1, "current", 1), (37, "stale", 0), (-24, "stale", 0)])
 def test_the_table_says_its_age_and_an_old_one_is_left_out(store, tmp_path, hours, state, listed):
     add_game(store, "mhl:up", NOW + DAY)
     store.put("standings", source="mhl", league="MHL", team="mhl-2026-27-1", as_of=NOW - hours * 3600, gp=30, w=18,
               l=9, t=0, otl=3, pts=39, gf=110, ga=88, division="South", division_rank=2)
     got = ask(store, tmp_path)
-    assert got["standings_status"] == {"state": state, "as_of": NOW - hours * 3600, "age_s": hours * 3600,
+    assert got["standings_status"] == {"state": state, "as_of": NOW - hours * 3600, "age_s": max(hours, 0) * 3600,
                                        "stale_after_s": 36 * 3600}
     assert [(r["division"], r["division_rank"]) for r in got["standings"]] == [("South", 2)] * listed
     assert (got["next_game"]["home"]["record"] is None) == (state == "stale")

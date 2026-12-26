@@ -9,6 +9,7 @@ team name, which can carry a person's surname.
 from __future__ import annotations
 
 from datetime import datetime
+import hashlib
 import re
 import sqlite3
 import time
@@ -56,6 +57,9 @@ def game_facts(db: sqlite3.Connection, game_id: str) -> dict | None:
         if pace_fact is not None:
             facts.append(pace_fact)
 
+    for side in (home, away):   # a source's team id can be built from its name
+        side["team"], side["brand_from"] = _opaque(side["team"]), _opaque(side["brand_from"])
+
     return {
         "schema": SCHEMA_GAME,
         "as_of": card["as_of"],
@@ -93,6 +97,10 @@ def _label(db: sqlite3.Connection, team: str) -> str:
     club = re.sub(r"\(.*?\)|\bminor hockey association\b|\bu ?\d+ ?(aaa|aa|a|b|c|d)?\b", " ", club.split(" - ")[0],
                   flags=re.IGNORECASE)
     return " ".join([*club.split(), *([] if division == UNKNOWN else [division])])
+
+
+def _opaque(team: str | None) -> str | None:
+    return team and "team-" + hashlib.sha256(team.encode()).hexdigest()[:12]
 
 
 def _short_date(ts: int) -> str:
@@ -215,6 +223,10 @@ def _wins_ties(team: dict) -> str:
     return f"{wins}W-{unbeaten - wins}T"
 
 
+def _a(number: int) -> str:
+    return "an" if number in (8, 11, 18) or 80 <= number < 90 else "a"
+
+
 def _streak_fact(game_id: str, side: str, team: dict, card_as_of: int | None, valid_until: int | None) -> dict | None:
     win_streak, unbeaten = team["streak"]["wins"], team["streak"]["unbeaten"]
 
@@ -231,7 +243,7 @@ def _streak_fact(game_id: str, side: str, team: dict, card_as_of: int | None, va
             "id": f"{game_id}:{side}:hot-streak",
             "topic": "hot-streak",
             "side": side,
-            "headline": f"{team['name']} on a {win_streak}-game win streak",
+            "headline": f"{team['name']} on {_a(win_streak)} {win_streak}-game win streak",
             "detail": detail,
             "stat": {"value": f"{win_streak}W", "label": "win streak"},
             "valid_until": valid_until,
@@ -247,7 +259,7 @@ def _streak_fact(game_id: str, side: str, team: dict, card_as_of: int | None, va
             "id": f"{game_id}:{side}:unbeaten-run",
             "topic": "unbeaten-run",
             "side": side,
-            "headline": f"{team['name']} on a {unbeaten}-game unbeaten run",
+            "headline": f"{team['name']} on {_a(unbeaten)} {unbeaten}-game unbeaten run",
             "detail": f"{team['name']} are unbeaten in their last {unbeaten} tracked games ({_wins_ties(team)}).",
             "stat": {"value": str(unbeaten), "label": "unbeaten run"},
             "valid_until": valid_until,

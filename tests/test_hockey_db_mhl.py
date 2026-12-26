@@ -214,6 +214,7 @@ BAD = {
     "no wins or points": lambda v: [rows(v)[0].pop(k) for k in ("w", "pts")],
     "the same team twice": lambda v: rows(v)[1].update(team_id=1),
     "no time": lambda v: v["source_fetched_at"].clear(),
+    "years that do not follow": lambda v: v.update(season="2098-13"),
 }
 
 
