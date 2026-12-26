@@ -576,7 +576,9 @@ test('an archive that goes stale during review is retried instead of refusing th
 });
 
 test('skips re-buying attendance vision review after a layout FAIL for the same crowd, while retrying transient errors', t => {
-  const root = mkdtempSync(path.join(homedir(), '.local/state/watch-rams/attendance-fail-skip-'));
+  const parent = path.join(homedir(), '.local/state/watch-rams');
+  mkdirSync(parent, { recursive: true });
+  const root = mkdtempSync(path.join(parent, 'attendance-fail-skip-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const prevHook = process.env.BOARD_ATTENDANCE_HOOK;
   const prevState = process.env.ATTENDANCE_GRAPH_STATE;
