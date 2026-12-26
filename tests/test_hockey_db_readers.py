@@ -415,6 +415,15 @@ def test_first_meeting_handles_earlier_scheduled_live_and_cancelled_meetings(sto
         store.db.execute("UPDATE games SET status = ? WHERE id = 'ccmha:unloaded'", (st,))
         assert _ask_at(store, tmp_path, "ccmha:u1")["first_meeting"] is True
 
+    # Undated (TBA) scheduled meeting cannot be ordered -> False
+    store.db.execute("UPDATE games SET status = 'scheduled', starts_at = NULL WHERE id = 'ccmha:unloaded'")
+    assert _ask_at(store, tmp_path, "ccmha:u1")["first_meeting"] is False
+
+    # Playoff game: regular-season table does not prove no earlier playoff meeting -> False
+    store.db.execute("DELETE FROM games WHERE id = 'ccmha:unloaded'")
+    game(store, "ccmha:po", NOW + 2 * DAY, home="hawks", away="owls", kind="playoff")
+    assert _ask_at(store, tmp_path, "ccmha:po")["first_meeting"] is False
+
 
 def test_first_meeting_false_for_tournament_game(store, tmp_path):
     _add_teams(store, "bears")

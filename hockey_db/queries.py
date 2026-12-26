@@ -57,15 +57,15 @@ def matchup(db: sqlite3.Connection, game_id: str, now: int | None = None) -> dic
 def _first_meeting(db: sqlite3.Connection, game: sqlite3.Row, home_side: dict, away_side: dict,
                    results: list, before: int) -> bool:
     """True when a current league table confirms we hold every league game for one team and none met the other."""
-    if game["class"] == "tournament":
+    if game["class"] in ("tournament", "playoff"):
         return False
     home, away = game["home"], game["away"]
     earlier = db.execute("""
         SELECT 1 FROM games
         WHERE season = ? AND id != ?
           AND ((home = ? AND away = ?) OR (home = ? AND away = ?))
-          AND ((status IN ('final', 'scheduled', 'live') AND starts_at < ?)
-               OR (status = 'final' AND starts_at IS NULL))
+          AND status IN ('final', 'scheduled', 'live')
+          AND (starts_at < ? OR starts_at IS NULL)
         LIMIT 1""", (game["season"], game["id"], home, away, away, home, before)).fetchone()
     if earlier:
         return False
