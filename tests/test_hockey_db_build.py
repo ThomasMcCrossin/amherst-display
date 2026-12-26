@@ -30,7 +30,7 @@ def game(ref, day="2026-12-27", home=1, away=2):
 def root(tmp_path, monkeypatch):
     """A private folder with ten games in it, and no way to reach the real files of this computer."""
     for name in ("KB", "GRAYJAY_DIR", "GRAYJAY_SNAPSHOT", "BLUENOSE_DIR", "MHL_DIR", "READINGS", "RAMS_DIR",
-                 "BACKUP_ENV"):
+                 "BACKUP_ENV", "MHL_STANDINGS"):
         monkeypatch.setenv(f"HOCKEY_DB_{name}", str(tmp_path / "nowhere" / name))
     monkeypatch.setenv("HOCKEY_DB_ROOT", str(tmp_path / "db"))
     archive = Archive(tmp_path / "db/sources")
@@ -171,10 +171,19 @@ def test_a_failed_export_is_not_called_a_failed_rebuild(root, capsys, monkeypatc
         raise OSError("disk full")
     monkeypatch.setattr(cli.export, "write", broken)
     said = run(capsys, "run", "--no-backup")[1]
-    assert "sha256" in said["rebuild"] and said["export"]["failed"].startswith("OSError at ")
+    assert "sha256" in said["rebuild"] and said["export"]["game_times"] == {"failed": "OSError"}
     assert "export" in said["failed"] and "rebuild" not in said["failed"]
 
 
 def test_a_source_name_with_a_typo_is_an_error(root):
     with pytest.raises(SystemExit):
         cli.main(["collect", "grayjya"])
+
+
+def test_a_bad_feed_inside_a_step_fails_the_run(root, capsys, monkeypatch, tmp_path):
+    board = tmp_path / "board.json"
+    board.write_text("{bad")
+    monkeypatch.setenv("HOCKEY_DB_MHL_STANDINGS", str(board))
+    monkeypatch.setenv("HOCKEY_DB_MHL_DIR", str(tmp_path))
+    code, said = run(capsys, "collect", "mhl")
+    assert (code, said["status"], said["failed"]) == (1, "partial", ["collect"])

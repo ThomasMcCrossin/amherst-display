@@ -33,6 +33,7 @@ Nothing is deleted from `sources/`, so a file its owner later removes stays in t
 | `HOCKEY_DB_GRAYJAY_SNAPSHOT` | newest GrayJay snapshot | `~/.local/share/watch-rams/localgame/grayjay-snapshot.json` |
 | `HOCKEY_DB_BLUENOSE_DIR` | Bluenose state files | `~/.local/state/watch-rams` |
 | `HOCKEY_DB_MHL_DIR` | MHL cache snapshots | `~/.local/state/watch-rams/mhl-cache/snapshots` |
+| `HOCKEY_DB_MHL_STANDINGS` | MHL league table: the Game TV board's `board.json` | `~/.local/share/watch-rams/game-board/data/board.json` |
 | `HOCKEY_DB_READINGS` | rink-board readings | `~/.local/state/canteen-scoresight/verify.jsonl` |
 | `HOCKEY_DB_RAMS_DIR` | recordings and clips | `/mnt/rams-archive/watch-rams` |
 | `HOCKEY_DB_BACKUP_ENV` | backup settings file | `~/.config/tmc/hockey-db-backup.env` |
@@ -52,6 +53,8 @@ Run from the repository (or runtime clone) folder. `python3 -m hockey_db --help`
 | `export` | write the reader files |
 | `seed-har FILE` | save GrayJay replies from a browser capture, once |
 | `matchup GAME_ID`, `next-games` | ask the database about games |
+| `minor-facts [--game ID]` | team-level positive pregame facts for minor hockey (#34; zero player names) |
+| `mhl-board [--team NAME]` | MHL board snapshot (standings, next matchup, recent games, leaders) (#20) |
 | `decide ...` | record a decision (below) |
 | `backup init \| push \| drill \| restore DIR` | the encrypted copy (below) |
 
@@ -189,7 +192,7 @@ python3 -m hockey_db matchup GAME_ID
 | Field | Meaning |
 |---|---|
 | `game` | The game itself |
-| `home`, `away` | Team id and name, colours, logo, `record`, and `last_five` results, newest first |
+| `home`, `away` | Team id and name, colours, logo, `record`, `last_five` results, newest first, and `streak`, the length of the current win and unbeaten runs (a forfeit ends one) |
 | `record.from` | `league table`: the league's own table. `our games`: counted from the games we hold, when no table is saved or it is behind them. That can be fewer than were played, so say so or leave it out |
 | `record.as_of` | When that table was saved, or when the last counted game started |
 | `brand_from` | Set when the colours and logo are borrowed from another team of the same club |
@@ -198,6 +201,32 @@ python3 -m hockey_db matchup GAME_ID
 
 A missing colour, logo or record is `null`. Only games before this one count, so a card for a past game shows what was
 known then.
+
+## Reader contract: minor hockey facts (#34)
+
+`exports/minor-facts.json`, schema `hockey_minor_facts_feed/v1` (and CLI `python3 -m hockey_db minor-facts [--game GAME_ID]`),
+rewritten on each `export` / `run`. Emits grounded, positive-only team facts for upcoming Amherst Stadium minor-hockey games
+(rematch / season series, team record with explicit `"league table"` vs `"our games"` provenance, win/unbeaten streaks >= 2,
+scoring pace >= 3.0 GPG over >= 3 GP). Winless records are left out. A forfeit ends a streak. Exhibitions count in neither
+the series nor the last meeting. Teams are named by club and division, not by the source's team name, and `team` is an
+opaque id. A minor hockey league table more than 7 days old is not used. Never queries `people`, `rosters`, `appearances`, or `event_people` — zero player names
+or IDs can appear.
+
+## Reader contract: MHL board data (#20)
+
+`exports/mhl-board.json`, schema `hockey_mhl_board/v1` (and CLI `python3 -m hockey_db mhl-board [--team NAME]`),
+rewritten on each `export` / `run`. Provides the focus team's record and form, full MHL standings (from the Game TV board's
+`board.json`), `next_game` matchup card, upcoming schedule, recent finals with period scores/shots/clip counts, and
+`team_leaders` read strictly through `shown_appearances` (never raw `people`, no birthdates or exact ages). A goalie's
+`gp` counts games they played in.
+
+### MHL league table
+
+`collect` takes it from the board file, dated by when the board fetched it, so it adds no request. A file with a bad
+row, fewer than 12 teams, or older than the saved copy or 36 hours is reported as a failed `mhl` feed, and the saved
+copy stays. `standings_status` gives its `state` (`current`, `stale` or `missing`), `as_of` and `age_s`. A table older
+than 36 hours is left out: `standings` is empty and records fall back to `our games`. `state` and `age_s` are as of the
+export, so a reader checks `as_of` against `stale_after_s` itself.
 
 ## Privacy rules
 

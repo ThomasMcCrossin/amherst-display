@@ -98,7 +98,8 @@ CREATE TABLE sightings (                       -- a score change seen on the boa
 CREATE TABLE standings (
     source TEXT NOT NULL, league TEXT NOT NULL, team TEXT NOT NULL REFERENCES teams, as_of INTEGER NOT NULL, gp INTEGER NOT NULL,
     w INTEGER NOT NULL, l INTEGER NOT NULL, t INTEGER NOT NULL, otl INTEGER NOT NULL, pts INTEGER NOT NULL,
-    gf INTEGER NOT NULL, ga INTEGER NOT NULL, PRIMARY KEY (source, league, team, as_of)
+    gf INTEGER NOT NULL, ga INTEGER NOT NULL, division TEXT, division_rank INTEGER,   -- where the source splits a league
+    PRIMARY KEY (source, league, team, as_of)
 ) STRICT;
 
 -- Video. Never the video itself: where it is, how long, and its checksum.

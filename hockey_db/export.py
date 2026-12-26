@@ -6,8 +6,10 @@ It holds games and team names only. No person's name or id is ever read here.
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 
+from hockey_db import facts, mhl_board
 from hockey_db.archive import Archive
 
 BEFORE_S = 2700   # people arrive 45 minutes before puck drop
@@ -34,6 +36,39 @@ def write(database: Path, folder: Path) -> dict:
     listed = [{"game": g["id"], **{k: g[k] for k in keys}, "board": boards.get(g["id"])} for g in games]
     Archive(folder).put_json("game-times.json", {"schema": "hockey_game_times/v1", "as_of": as_of, "games": listed})
     return {"games": len(listed), "with_board_times": len(boards)}
+
+
+def write_feeds(database: Path, folder: Path, now: int | None = None) -> dict:
+    """Write all reader exports: game-times.json, minor-facts.json (#34) and mhl-board.json (#20).
+
+    Each is built and written on its own, so one that fails leaves only its own last file in place."""
+    at = int(time.time()) if now is None else now
+
+    def read(question):
+        from hockey_db.build import read_only
+        db = read_only(database)
+        try:
+            return question(db)
+        finally:
+            db.close()
+
+    def minor() -> dict:
+        feed = read(lambda db: facts.upcoming_facts(db, at))
+        Archive(folder).put_json("minor-facts.json", feed)
+        return {"minor_facts_games": len(feed["games"])}
+
+    def mhl() -> dict:
+        board = read(lambda db: mhl_board.snapshot(db, at))
+        Archive(folder).put_json("mhl-board.json", board)
+        return {"mhl_standings": len(board["standings"]), "mhl_recent": len(board["recent"])}
+
+    counts = {}
+    for name, feed in (("game_times", lambda: write(database, folder)), ("minor_facts", minor), ("mhl_board", mhl)):
+        try:
+            counts |= feed()
+        except Exception as error:   # the kind only: its text can quote a name
+            counts[name] = {"failed": type(error).__name__}
+    return counts
 
 
 def windows(db, games) -> dict[str, dict]:

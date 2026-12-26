@@ -1,5 +1,8 @@
 import json
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+
+import pytest
 
 from hockey_db.archive import Archive
 from hockey_db.sources import mhl
@@ -142,3 +145,114 @@ def test_an_unplayed_game_that_leaves_the_schedule_is_cancelled(tmp_path):
     assert mhl.collect(archive, origins)["unchanged"] == 1
     assert games(tmp_path, archive, "id, status") == [("mhl:100", "final"), ("mhl:101", "cancelled"),
                                                      ("mhl:102", "scheduled")]
+
+
+def ago(hours):
+    return (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def board(hours=1, edit=None):
+    """A Game TV board file: two divisions of six made-up teams."""
+    def team(n):
+        return {"rank": (n - 1) % 6 + 1, "team": f"Team {n}", "team_id": n, "gp": 30, "w": 12, "l": 15, "otl": 2,
+                "sol": 1, "pts": 27, "gf": 100 + n, "ga": 90}
+
+    divisions = [{"name": name, "rows": [team(n) for n in numbers]}
+                 for name, numbers in (("South", range(1, 7)), ("North", range(7, 13)))]
+    value = {"generated_at": ago(0), "season": "2026-27", "source_fetched_at": {"teams_overall": ago(hours)},
+             "standings": {"divisions": divisions}}
+    if edit:
+        edit(value)
+    return value
+
+
+def collect(tmp_path, value):
+    path = tmp_path / "board.json"
+    path.write_text(json.dumps(value))
+    origins = SimpleNamespace(mhl_cache=tmp_path / "cache", rams_archive=tmp_path / "gone", mhl_standings=path)
+    archive = Archive(tmp_path / "sources")
+    return archive, mhl.collect(archive, origins)["standings"]
+
+
+def table(tmp_path, archive):
+    path = tmp_path / "x.sqlite"
+    path.unlink(missing_ok=True)
+    db = Db(path)
+    mhl.load(db, archive)
+    return [tuple(r) for r in db.db.execute(
+        "SELECT team, gp, w, l, otl, pts, division, division_rank FROM standings ORDER BY gf")]
+
+
+def test_the_board_table_loads_by_team_id_with_divisions(tmp_path):
+    value = board()
+    archive, got = collect(tmp_path, value)
+    assert got == 1
+    assert collect(tmp_path, value)[1] == 0
+    rows = table(tmp_path, archive)
+    assert len(rows) == 12
+    assert rows[0] == ("mhl-2026-27-1", 30, 12, 15, 3, 27, "South", 1)
+    assert rows[-1] == ("mhl-2026-27-12", 30, 12, 15, 3, 27, "North", 6)
+
+
+def rows(value):
+    return value["standings"]["divisions"][0]["rows"]
+
+
+def fetched(at):
+    return lambda value: value["source_fetched_at"].update(teams_overall=at)
+
+
+BAD = {
+    "a row that is text": lambda v: rows(v).__setitem__(0, "x"),
+    "a null row": lambda v: rows(v).__setitem__(0, None),
+    "a word for a time": fetched("yesterday"),
+    "a number for a time": fetched(1790000000),
+    "a time with no zone": fetched("2026-12-26T10:00:00"),
+    "a dash for a count": lambda v: rows(v)[0].update(gp="-"),
+    "a huge count": lambda v: rows(v)[0].update(gf=10**30),
+    "one team": lambda v: v["standings"].update(divisions=[{"name": "South", "rows": rows(v)[:1]}]),
+    "no wins or points": lambda v: [rows(v)[0].pop(k) for k in ("w", "pts")],
+    "the same team twice": lambda v: rows(v)[1].update(team_id=1),
+    "no time": lambda v: v["source_fetched_at"].clear(),
+    "years that do not follow": lambda v: v.update(season="2098-13"),
+}
+
+
+@pytest.mark.parametrize("edit", BAD.values(), ids=BAD)
+def test_a_bad_table_is_a_failed_feed_and_the_good_copy_stays(tmp_path, edit):
+    archive, _ = collect(tmp_path, board(hours=2))
+    good = table(tmp_path, archive)
+    got = collect(tmp_path, board(edit=edit))[1]
+    assert list(got) == ["failed"]
+    assert table(tmp_path, archive) == good
+
+
+@pytest.mark.parametrize("hours, reason", [(5, "older than the saved copy"), (40, "too old"), (-1, "too old")])
+def test_a_table_from_the_wrong_time_is_not_saved(tmp_path, hours, reason):
+    archive, _ = collect(tmp_path, board(hours=2))
+    saved = archive.read_json("mhl/standings-mhl.json")
+    assert reason in collect(tmp_path, board(hours=hours))[1]["failed"]
+    assert archive.read_json("mhl/standings-mhl.json") == saved
+
+
+def test_a_missing_or_unreadable_file_is_a_failed_feed(tmp_path):
+    origins = SimpleNamespace(mhl_cache=tmp_path, rams_archive=tmp_path / "gone", mhl_standings=tmp_path / "none")
+    assert "not there" in mhl.collect(Archive(tmp_path / "sources"), origins)["standings"]["failed"]
+    assert list(collect(tmp_path, ["not", "a", "board"])[1]) == ["failed"]
+
+
+@pytest.mark.parametrize("saved", [b"{", b"[1]", b'{"season": "2026-27", "rows": ["x"]}',
+                                   b'{"schema": "hockey_mhl_standings/v1", "season": "2026-27", '
+                                   b'"generated_at": "yesterday", "rows": []}'])
+def test_a_bad_saved_copy_does_not_stop_a_rebuild_and_is_replaced(tmp_path, saved):
+    Archive(tmp_path / "sources").put("mhl/standings-mhl.json", saved)
+    assert table(tmp_path, Archive(tmp_path / "sources")) == []
+    archive, got = collect(tmp_path, board())
+    assert got == 1
+    assert len(table(tmp_path, archive)) == 12
+
+
+def test_a_saved_copy_dated_ahead_does_not_block_a_good_table(tmp_path):
+    Archive(tmp_path / "sources").put_json("mhl/standings-mhl.json",
+                                           mhl._from_board(board(edit=fetched("2099-01-01T00:00:00Z"))))
+    assert collect(tmp_path, board())[1] == 1

@@ -1,19 +1,25 @@
-"""The MHL: watch-rams' HockeyTech cache snapshots, and last season's playoff box scores."""
+"""The MHL: watch-rams' HockeyTech cache snapshots, the Game TV board's league table, and last season's box scores."""
 
 from __future__ import annotations
 
 import collections
 import json
 import re
+import time
 from datetime import datetime
 from pathlib import Path
 
 from hockey_db.clocks import HALIFAX, halifax, num, seconds
+from hockey_db.queries import AHEAD_S, TABLE_STALE_S
 
 KINDS = ("schedule", "scorebar", "game-summary")
 BOXES = "games-2025-26-rerun/Games/*/data/game_metadata.json"
 DIVISION = "Junior A"
 LISTS = {"schedule": "game_id", "scorebar": "ID"}   # the rows of each listing and the key naming the game
+TABLE_SCHEMA = "hockey_mhl_standings/v1"
+TABLE_FILE = "mhl/standings-mhl.json"
+MHL_TEAMS = 12   # a table with fewer is not the whole league
+NUMBERS = ("gp", "w", "l", "otl", "sol", "pts", "gf", "ga")
 
 
 # --- collect ------------------------------------------------------------------
@@ -38,6 +44,8 @@ def collect(archive, origins) -> dict:
                 counts["kept"] += 1
             else:
                 counts["saved" if archive.put(name, data) else "unchanged"] += 1
+    if (board := getattr(origins, "mhl_standings", None)) is not None:
+        counts["standings"] = _collect_table(archive, Path(board))
     rams = Path(origins.rams_archive)
     if not rams.is_dir():
         return counts | {"rams_archive": "not mounted"}
@@ -53,6 +61,56 @@ def collect(archive, origins) -> dict:
     for game, data in sorted(boxes.items()):
         counts["box"] += archive.put(f"mhl/box-2025-26/{game}.json", data)
     return counts
+
+
+def _collect_table(archive, board):
+    """Keep the board's league table, unless it is bad: then the saved copy stays and the feed counts as failed."""
+    if not board.is_file():
+        return {"failed": "the standings file is not there"}
+    try:
+        table = _from_board(json.loads(board.read_bytes()))
+        as_of = _checked(table)
+    except Exception as error:   # any shape at all can be in another project's file
+        return {"failed": f"bad standings file ({type(error).__name__})"}
+    if not -AHEAD_S <= time.time() - as_of <= TABLE_STALE_S:
+        return {"failed": "the league table is too old or dated ahead"}
+    try:
+        saved = _checked(archive.read_json(TABLE_FILE))
+    except Exception:
+        saved = None   # nothing saved, or nothing worth keeping
+    if saved is not None and as_of < saved <= time.time() + AHEAD_S:   # a copy dated ahead blocks nothing
+        return {"failed": "older than the saved copy"}
+    return 1 if archive.put_json(TABLE_FILE, table) else 0
+
+
+def _from_board(board) -> dict:
+    """The league table in the Game TV board's board.json, dated by when the board fetched it, not rebuilt it."""
+    rows = [{"team_id": row["team_id"], "team": row["team"], "division": division["name"],
+             "division_rank": row["rank"], **{k: row[k] for k in NUMBERS}}
+            for division in board["standings"]["divisions"] for row in division["rows"]]
+    return {"schema": TABLE_SCHEMA, "generated_at": board["source_fetched_at"]["teams_overall"],
+            "season": board["season"], "rows": rows}
+
+
+def _checked(table) -> int:
+    """When the table was fetched. Raises unless every row of a whole league is there and well formed."""
+    years = re.fullmatch(r"(\d{4})-(\d{2})", table["season"])
+    if table["schema"] != TABLE_SCHEMA or not years or (int(years[1]) + 1) % 100 != int(years[2]):
+        raise ValueError("not a league table")
+    fetched = datetime.fromisoformat(table["generated_at"].replace("Z", "+00:00"))
+    if fetched.tzinfo is None:
+        raise ValueError("a time with no zone")
+    rows = table["rows"]
+    for row in rows:
+        for key in ("team_id", "division_rank", *NUMBERS):
+            if type(row[key]) is not int or not 0 <= row[key] <= 10_000:
+                raise ValueError("not a count")
+        for key in ("team", "division"):
+            if not row[key].strip() or not row[key].isprintable():
+                raise ValueError("not a name")
+    if len(rows) < MHL_TEAMS or any(len({row[key] for row in rows}) != len(rows) for key in ("team_id", "team")):
+        raise ValueError("not a whole league")
+    return int(fetched.timestamp())
 
 
 def _snapshot(kind, data):
@@ -124,6 +182,8 @@ def load(db, archive) -> None:
         _summary(db, _read(db, archive, path, "game-summary")["payload"])
     for path in archive.files("mhl/box-2025-26/*.json"):
         _box(db, db.read(archive, path, "mhl", "box-2025-26"))
+    for path in archive.files(TABLE_FILE):
+        _standings(db, archive, path)
 
 
 def _read(db, archive, path, kind):
@@ -275,3 +335,19 @@ def _box(db, value) -> None:
         db.put("appearances", ("game", "person"), game=game, person=db.person("mhl", player, f"#{player}"),
                position=s["position"], goals=s.get("goals", 0), assists=s.get("assists", 0),
                pim=s.get("penalty_minutes", 0), goals_against=num(s.get("goals_against")), saves=num(s.get("saves")))
+
+
+def _standings(db, archive, path) -> None:
+    """The saved league table. A bad copy is passed over, so it can never stop a rebuild."""
+    try:
+        as_of = _checked(json.loads(path.read_bytes()))
+    except Exception:
+        return
+    table = db.read(archive, path, "mhl", "standings", as_of)
+    season = table["season"]
+    for row in table["rows"]:
+        team = db.team("mhl", season, row["team_id"], row["team"], DIVISION)
+        db.put("standings", ("source", "league", "team", "as_of"),
+               source="mhl", league="MHL", team=team, as_of=as_of, gp=row["gp"], w=row["w"], l=row["l"], t=0,
+               otl=row["otl"] + row["sol"], pts=row["pts"], gf=row["gf"], ga=row["ga"],
+               division=row["division"], division_rank=row["division_rank"])
