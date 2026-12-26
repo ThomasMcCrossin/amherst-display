@@ -367,6 +367,14 @@ def test_a_forfeit_with_no_score_ends_a_streak(store, tmp_path):
     assert by_topic(card, "hot-streak", "home") == []
 
 
+def test_a_forfeit_with_a_score_ends_a_streak_too(store, tmp_path):
+    game(store, "ccmha:a", NOW - 3 * DAY, away="foxes", score=(5, 2))
+    game(store, "ccmha:f", NOW - 2 * DAY, away="foxes", score=(1, 0), decision="FORFEIT")
+    game(store, "ccmha:c", NOW - DAY, away="foxes", score=(4, 2))
+    game(store, "ccmha:up", NOW + DAY)
+    assert by_topic(ask_game(store, tmp_path, "ccmha:up"), "hot-streak", "home") == []
+
+
 def test_display_text_uses_club_and_division_not_the_team_name(store, tmp_path):
     store.db.execute("UPDATE teams SET name = 'Hawks 2 - Testname' WHERE id = 'hawks'")
     store.db.execute("UPDATE organizations SET name = 'Hawks 2 - Testname' WHERE slug = 'hawks'")

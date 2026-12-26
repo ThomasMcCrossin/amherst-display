@@ -112,9 +112,13 @@ def nightly(args, root: Path, archive: Archive, database: Path) -> dict:
     return result
 
 
+def _failed(part) -> bool:
+    """Whether this step, or any feed inside it, says it failed."""
+    return isinstance(part, dict) and ("failed" in part or any(map(_failed, part.values())))
+
+
 def outcome(**steps) -> dict:
-    failed = [name for name, step in steps.items() if "failed" in step
-              or any(isinstance(part, dict) and "failed" in part for part in step.values())]
+    failed = [name for name, step in steps.items() if _failed(step)]
     return {"status": "partial" if failed else "ok", "failed": failed, **steps}
 
 

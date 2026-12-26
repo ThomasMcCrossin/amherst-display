@@ -19,6 +19,7 @@ LISTS = {"schedule": "game_id", "scorebar": "ID"}   # the rows of each listing a
 TABLE_SCHEMA = "hockey_mhl_standings/v1"
 TABLE_FILE = "mhl/standings-mhl.json"
 MHL_TEAMS = 12   # a table with fewer is not the whole league
+AHEAD_S = 600    # how far a fetch time may run ahead of this clock
 NUMBERS = ("gp", "w", "l", "otl", "sol", "pts", "gf", "ga")
 
 
@@ -72,13 +73,13 @@ def _collect_table(archive, board):
         as_of = _checked(table)
     except Exception as error:   # any shape at all can be in another project's file
         return {"failed": f"bad standings file ({type(error).__name__})"}
-    if not -86400 <= time.time() - as_of <= TABLE_STALE_S:
+    if not -AHEAD_S <= time.time() - as_of <= TABLE_STALE_S:
         return {"failed": "the league table is too old or dated ahead"}
     try:
         saved = _checked(archive.read_json(TABLE_FILE))
     except Exception:
         saved = None   # nothing saved, or nothing worth keeping
-    if saved is not None and as_of < saved:
+    if saved is not None and as_of < saved <= time.time() + AHEAD_S:   # a copy dated ahead blocks nothing
         return {"failed": "older than the saved copy"}
     return 1 if archive.put_json(TABLE_FILE, table) else 0
 

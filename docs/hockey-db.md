@@ -224,7 +224,8 @@ rewritten on each `export` / `run`. Provides the focus team's record and form, f
 `collect` takes it from the board file, dated by when the board fetched it, so it adds no request. A file with a bad
 row, fewer than 12 teams, or older than the saved copy or 36 hours is reported as a failed `mhl` feed, and the saved
 copy stays. `standings_status` gives its `state` (`current`, `stale` or `missing`), `as_of` and `age_s`. A table older
-than 36 hours is left out: `standings` is empty and records fall back to `our games`.
+than 36 hours is left out: `standings` is empty and records fall back to `our games`. `state` and `age_s` are as of the
+export, so a reader checks `as_of` against `stale_after_s` itself.
 
 ## Privacy rules
 

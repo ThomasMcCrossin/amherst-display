@@ -25,7 +25,7 @@ def matchup(db: sqlite3.Connection, game_id: str, now: int | None = None) -> dic
     home, away = game["home"], game["away"]
     before = game["starts_at"] if game["starts_at"] is not None else 2**62   # no time yet: still to come
     now = int(time.time()) if now is None else now
-    # Newest first. A forfeit with no score has no winner to count, but it still ends a streak.
+    # Newest first. A forfeit ends a streak; one with no score has no winner to count anywhere else.
     results = db.execute("""
         SELECT id, league, class, starts_at, home, away, home_score, away_score, decision FROM games
         WHERE status = 'final' AND season = ? AND starts_at < ? AND (home IN (?, ?) OR away IN (?, ?))
@@ -60,7 +60,7 @@ def _run(results: list, team: str, counts: str) -> int:
     """How many of the newest games in a row ended one of these ways."""
     run = 0
     for final in results:
-        if final["home_score"] is None or _result(final, team) not in counts:
+        if final["decision"] == "FORFEIT" or _result(final, team) not in counts:
             break
         run += 1
     return run

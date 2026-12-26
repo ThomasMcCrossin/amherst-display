@@ -226,7 +226,7 @@ def test_a_bad_table_is_a_failed_feed_and_the_good_copy_stays(tmp_path, edit):
     assert table(tmp_path, archive) == good
 
 
-@pytest.mark.parametrize("hours, reason", [(5, "older than the saved copy"), (40, "too old"), (-48, "too old")])
+@pytest.mark.parametrize("hours, reason", [(5, "older than the saved copy"), (40, "too old"), (-1, "too old")])
 def test_a_table_from_the_wrong_time_is_not_saved(tmp_path, hours, reason):
     archive, _ = collect(tmp_path, board(hours=2))
     saved = archive.read_json("mhl/standings-mhl.json")
@@ -249,3 +249,9 @@ def test_a_bad_saved_copy_does_not_stop_a_rebuild_and_is_replaced(tmp_path, save
     archive, got = collect(tmp_path, board())
     assert got == 1
     assert len(table(tmp_path, archive)) == 12
+
+
+def test_a_saved_copy_dated_ahead_does_not_block_a_good_table(tmp_path):
+    Archive(tmp_path / "sources").put_json("mhl/standings-mhl.json",
+                                           mhl._from_board(board(edit=fetched("2099-01-01T00:00:00Z"))))
+    assert collect(tmp_path, board())[1] == 1

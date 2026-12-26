@@ -178,3 +178,12 @@ def test_a_failed_export_is_not_called_a_failed_rebuild(root, capsys, monkeypatc
 def test_a_source_name_with_a_typo_is_an_error(root):
     with pytest.raises(SystemExit):
         cli.main(["collect", "grayjya"])
+
+
+def test_a_bad_feed_inside_a_step_fails_the_run(root, capsys, monkeypatch, tmp_path):
+    board = tmp_path / "board.json"
+    board.write_text("{bad")
+    monkeypatch.setenv("HOCKEY_DB_MHL_STANDINGS", str(board))
+    monkeypatch.setenv("HOCKEY_DB_MHL_DIR", str(tmp_path))
+    code, said = run(capsys, "collect", "mhl")
+    assert (code, said["status"], said["failed"]) == (1, "partial", ["collect"])
