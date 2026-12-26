@@ -76,8 +76,8 @@ def test_counted_record_form_series_and_last_meeting_at_the_other_rink(store, tm
     assert got["home"]["last_five"] == ["W", "L", "T"]
     assert got["away"]["last_five"] == ["L", "W", "T"]
     assert got["season_series"] == {"games": 3, "home_wins": 1, "away_wins": 1, "ties": 1}
-    assert got["last_meeting"] == {"game": "x", "starts_at": 260_000, "home_team": "hawks", "away_team": "owls",
-                                   "home_score": 8, "away_score": 0}
+    assert got["last_meeting"] == {"game": "c", "starts_at": 250_000, "home_team": "owls", "away_team": "hawks",
+                                   "home_score": 2, "away_score": 5}
     store.db.execute("DELETE FROM games WHERE id = 'x'")
     assert ask(store, tmp_path, "g")["last_meeting"] == {
         "game": "c", "starts_at": 250_000, "home_team": "owls", "away_team": "hawks", "home_score": 2, "away_score": 5}
@@ -107,9 +107,10 @@ def test_no_history_brand_fallback_and_no_such_game(store, tmp_path):
     got = ask(store, tmp_path, "g")
     assert got["home"] == {"team": "hawks", "name": "Hawks", "short_name": None, "primary": "#111111",
                            "secondary": "#222222", "logo_path": "h.png", "brand_from": "hawks2", "record": None,
-                           "last_five": []}
+                           "last_five": [], "streak": {"wins": 0, "unbeaten": 0, "wins_in_unbeaten": 0}}
     assert got["away"] == {"team": "owls", "name": "Owls", "short_name": "OWL", "primary": "#333333",
-                           "secondary": None, "logo_path": None, "brand_from": None, "record": None, "last_five": []}
+                           "secondary": None, "logo_path": None, "brand_from": None, "record": None, "last_five": [],
+                           "streak": {"wins": 0, "unbeaten": 0, "wins_in_unbeaten": 0}}
     assert got["last_meeting"] is None
     assert got["season_series"] == {"games": 0, "home_wins": 0, "away_wins": 0, "ties": 0}
     assert ask(store, tmp_path, "nope") is None
@@ -284,3 +285,16 @@ def test_a_playoff_card_shows_the_season_record(store, tmp_path):
     game(store, "g", 500_000, league="MHL", kind="playoff")
     home = ask(store, tmp_path, "g")["home"]
     assert (home["record"]["w"], home["record"]["l"], home["last_five"]) == (1, 0, ["L", "W"])
+
+
+def test_one_failed_feed_does_not_hold_back_the_others(store, tmp_path, monkeypatch):
+    def broken(db, at):
+        raise ValueError("a name")
+
+    monkeypatch.setattr(export.facts, "upcoming_facts", broken)
+    game(store, "ccmha:up", NOW + DAY)
+    store.db.commit()
+    counts = export.write_feeds(tmp_path / "hockey.sqlite", tmp_path / "out", now=NOW)
+    assert counts["minor_facts"] == {"failed": "ValueError"}
+    assert (tmp_path / "out/game-times.json").exists()
+    assert (tmp_path / "out/mhl-board.json").exists()

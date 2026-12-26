@@ -39,25 +39,36 @@ def write(database: Path, folder: Path) -> dict:
 
 
 def write_feeds(database: Path, folder: Path, now: int | None = None) -> dict:
-    """Write all reader exports: game-times.json, minor-facts.json (#34), and mhl-board.json (#20)."""
-    from hockey_db.build import read_only
-    counts = write(database, folder)
+    """Write all reader exports: game-times.json, minor-facts.json (#34) and mhl-board.json (#20).
+
+    Each is built and written on its own, so one that fails leaves only its own last file in place."""
     at = int(time.time()) if now is None else now
-    db = read_only(database)
-    try:
-        minor = facts.upcoming_facts(db, at)
-        mhl = mhl_board.snapshot(db, at)
-    finally:
-        db.close()
-    out = Archive(folder)
-    out.put_json("minor-facts.json", minor)
-    out.put_json("mhl-board.json", mhl)
-    return {
-        **counts,
-        "minor_facts_games": len(minor["games"]),
-        "mhl_standings": len(mhl["standings"]),
-        "mhl_recent": len(mhl["recent"]),
-    }
+
+    def read(question):
+        from hockey_db.build import read_only
+        db = read_only(database)
+        try:
+            return question(db)
+        finally:
+            db.close()
+
+    def minor() -> dict:
+        feed = read(lambda db: facts.upcoming_facts(db, at))
+        Archive(folder).put_json("minor-facts.json", feed)
+        return {"minor_facts_games": len(feed["games"])}
+
+    def mhl() -> dict:
+        board = read(lambda db: mhl_board.snapshot(db, at))
+        Archive(folder).put_json("mhl-board.json", board)
+        return {"mhl_standings": len(board["standings"]), "mhl_recent": len(board["recent"])}
+
+    counts = {}
+    for name, feed in (("game_times", lambda: write(database, folder)), ("minor_facts", minor), ("mhl_board", mhl)):
+        try:
+            counts |= feed()
+        except Exception as error:   # the kind only: its text can quote a name
+            counts[name] = {"failed": type(error).__name__}
+    return counts
 
 
 def windows(db, games) -> dict[str, dict]:

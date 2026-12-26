@@ -68,7 +68,7 @@ def test_season_series_rematch_single_and_multi_meeting(store, tmp_path):
     assert fact1["id"] == "ccmha:next1:season-series"
     assert "Rematch" in fact1["headline"]
     assert "Hawks" in fact1["headline"]
-    assert "Hawks 5, Owls 2" in fact1["detail"]
+    assert "Hawks U11-C 5, Owls U11-C 2" in fact1["detail"]
     assert "Nov" in fact1["detail"]
     assert fact1["stat"] == {"value": "1-0", "label": "season series"}
     assert fact1["valid_until"] == NOW + DAY
@@ -84,7 +84,7 @@ def test_season_series_rematch_single_and_multi_meeting(store, tmp_path):
     card2 = ask_game(store, tmp_path, "ccmha:next1")
     fact2 = by_topic(card2, "season-series", "matchup")[0]
     assert "1-1-1" in fact2["headline"]
-    assert "Hawks 3, Owls 3" in fact2["detail"]
+    assert "Hawks U11-C 3, Owls U11-C 3" in fact2["detail"]
     assert fact2["evidence"]["games_counted"] == 3
     assert fact2["evidence"]["last_meeting_game"] == "ccmha:m3"
 
@@ -328,3 +328,52 @@ def test_strict_privacy_no_person_tables_read_and_no_sentinel_names_emitted(stor
     payload = json.dumps(card) + json.dumps(feed)
     for name in sentinels:
         assert name not in payload
+
+
+def test_a_long_streak_is_counted_whole(store, tmp_path):
+    for n in range(1, 9):
+        game(store, f"ccmha:w{n}", NOW - (9 - n) * DAY, away="foxes", score=(5, 2))
+    game(store, "ccmha:up", NOW + DAY, away="lynx")
+    card = ask_game(store, tmp_path, "ccmha:up")
+    [streak] = by_topic(card, "hot-streak", "home")
+    assert streak["headline"] == "Hawks U11-C on a 8-game win streak"
+    assert streak["stat"]["value"] == "8W"
+
+
+def test_an_exhibition_counts_in_neither_the_series_nor_the_last_meeting(store, tmp_path):
+    game(store, "ccmha:real", NOW - 2 * DAY, score=(4, 1))
+    game(store, "ccmha:friendly", NOW - DAY, home="owls", away="hawks", score=(6, 0), kind="exhibition")
+    game(store, "ccmha:up", NOW + DAY)
+    [series] = by_topic(ask_game(store, tmp_path, "ccmha:up"), "season-series")
+    assert series["evidence"]["last_meeting_game"] == "ccmha:real"
+    assert "Last meeting: Hawks U11-C 4, Owls U11-C 1" in series["detail"]
+
+
+def test_a_winless_record_is_not_a_fact(store, tmp_path):
+    game(store, "ccmha:past", NOW - DAY, score=(5, 2))
+    game(store, "ccmha:up", NOW + DAY)
+    card = ask_game(store, tmp_path, "ccmha:up")
+    assert by_topic(card, "team-record", "away") == []
+    assert len(by_topic(card, "team-record", "home")) == 1
+
+
+def test_a_forfeit_with_no_score_ends_a_streak(store, tmp_path):
+    game(store, "ccmha:a", NOW - 4 * DAY, away="foxes", score=(5, 2))
+    game(store, "ccmha:b", NOW - 3 * DAY, away="foxes", score=(5, 2))
+    game(store, "ccmha:f", NOW - 2 * DAY, away="foxes", status="final", decision="FORFEIT")
+    game(store, "ccmha:c", NOW - DAY, away="foxes", score=(5, 2))
+    game(store, "ccmha:up", NOW + DAY)
+    card = ask_game(store, tmp_path, "ccmha:up")
+    assert by_topic(card, "hot-streak", "home") == []
+
+
+def test_display_text_uses_club_and_division_not_the_team_name(store, tmp_path):
+    store.db.execute("UPDATE teams SET name = 'Hawks 2 - Testname' WHERE id = 'hawks'")
+    store.db.execute("UPDATE organizations SET name = 'Hawks 2 - Testname' WHERE slug = 'hawks'")
+    store.put("brands", team="hawks", short_name="Hawks - Testname")
+    game(store, "ccmha:past", NOW - DAY, score=(5, 2))
+    game(store, "ccmha:up", NOW + DAY)
+    card = ask_game(store, tmp_path, "ccmha:up")
+    assert card["home"]["name"] == "Hawks 2 U11-C"
+    assert card["home"]["short_name"] == "Hawks"
+    assert "Testname" not in json.dumps(card)

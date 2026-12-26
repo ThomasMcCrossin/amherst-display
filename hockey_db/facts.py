@@ -2,17 +2,20 @@
 
 Strict privacy rule: children play in minor hockey. Nothing here queries people, person_ids,
 rosters, appearances, event_people, or shown_* views. Only games, teams, brands, standings,
-and source_files are read.
+organizations and source_files are read. Teams are called by club and division, never by the source's
+team name, which can carry a person's surname.
 """
 
 from __future__ import annotations
 
 from datetime import datetime
+import re
 import sqlite3
 import time
 
 from hockey_db import queries
 from hockey_db.clocks import HALIFAX
+from hockey_db.store import UNKNOWN
 
 SCHEMA_GAME = "hockey_minor_facts/v1"
 SCHEMA_FEED = "hockey_minor_facts_feed/v1"
@@ -28,6 +31,11 @@ def game_facts(db: sqlite3.Connection, game_id: str) -> dict | None:
         return None
     game = card["game"]
     home, away = card["home"], card["away"]
+    home["name"], away["name"] = _label(db, home["team"]), _label(db, away["team"])
+    if home["name"] == away["name"]:
+        away["name"] += " (visitors)"
+    for side in (home, away):   # a source's short name can end ' - Surname' too
+        side["short_name"] = side["short_name"] and side["short_name"].split(" - ")[0]
     valid_until = game["starts_at"]
     facts: list[dict] = []
 
@@ -76,6 +84,15 @@ def upcoming_facts(db: sqlite3.Connection, now: int, venue: str = queries.STADIU
         "venue": venue,
         "games": games,
     }
+
+
+def _label(db: sqlite3.Connection, team: str) -> str:
+    """'Club Division'. A club we do not know is named after its team, so anything after a dash is dropped."""
+    club, division = db.execute("""SELECT o.name, t.division FROM teams t JOIN organizations o
+                                   ON o.slug = t.organization WHERE t.id = ?""", (team,)).fetchone()
+    club = re.sub(r"\(.*?\)|\bminor hockey association\b|\bu ?\d+ ?(aaa|aa|a|b|c|d)?\b", " ", club.split(" - ")[0],
+                  flags=re.IGNORECASE)
+    return " ".join([*club.split(), *([] if division == UNKNOWN else [division])])
 
 
 def _short_date(ts: int) -> str:
@@ -160,7 +177,7 @@ def _season_series_fact(game_id: str, card: dict, valid_until: int | None) -> di
 
 def _team_record_fact(game_id: str, side: str, team: dict, valid_until: int | None) -> dict | None:
     record = team["record"]
-    if record is None:
+    if record is None or not record["w"]:   # positive only: a winless record is not a fact to show
         return None
     rec = _record_text(record)
     gp = record["gp"]
@@ -192,32 +209,22 @@ def _team_record_fact(game_id: str, side: str, team: dict, valid_until: int | No
     }
 
 
-def _streak_fact(game_id: str, side: str, team: dict, card_as_of: int | None, valid_until: int | None) -> dict | None:
-    last_five = team["last_five"]
-    if not last_five:
-        return None
-    win_streak = 0
-    for result in last_five:
-        if result == "W":
-            win_streak += 1
-        else:
-            break
+def _wins_ties(team: dict) -> str:
+    """The wins and ties inside an unbeaten run of any length."""
+    wins, unbeaten = team["streak"]["wins_in_unbeaten"], team["streak"]["unbeaten"]
+    return f"{wins}W-{unbeaten - wins}T"
 
-    unbeaten = 0
-    for result in last_five:
-        if result in ("W", "T"):
-            unbeaten += 1
-        else:
-            break
+
+def _streak_fact(game_id: str, side: str, team: dict, card_as_of: int | None, valid_until: int | None) -> dict | None:
+    win_streak, unbeaten = team["streak"]["wins"], team["streak"]["unbeaten"]
 
     record = team["record"]
     as_of = record["as_of"] if (record and record["from"] == "our games") else card_as_of
 
     if win_streak >= MIN_STREAK:
         if unbeaten > win_streak:
-            run = last_five[:unbeaten]
             detail = (f"{team['name']} have won {win_streak} straight and are unbeaten in {unbeaten} "
-                      f"({run.count('W')}W-{run.count('T')}T) in tracked games.")
+                      f"({_wins_ties(team)}) in tracked games.")
         else:
             detail = f"{team['name']} have won {win_streak} straight tracked games."
         return {
@@ -236,13 +243,12 @@ def _streak_fact(game_id: str, side: str, team: dict, card_as_of: int | None, va
         }
 
     if unbeaten >= MIN_STREAK:
-        run = last_five[:unbeaten]
         return {
             "id": f"{game_id}:{side}:unbeaten-run",
             "topic": "unbeaten-run",
             "side": side,
             "headline": f"{team['name']} on a {unbeaten}-game unbeaten run",
-            "detail": f"{team['name']} are unbeaten in their last {unbeaten} tracked games ({run.count('W')}W-{run.count('T')}T).",
+            "detail": f"{team['name']} are unbeaten in their last {unbeaten} tracked games ({_wins_ties(team)}).",
             "stat": {"value": str(unbeaten), "label": "unbeaten run"},
             "valid_until": valid_until,
             "evidence": {

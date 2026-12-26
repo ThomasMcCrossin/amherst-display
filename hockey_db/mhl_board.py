@@ -33,6 +33,8 @@ def snapshot(
             "season": None,
             "team": None,
             "standings": [],
+            "standings_status": {"state": "missing", "as_of": None, "age_s": None,
+                                 "stale_after_s": queries.TABLE_STALE_S},
             "next_game": None,
             "upcoming": [],
             "recent": [],
@@ -42,6 +44,12 @@ def snapshot(
     focus = _resolve_team(db, season, team_name)
     focus_id = focus["id"] if focus else None
     standings = _standings(db, season, focus_id)
+    fetched = max((row["as_of"] for row in standings), default=None)
+    state = "missing" if fetched is None else "stale" if now - fetched > queries.TABLE_STALE_S else "current"
+    status = {"state": state, "as_of": fetched, "age_s": None if fetched is None else max(now - fetched, 0),
+              "stale_after_s": queries.TABLE_STALE_S}
+    if state == "stale":
+        standings = []   # never shown as current
 
     if focus is None:
         return {
@@ -50,6 +58,7 @@ def snapshot(
             "season": season,
             "team": None,
             "standings": standings,
+            "standings_status": status,
             "next_game": None,
             "upcoming": [],
             "recent": [],
@@ -58,7 +67,7 @@ def snapshot(
 
     team_info = _team_block(db, season, focus, standings)
     upcoming = _upcoming(db, season, focus_id, now, upcoming_limit)
-    next_game = queries.matchup(db, upcoming[0]["id"]) if upcoming else None
+    next_game = queries.matchup(db, upcoming[0]["id"], now) if upcoming else None
     recent = _recent(db, season, focus_id, recent_limit)
     leaders = _team_leaders(db, season, focus_id)
 
@@ -68,6 +77,7 @@ def snapshot(
         "season": season,
         "team": team_info,
         "standings": standings,
+        "standings_status": status,
         "next_game": next_game,
         "upcoming": upcoming,
         "recent": recent,
@@ -100,7 +110,7 @@ def _resolve_team(db: sqlite3.Connection, season: str, team_name: str) -> sqlite
 
 def _standings(db: sqlite3.Connection, season: str, focus_id: str | None) -> list[dict]:
     rows = db.execute("""
-        SELECT s.team, t.name, s.gp, s.w, s.l, s.t, s.otl, s.pts, s.gf, s.ga, s.as_of
+        SELECT s.team, t.name, s.division, s.division_rank, s.gp, s.w, s.l, s.t, s.otl, s.pts, s.gf, s.ga, s.as_of
         FROM standings s
         JOIN teams t ON t.id = s.team
         WHERE s.league = 'MHL' AND t.season = ?
@@ -118,6 +128,8 @@ def _standings(db: sqlite3.Connection, season: str, focus_id: str | None) -> lis
         {
             "team": r["team"],
             "name": r["name"],
+            "division": r["division"],
+            "division_rank": r["division_rank"],
             "gp": r["gp"],
             "w": r["w"],
             "l": r["l"],
@@ -281,7 +293,7 @@ def _team_leaders(db: sqlite3.Connection, season: str, team_id: str) -> dict:
 
     goalie_rows = db.execute("""
         SELECT sa.person, sa.name, MAX(sa.number) AS number,
-               COUNT(*) AS gp,
+               SUM(COALESCE(sa.seconds, 0) > 0) AS gp,
                SUM(COALESCE(sa.saves, 0)) AS saves,
                SUM(COALESCE(sa.goals_against, 0)) AS goals_against,
                SUM(COALESCE(sa.seconds, 0)) AS seconds
@@ -291,6 +303,7 @@ def _team_leaders(db: sqlite3.Connection, season: str, team_id: str) -> dict:
           AND sa.team = ? AND sa.name IS NOT NULL
           AND (sa.saves IS NOT NULL OR sa.goals_against IS NOT NULL)
         GROUP BY sa.person, sa.name
+        HAVING SUM(COALESCE(sa.seconds, 0) > 0) > 0
         ORDER BY saves DESC, goals_against ASC, sa.name ASC
         LIMIT 3""", (season, team_id)).fetchall()
     goalies = []

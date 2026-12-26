@@ -11,9 +11,10 @@ import time
 STADIUM = "Amherst Stadium"
 STILL_ON_S = 3 * 3600   # a game that started this recently may still be on the ice
 TABLE = ("gp", "w", "l", "t", "otl", "pts", "gf", "ga")
+TABLE_STALE_S = 36 * 3600   # the MHL table is fetched all day; one this old is not current
 
 
-def matchup(db: sqlite3.Connection, game_id: str) -> dict | None:
+def matchup(db: sqlite3.Connection, game_id: str, now: int | None = None) -> dict | None:
     """The card for one game: both teams' colours, records and form, and how they have done against each other.
 
     Only games before this one count. None when there is no such game."""
@@ -23,22 +24,23 @@ def matchup(db: sqlite3.Connection, game_id: str) -> dict | None:
         return None
     home, away = game["home"], game["away"]
     before = game["starts_at"] if game["starts_at"] is not None else 2**62   # no time yet: still to come
-    # Newest first. A forfeit with no score has no result to count.
-    finals = db.execute("""
+    now = int(time.time()) if now is None else now
+    # Newest first. A forfeit with no score has no winner to count, but it still ends a streak.
+    results = db.execute("""
         SELECT id, league, class, starts_at, home, away, home_score, away_score, decision FROM games
-        WHERE status = 'final' AND home_score IS NOT NULL AND season = ? AND starts_at < ?
-          AND (home IN (?, ?) OR away IN (?, ?))
+        WHERE status = 'final' AND season = ? AND starts_at < ? AND (home IN (?, ?) OR away IN (?, ?))
         ORDER BY starts_at DESC, id DESC""", (game["season"], before, home, away, home, away)).fetchall()
-    meetings = [f for f in finals if {f["home"], f["away"]} == {home, away}]
-    series = [_result(f, home) for f in meetings if f["class"] != "exhibition"]
+    finals = [f for f in results if f["home_score"] is not None]
+    meetings = [f for f in finals if {f["home"], f["away"]} == {home, away} and f["class"] != "exhibition"]
+    series = [_result(f, home) for f in meetings]
     last = meetings[0] if meetings else None
     keys = ("id", "league", "class", "stage", "starts_at", "venue", "status", "home_score", "away_score")
     return {
         "schema": "hockey_matchup/v1",
         "as_of": db.execute("SELECT MAX(captured_at) FROM source_files").fetchone()[0],
         "game": {k: game[k] for k in keys},
-        "home": _side(db, game, home, before, finals),
-        "away": _side(db, game, away, before, finals),
+        "home": _side(db, game, home, before, now, results),
+        "away": _side(db, game, away, before, now, results),
         "last_meeting": None if not last else {
             "game": last["id"], "starts_at": last["starts_at"], "home_team": last["home"],
             "away_team": last["away"], "home_score": last["home_score"], "away_score": last["away_score"]},
@@ -54,12 +56,30 @@ def _result(final: sqlite3.Row, team: str) -> str:
     return "W" if ours > theirs else "L" if ours < theirs else "T"
 
 
-def _side(db, game, team: str, before: int, finals: list) -> dict:
+def _run(results: list, team: str, counts: str) -> int:
+    """How many of the newest games in a row ended one of these ways."""
+    run = 0
+    for final in results:
+        if final["home_score"] is None or _result(final, team) not in counts:
+            break
+        run += 1
+    return run
+
+
+def _streak(results: list, team: str) -> dict:
+    unbeaten = _run(results, team, "WT")
+    return {"wins": _run(results, team, "W"), "unbeaten": unbeaten,
+            "wins_in_unbeaten": sum(_result(f, team) == "W" for f in results[:unbeaten])}
+
+
+def _side(db, game, team: str, before: int, now: int, results: list) -> dict:
     row = db.execute("SELECT name, organization, season FROM teams WHERE id = ?", (team,)).fetchone()
-    played = [f for f in finals if team in (f["home"], f["away"]) and f["class"] != "exhibition"]
+    every = [f for f in results if team in (f["home"], f["away"]) and f["class"] != "exhibition"]
+    played = [f for f in every if f["home_score"] is not None]
     return {"team": team, "name": row["name"], **_brand(db, team, row),
-            "record": _record(db, game, team, before, played),
-            "last_five": [_result(f, team) for f in played[:5]]}
+            "record": _record(db, game, team, before, now, played),
+            "last_five": [_result(f, team) for f in played[:5]],
+            "streak": _streak(every, team)}
 
 
 def _brand(db, team: str, row: sqlite3.Row) -> dict:
@@ -78,15 +98,17 @@ def _brand(db, team: str, row: sqlite3.Row) -> dict:
     return {**brand, **dict(other)} if other else brand
 
 
-def _record(db, game: sqlite3.Row, team: str, before: int, played: list) -> dict | None:
+def _record(db, game: sqlite3.Row, team: str, before: int, now: int, played: list) -> dict | None:
     """The league's own table if one was saved before the game, else a count of the finals we hold."""
     # One team plays on both GrayJay sites, so the table has to come from the game's own site. The tournament
     # site names a game's league 'Bluenose <division>' and its table just '<division>'.
     league, source = game["league"], game["id"].split(":", 1)[0]
+    # An old MHL table is left out. A past game is judged at its own start, not today.
+    oldest = min(before, now) - TABLE_STALE_S if league == "MHL" else 0
     table = db.execute("""SELECT gp, w, l, t, otl, pts, gf, ga, as_of FROM standings
-                          WHERE team = ? AND source = ? AND league IN (?, ?) AND as_of < ?
+                          WHERE team = ? AND source = ? AND league IN (?, ?) AND as_of < ? AND as_of >= ?
                           ORDER BY as_of DESC LIMIT 1""",
-                       (team, source, league, league.removeprefix("Bluenose "), before)).fetchone()
+                       (team, source, league, league.removeprefix("Bluenose "), before, oldest)).fetchone()
     counted = [f for f in played if f["league"] == league and f["class"] != "playoff"]   # a record is the season's
     behind = table and table["gp"] < sum(f["class"] == "regular" for f in counted)   # saved before the newest games
     if table and not behind:

@@ -82,7 +82,7 @@ def own(args, root: Path, archive: Archive) -> dict:
             return {"status": "ok", "sha256": build.rebuild(archive, database, allow_fewer=args.allow_fewer),
                     "rows": build.tables(database)}
         if args.command == "export":
-            return {"status": "ok", "export": export.write_feeds(database, root / "exports")}
+            return outcome(export=export.write_feeds(database, root / "exports"))
         return nightly(args, root, archive, database)
 
 

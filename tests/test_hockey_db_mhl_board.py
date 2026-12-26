@@ -50,6 +50,7 @@ def test_empty_database_returns_clean_mhl_board_skeleton(tmp_path):
         "season": None,
         "team": None,
         "standings": [],
+        "standings_status": {"state": "missing", "as_of": None, "age_s": None, "stale_after_s": 36 * 3600},
         "next_game": None,
         "upcoming": [],
         "recent": [],
@@ -147,3 +148,27 @@ def test_cli_mhl_board_subcommand(store, tmp_path, monkeypatch):
     result = args.run(args, tmp_path, None)
     assert result["status"] == "ok"
     assert result["board"]["next_game"]["game"]["id"] == "mhl:5200"
+
+
+def test_a_goalie_dressed_but_unused_has_not_played(store, tmp_path):
+    for n in (1, 2):
+        add_game(store, f"mhl:g{n}", NOW - n * DAY, score=(3, 1))
+    starter = store.person("mhl", "1", "Starter Sample")
+    backup = store.person("mhl", "2", "Backup Sample")
+    for gid, person, seconds in (("mhl:g1", starter, 3600), ("mhl:g2", starter, 3600), ("mhl:g1", backup, 0),
+                                 ("mhl:g2", backup, None)):
+        store.put("appearances", game=gid, person=person, team="mhl-2026-27-1", position="G", goals=0, assists=0,
+                  pim=0, saves=20 if seconds else 0, goals_against=1 if seconds else 0, seconds=seconds)
+    assert [(g["name"], g["gp"]) for g in ask(store, tmp_path)["team_leaders"]["goalies"]] == [("Starter Sample", 2)]
+
+
+@pytest.mark.parametrize("hours, state, listed", [(1, "current", 1), (37, "stale", 0)])
+def test_the_table_says_its_age_and_an_old_one_is_left_out(store, tmp_path, hours, state, listed):
+    add_game(store, "mhl:up", NOW + DAY)
+    store.put("standings", source="mhl", league="MHL", team="mhl-2026-27-1", as_of=NOW - hours * 3600, gp=30, w=18,
+              l=9, t=0, otl=3, pts=39, gf=110, ga=88, division="South", division_rank=2)
+    got = ask(store, tmp_path)
+    assert got["standings_status"] == {"state": state, "as_of": NOW - hours * 3600, "age_s": hours * 3600,
+                                       "stale_after_s": 36 * 3600}
+    assert [(r["division"], r["division_rank"]) for r in got["standings"]] == [("South", 2)] * listed
+    assert (got["next_game"]["home"]["record"] is None) == (state == "stale")
