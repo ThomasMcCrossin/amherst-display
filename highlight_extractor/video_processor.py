@@ -574,13 +574,16 @@ class VideoProcessor:
         from PIL import Image
 
         txt = self._text_clip(text)
-        rgb = np.asarray(txt.get_frame(0))[:, :, :3].astype(np.uint8)
-        if txt.mask is not None:
-            alpha = (np.clip(np.asarray(txt.mask.get_frame(0)), 0, 1) * 255).round().astype(np.uint8)
-        else:
-            alpha = np.full(rgb.shape[:2], 255, np.uint8)
+        try:
+            rgb = np.asarray(txt.get_frame(0))[:, :, :3].astype(np.uint8)
+            if txt.mask is not None:
+                alpha = (np.clip(np.asarray(txt.mask.get_frame(0)), 0, 1) * 255).round().astype(np.uint8)
+            else:
+                alpha = np.full(rgb.shape[:2], 255, np.uint8)
+        finally:
+            txt.close()
         dest.parent.mkdir(parents=True, exist_ok=True)
-        Image.fromarray(np.dstack([rgb, alpha]), "RGBA").save(dest)
+        Image.fromarray(np.dstack([rgb, alpha])).save(dest)
         return dest
 
     def _add_overlay(self, clip: VideoFileClip, overlay_config: dict) -> VideoFileClip:
