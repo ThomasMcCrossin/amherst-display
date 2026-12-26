@@ -192,3 +192,12 @@ test('build-jsons workflow push step rebases over a concurrent main commit on a 
     assert.equal(await fs.readFile(path.join(verify, 'games.json'), 'utf8'), 'v2-nightly\n');
   } finally { await fs.rm(tmp, { recursive: true, force: true }); }
 });
+
+test('nightly build workflow and build_all never fetch, write, or stage ccmha_games.json (#108)', async () => {
+  const buildAll = await fs.readFile(new URL('scripts/build_all.mjs', root), 'utf8');
+  const workflow = await fs.readFile(new URL('.github/workflows/build-jsons.yml', root), 'utf8');
+
+  await assert.rejects(fs.access(new URL('scripts/ccmha.mjs', root)), { code: 'ENOENT' });
+  assert.doesNotMatch(buildAll, /fetchCCMHAGames|ccmha\.mjs|CCMHA_FETCH|ccmha_games\.json/);
+  assert.doesNotMatch(workflow, /CCMHA_FETCH|ccmha\.mjs|ccmha_games\.json/);
+});

@@ -233,12 +233,15 @@ function settledAcknowledged(previous) {
   }
 }
 
-// The hook already refused this exact official crowd. Another review of unchanged input would
-// only burn inference, so the row waits for a different count instead.
+// The hook already refused this exact official crowd (either ineligible or a layout/vision FAIL).
+// Another review of unchanged input would only burn inference, so the row waits for a different
+// count instead. Transient failures (timeouts, network errors) still retry.
 function refusedSameCrowd(previous, reported) {
   try {
     const prior = JSON.parse(previous);
-    return prior?.status === 'ineligible' && prior.reported === reported;
+    if (prior?.reported !== reported) return false;
+    if (prior.status === 'ineligible') return true;
+    return prior.status === 'failed' && String(prior.output ?? '').includes("'FAIL' !== 'PASS'");
   } catch {
     return false;
   }
