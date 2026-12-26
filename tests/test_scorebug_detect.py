@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 import scorebug_detect
 
@@ -47,6 +48,21 @@ def test_close_ocr_vote_keeps_the_leader_without_vision(monkeypatch):
     profile, report = scorebug_detect.detect_scorebug_profile("game.mp4")
     assert profile.profile_id == "mhl_summerside_home_banner"
     assert report["method"] == "ocr_vote_close"
+
+
+# The votes recorded by the two spring runs that matched no events (#21).
+@pytest.mark.parametrize("hits, guess", [
+    ({"mhl_summerside_home_banner": 1, "mhl_flo_strip": 1}, "mhl_flo_strip"),          # game 3
+    ({"mhl_summerside_home_banner": 1}, "mhl_flo_stacked_topleft"),                    # game 5
+])
+def test_thin_ocr_reads_leave_a_confident_guess_undecided(monkeypatch, hits, guess):
+    _patch(monkeypatch, hits)
+    monkeypatch.setattr(scorebug_detect, "vision_choose",
+                        lambda frames, profiles: (guess, {"answer": {"choice": guess, "confidence": 0.95}}))
+    profile, report = scorebug_detect.detect_scorebug_profile("game.mp4")
+    assert profile is None
+    assert report["method"] == "undecided"
+    assert report["vision_rejected"] == {"choice": guess, "confidence": 0.95, "ocr_hits": hits.get(guess, 0)}
 
 
 def test_low_confidence_vision_with_no_ocr_hits_stays_undecided(monkeypatch):

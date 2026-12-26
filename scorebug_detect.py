@@ -173,10 +173,13 @@ def detect_scorebug_profile(
             confidence = float(answer.get("confidence") or 0)
         except (TypeError, ValueError):
             confidence = 0.0
-    # A vision guess that the OCR vote could not read at all, and that the model
-    # itself is unsure about, must not pin the full-game sample. Game 5146 took
-    # flo_corner_period_first at 0.65 with 0 hits and produced one timestamp.
-    if choice and (hits.get(choice, 0) > 0 or confidence >= 0.8):
+    # OCR outranks vision. When any layout was read, a guess no frame supports is
+    # rejected, however confident (spring game 5: one Summerside read, vision chose an
+    # unread layout at 0.95). A tie under min_hits is too thin for vision to break
+    # (spring game 3: one read each for Summerside and the Flo strip, and vision chose
+    # the strip). With no reads at all, only a confident guess (>= 0.8) pins the sample.
+    weak_tie = 0 < best == runner_up < min_hits
+    if choice and not weak_tie and (hits.get(choice, 0) > 0 or (best == 0 and confidence >= 0.8)):
         report["method"] = "vision"
         report["vision_confidence"] = confidence
         return by_id[choice], report
