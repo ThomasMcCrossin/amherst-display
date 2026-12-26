@@ -298,3 +298,109 @@ def test_one_failed_feed_does_not_hold_back_the_others(store, tmp_path, monkeypa
     assert counts["minor_facts"] == {"failed": "ValueError"}
     assert (tmp_path / "out/game-times.json").exists()
     assert (tmp_path / "out/mhl-board.json").exists()
+
+
+def _add_teams(store, *teams):
+    for team in teams:
+        store.put("organizations", slug=team, name=team.title())
+        store.put("teams", id=team, season="2026-27", division="U11-C", organization=team, name=team.title())
+
+
+def _ask_at(b, tmp_path, game_id, now=NOW):
+    b.db.commit()
+    return queries._ask(tmp_path, lambda db: queries.matchup(db, game_id, now=now))
+
+
+def _table(store, team, gp, as_of=NOW - DAY, source="ccmha", league="U11-C"):
+    store.put("standings", source=source, league=league, team=team, as_of=as_of,
+              gp=gp, w=gp, l=0, t=0, otl=0, pts=gp * 2, gf=gp * 3, ga=gp)
+
+
+@pytest.mark.parametrize("proving_side", ["home", "away"])
+def test_first_meeting_proven_when_either_side_matches_table(store, tmp_path, proving_side):
+    _add_teams(store, "bears", "foxes")
+    proving_team = "hawks" if proving_side == "home" else "owls"
+    for idx, opp in enumerate(("bears", "foxes"), start=1):
+        game(store, f"ccmha:h{idx}", NOW - (4 - idx) * DAY, home=proving_team, away=opp, score=(3, 1))
+    _table(store, proving_team, gp=2, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["schema"] == "hockey_matchup/v1"
+    assert got["first_meeting"] is True
+    assert got["last_meeting"] is None
+    other_side = "away" if proving_side == "home" else "home"
+    assert got[other_side]["record"] is None
+
+
+def test_first_meeting_false_when_held_games_fewer_than_table_gp(store, tmp_path):
+    _add_teams(store, "bears")
+    game(store, "ccmha:h1", NOW - 2 * DAY, home="hawks", away="bears", score=(4, 1))
+    _table(store, "hawks", gp=2, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    assert _ask_at(store, tmp_path, "ccmha:g")["first_meeting"] is False
+
+
+@pytest.mark.parametrize("case", ["our_games", "no_record", "stale_table", "zero_gp"])
+def test_first_meeting_false_without_current_nonzero_league_table(store, tmp_path, case):
+    _add_teams(store, "bears")
+    if case != "no_record" and case != "zero_gp":
+        game(store, "ccmha:h1", NOW - 2 * DAY, home="hawks", away="bears", score=(3, 2))
+    if case == "stale_table":
+        _table(store, "hawks", gp=1, as_of=NOW - 8 * DAY)
+    elif case == "zero_gp":
+        _table(store, "hawks", gp=0, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    if case == "no_record":
+        assert got["home"]["record"] is None
+    elif case in ("our_games", "stale_table"):
+        assert got["home"]["record"]["from"] == "our games"
+    else:
+        assert got["home"]["record"]["gp"] == 0
+    assert got["first_meeting"] is False
+
+
+def test_first_meeting_false_when_real_earlier_meeting_exists(store, tmp_path):
+    _add_teams(store, "bears")
+    game(store, "ccmha:h1", NOW - 3 * DAY, home="hawks", away="bears", score=(3, 1))
+    game(store, "ccmha:m1", NOW - 2 * DAY, home="owls", away="hawks", score=(2, 5))
+    _table(store, "hawks", gp=2, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["first_meeting"] is False
+    assert got["last_meeting"] == {"game": "ccmha:m1", "starts_at": NOW - 2 * DAY,
+                                   "home_team": "owls", "away_team": "hawks", "home_score": 2, "away_score": 5}
+
+
+def test_first_meeting_false_when_post_table_game_masks_missing_pre_table_game(store, tmp_path):
+    _add_teams(store, "bears", "foxes")
+    game(store, "ccmha:pre", NOW - 3 * DAY, home="hawks", away="bears", score=(3, 1))
+    _table(store, "hawks", gp=2, as_of=NOW - DAY)
+    game(store, "ccmha:post", NOW - DAY + 100, home="hawks", away="foxes", score=(4, 2))
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["home"]["record"]["from"] == "league table"
+    assert got["home"]["record"]["gp"] == 2
+    assert got["first_meeting"] is False
+
+
+def test_first_meeting_false_for_tournament_game(store, tmp_path):
+    _add_teams(store, "bears")
+    game(store, "ccmhat:h1", NOW - 2 * DAY, home="hawks", away="bears", score=(3, 1),
+         league="Bluenose U11 C", kind="tournament")
+    _table(store, "hawks", gp=1, as_of=NOW - DAY, source="ccmhat", league="U11 C")
+    game(store, "ccmhat:g", NOW, league="Bluenose U11 C", kind="tournament")
+    assert _ask_at(store, tmp_path, "ccmhat:g")["first_meeting"] is False
+
+
+@pytest.mark.parametrize("kind,decision", [("exhibition", None), ("regular", "FORFEIT")])
+def test_first_meeting_false_for_prior_exhibition_or_unscored_forfeit_between_teams(store, tmp_path, kind, decision):
+    _add_teams(store, "bears")
+    game(store, "ccmha:h1", NOW - 3 * DAY, home="hawks", away="bears", score=(3, 1))
+    game(store, "ccmha:prev", NOW - 2 * DAY, home="hawks", away="owls",
+         status="final", kind=kind, decision=decision, score=(2, 1) if kind == "exhibition" else None)
+    _table(store, "hawks", gp=1, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["last_meeting"] is None
+    assert got["first_meeting"] is False
