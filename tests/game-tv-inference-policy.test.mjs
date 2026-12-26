@@ -4,30 +4,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { agyArgs, agyStdinMessage } from '../bakeoff/agy-review.mjs';
 import { review } from '../bakeoff/attendance/review.mjs';
-import { runAgent } from '../bakeoff/overnight/agent.mjs';
-
-function checkLaunch(source, { args, request }, { provider, model, wire, tier }) {
-  const options = args.includes('--') ? args.slice(0, args.indexOf('--')) : args;
-  for (const [flag, expected] of [
-    ['--provider', provider], ['--model', model], ['--thinking', 'high'], ['--extension', wire],
-  ]) {
-    const values = options.flatMap((arg, index) => {
-      if (arg === flag) return [options[index + 1]];
-      return arg.startsWith(flag + '=') ? [arg.slice(flag.length + 1)] : [];
-    });
-    assert.deepEqual(values, [expected], `${source}: pass exactly one ${flag} ${expected}`);
-  }
-  assert.ok(options.includes('--no-tools'), `${source}: restore --no-tools`);
-  assert.ok(!options.some(arg => /^--service[-_]tier(?:=|$)/.test(arg)),
-    `${source}: remove the CLI tier override and use the wire extension`);
-  assert.ok(request, `${source}: load the request hook from ${wire}`);
-  assert.equal(request.service_tier, tier, tier === undefined
-    ? `${source}: omit service_tier for this route`
-    : `${source}: send service_tier: 'default' through ${wire}`);
-}
+import { runAgent, STAGE_MODELS } from '../bakeoff/overnight/agent.mjs';
 
 function installFake(t, binName, fixtureName) {
   const dir = mkdtempSync(join(tmpdir(), 'game-tv-inference-'));
@@ -54,21 +33,6 @@ function withPath(t, dir, extraEnv) {
   };
 }
 
-function runCheckedLaunch(t, source, contract, run) {
-  const dir = installFake(t, 'pi', 'pi.mjs');
-  const { launch, restore } = withPath(t, dir, name => ({ AMHERST_TEST_PI_LAUNCH: name }));
-  try {
-    return run(dir);
-  } finally {
-    restore();
-    // Diagnose launch drift even when the production receipt verifier throws.
-    assert.ok(existsSync(launch), `${source}: launch Pi on ${contract.provider}/${contract.model} at high reasoning with ${contract.wire}`);
-    for (const line of readFileSync(launch, 'utf8').trim().split('\n')) {
-      checkLaunch(source, JSON.parse(line), contract);
-    }
-  }
-}
-
 function checkAgyLaunch(source, { args, prompt, stdin }, contract) {
   for (const [flag, expected] of [
     ['--model', contract.model], ['--effort', contract.effort], ['--mode', 'plan'], ['--output-format', 'stream-json'],
@@ -93,9 +57,9 @@ function checkAgyLaunch(source, { args, prompt, stdin }, contract) {
     assert.equal(message.event, 'user');
     assert.equal(message.message.role, 'user');
     assert.equal(prompt, message.message.content.map(part => part.text ?? '').join(''));
-    assert.ok(prompt.length > 0, `${source}: send a non-empty prompt`);
+    assert.ok(prompt.length > 0, `${source}: write a non-empty review prompt to stdin`);
   } else {
-    assert.ok(!args.includes('--input-format'), `${source}: use -p for the short visual review prompt`);
+    assert.ok(!args.includes('--input-format'), `${source}: pass the short frame review prompt with -p`);
     const index = args.indexOf('-p');
     assert.ok(index !== -1, `${source}: pass the prompt with -p`);
     assert.equal(args[index + 1], prompt);
@@ -120,12 +84,10 @@ function runCheckedAgyLaunch(t, source, contract, run) {
   }
 }
 
-const overnightWire = fileURLToPath(new URL('../bakeoff/overnight/wire.mjs', import.meta.url));
-test('overnight generation launches Pi with the approved opencode-go DeepSeek route and wire tier', t => {
-  const source = 'bakeoff/overnight/agent.mjs STAGE_MODELS.generation';
-  const contract = { provider: 'opencode-go', model: 'deepseek-v4.1-flash', wire: overnightWire, tier: undefined };
-  const result = runCheckedLaunch(t, source, contract, dir => runAgent(dir, 'generation', {}));
-  assert.deepEqual(result.result, { ideas: [] });
+test('overnight has only the first-party agy review stage and refuses removed generation stage', () => {
+  assert.deepEqual(Object.keys(STAGE_MODELS), ['review']);
+  assert.equal(STAGE_MODELS.review.harness, 'agy');
+  assert.throws(() => runAgent('/tmp/unused', 'generation', {}), /Unknown overnight stage: generation/);
 });
 
 test('overnight review launches first-party agy Helium High through stream-json stdin', t => {
@@ -170,22 +132,6 @@ test('a failed agy review keeps only a failed trace and cannot be replayed on th
   const attempt = join(dir, 'review-1');
   assert.equal(existsSync(join(attempt, 'agy.jsonl')), false);
   assert.equal(existsSync(join(attempt, 'agy.jsonl.failed')), true);
-});
-
-test('launch check names the repair for a denied model, provider drift, and a nonstandard tier', () => {
-  const source = 'bakeoff/overnight/agent.mjs STAGE_MODELS.generation';
-  const contract = { provider: 'opencode-go', model: 'deepseek-v4.1-flash', wire: overnightWire, tier: undefined };
-  const args = ['--provider', 'opencode-go', '--model', 'deepseek-v4.1-flash', '--thinking', 'high', '--extension', overnightWire, '--no-tools'];
-  // Node may append an assertion diff after the repair on the first line.
-  const repair = expected => error => error.message.split('\n', 1)[0] === `${source}: ${expected}`;
-  for (const model of ['gemini-4-argon', 'deepseek/deepseek-v4.1-flash']) {
-    assert.throws(() => checkLaunch(source, { args: [...args, '--model=' + model] }, contract),
-      repair('pass exactly one --model deepseek-v4.1-flash'));
-  }
-  assert.throws(() => checkLaunch(source, { args: args.with(1, 'ollama-cloud') }, contract),
-    repair('pass exactly one --provider opencode-go'));
-  assert.throws(() => checkLaunch(source, { args, request: { service_tier: 'ultrafast' } }, contract),
-    repair('omit service_tier for this route'));
 });
 
 test('antigravity review args reject router/denied models and keep long prompts out of argv', () => {
