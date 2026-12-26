@@ -49,6 +49,28 @@ def test_close_ocr_vote_keeps_the_leader_without_vision(monkeypatch):
     assert report["method"] == "ocr_vote_close"
 
 
+def test_high_confidence_vision_with_zero_ocr_hits_does_not_override_ocr_leader(monkeypatch):
+    # Spring games 3 & 5 (#21): Summerside banner had OCR hits, while vision guessed
+    # mhl_flo_stacked_topleft at 0.95 with 0 OCR hits. Keep the OCR-supported leader.
+    monkeypatch.setattr(scorebug_detect, "sample_frames", lambda *a, **k: [np.zeros((10, 10, 3), np.uint8)] * 8)
+    monkeypatch.setattr(scorebug_detect, "ocr_vote", lambda frames, profiles, engine=None: {
+        p.profile_id: {"mhl_summerside_home_banner": 4, "mhl_flo_strip": 3}.get(p.profile_id, 0) for p in profiles})
+
+    def fake_vision(frames, profiles):
+        return "mhl_flo_stacked_topleft", {
+            "answer": {"choice": "mhl_flo_stacked_topleft", "confidence": 0.95}}
+
+    monkeypatch.setattr(scorebug_detect, "vision_choose", fake_vision)
+    profile, report = scorebug_detect.detect_scorebug_profile("game.mp4")
+    assert profile.profile_id == "mhl_summerside_home_banner"
+    assert report["method"] == "ocr_vote_close"
+    assert report["vision_rejected"] == {
+        "choice": "mhl_flo_stacked_topleft",
+        "confidence": 0.95,
+        "ocr_hits": 0,
+    }
+
+
 def test_low_confidence_vision_with_no_ocr_hits_stays_undecided(monkeypatch):
     # Game 5146: every layout read 0, and deepseek picked flo_corner_period_first at 0.65.
     monkeypatch.setattr(scorebug_detect, "sample_frames", lambda *a, **k: [np.zeros((10, 10, 3), np.uint8)] * 8)

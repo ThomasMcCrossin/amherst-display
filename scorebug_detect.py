@@ -173,10 +173,11 @@ def detect_scorebug_profile(
             confidence = float(answer.get("confidence") or 0)
         except (TypeError, ValueError):
             confidence = 0.0
-    # A vision guess that the OCR vote could not read at all, and that the model
-    # itself is unsure about, must not pin the full-game sample. Game 5146 took
-    # flo_corner_period_first at 0.65 with 0 hits and produced one timestamp.
-    if choice and (hits.get(choice, 0) > 0 or confidence >= 0.8):
+    # A vision guess that the OCR vote could not read at all must not override an
+    # OCR-supported candidate (spring games 3 and 5: Summerside banner had OCR hits
+    # while vision guessed mhl_flo_stacked_topleft at 0.95 with 0 OCR hits), and when
+    # OCR missed everywhere, an unsure vision guess (< 0.8) must not pin the sample.
+    if choice and (hits.get(choice, 0) > 0 or (best < min_hits and confidence >= 0.8)):
         report["method"] = "vision"
         report["vision_confidence"] = confidence
         return by_id[choice], report
