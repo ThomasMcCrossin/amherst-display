@@ -31,10 +31,12 @@ class Origins:
     mhl_cache: Path          # watch-rams' HockeyTech cache snapshots, with index.json
     readings: Path           # canteen-ops' ScoreSight log
     rams_archive: Path       # watch-rams' recordings and cut clips (a mounted disk)
+    mhl_standings: Path | None = None   # amherst-display's nightly standings_mhl.json
 
     @classmethod
     def from_env(cls) -> "Origins":
         grayjay = _path("HOCKEY_DB_GRAYJAY_DIR", SHARE / "curlys-runtimes/my-web-scrapers/output/grayjay")
+        repo_root = Path(__file__).resolve().parent.parent
         return cls(
             kb=_path("HOCKEY_DB_KB", SHARE / "amherst-display/minor-hockey-kb/kb.sqlite"),
             grayjay_schedule=grayjay / "schedule",
@@ -44,4 +46,5 @@ class Origins:
             mhl_cache=_path("HOCKEY_DB_MHL_DIR", STATE / "watch-rams/mhl-cache/snapshots"),
             readings=_path("HOCKEY_DB_READINGS", STATE / "canteen-scoresight/verify.jsonl"),
             rams_archive=_path("HOCKEY_DB_RAMS_DIR", Path("/mnt/rams-archive/watch-rams")),
+            mhl_standings=_path("HOCKEY_DB_MHL_STANDINGS", repo_root / "standings_mhl.json"),
         )

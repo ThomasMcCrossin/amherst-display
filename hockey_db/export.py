@@ -6,8 +6,10 @@ It holds games and team names only. No person's name or id is ever read here.
 from __future__ import annotations
 
 import re
+import time
 from pathlib import Path
 
+from hockey_db import facts, mhl_board
 from hockey_db.archive import Archive
 
 BEFORE_S = 2700   # people arrive 45 minutes before puck drop
@@ -34,6 +36,28 @@ def write(database: Path, folder: Path) -> dict:
     listed = [{"game": g["id"], **{k: g[k] for k in keys}, "board": boards.get(g["id"])} for g in games]
     Archive(folder).put_json("game-times.json", {"schema": "hockey_game_times/v1", "as_of": as_of, "games": listed})
     return {"games": len(listed), "with_board_times": len(boards)}
+
+
+def write_feeds(database: Path, folder: Path, now: int | None = None) -> dict:
+    """Write all reader exports: game-times.json, minor-facts.json (#34), and mhl-board.json (#20)."""
+    from hockey_db.build import read_only
+    counts = write(database, folder)
+    at = int(time.time()) if now is None else now
+    db = read_only(database)
+    try:
+        minor = facts.upcoming_facts(db, at)
+        mhl = mhl_board.snapshot(db, at)
+    finally:
+        db.close()
+    out = Archive(folder)
+    out.put_json("minor-facts.json", minor)
+    out.put_json("mhl-board.json", mhl)
+    return {
+        **counts,
+        "minor_facts_games": len(minor["games"]),
+        "mhl_standings": len(mhl["standings"]),
+        "mhl_recent": len(mhl["recent"]),
+    }
 
 
 def windows(db, games) -> dict[str, dict]:

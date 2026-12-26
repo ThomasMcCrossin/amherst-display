@@ -38,6 +38,19 @@ def collect(archive, origins) -> dict:
                 counts["kept"] += 1
             else:
                 counts["saved" if archive.put(name, data) else "unchanged"] += 1
+    standings_path = getattr(origins, "mhl_standings", None)
+    if standings_path is not None:
+        sp = Path(standings_path)
+        if sp.is_file():
+            try:
+                raw = sp.read_bytes()
+                parsed = json.loads(raw)
+                if parsed.get("season") and isinstance(parsed.get("rows"), list) and parsed["rows"]:
+                    counts["standings"] = 1 if archive.put("mhl/standings-mhl.json", raw) else 0
+                else:
+                    counts["skipped"] += 1
+            except (OSError, ValueError, TypeError):
+                counts["skipped"] += 1
     rams = Path(origins.rams_archive)
     if not rams.is_dir():
         return counts | {"rams_archive": "not mounted"}
@@ -124,6 +137,8 @@ def load(db, archive) -> None:
         _summary(db, _read(db, archive, path, "game-summary")["payload"])
     for path in archive.files("mhl/box-2025-26/*.json"):
         _box(db, db.read(archive, path, "mhl", "box-2025-26"))
+    for path in archive.files("mhl/standings-mhl.json"):
+        _standings(db, archive, path)
 
 
 def _read(db, archive, path, kind):
@@ -275,3 +290,33 @@ def _box(db, value) -> None:
         db.put("appearances", ("game", "person"), game=game, person=db.person("mhl", player, f"#{player}"),
                position=s["position"], goals=s.get("goals", 0), assists=s.get("assists", 0),
                pim=s.get("penalty_minutes", 0), goals_against=num(s.get("goals_against")), saves=num(s.get("saves")))
+
+
+def _standings(db, archive, path) -> None:
+    """Load the league-wide MHL standings snapshot, matching existing MHL team rows by name."""
+    raw = json.loads(path.read_bytes())
+    generated_at = raw.get("generated_at")
+    as_of = int(datetime.fromisoformat(generated_at.replace("Z", "+00:00")).timestamp()) if generated_at else 0
+    doc = db.read(archive, path, "mhl", "standings", as_of or None)
+    season = str(doc.get("season") or "").strip()
+    if not season:
+        return
+    for row in doc.get("rows") or []:
+        name = str(row.get("team") or "").strip()
+        if not name:
+            continue
+        team = db.one(
+            "SELECT id FROM teams WHERE season = ? AND id LIKE 'mhl-%' AND lower(name) = lower(?) ORDER BY id LIMIT 1",
+            season, name,
+        )
+        if team is None:
+            slug = str(row.get("slug") or re.sub(r"[^a-z0-9]+", "-", name.casefold()).strip("-"))
+            team = db.team("mhl", season, slug, name, DIVISION)
+        otl = (num(row.get("otl")) or 0) + (num(row.get("sol")) or 0)
+        db.put(
+            "standings", ("source", "league", "team", "as_of"),
+            source="mhl", league="MHL", team=team, as_of=as_of,
+            gp=num(row.get("gp")) or 0, w=num(row.get("w")) or 0, l=num(row.get("l")) or 0,
+            t=0, otl=otl, pts=num(row.get("pts")) or 0,
+            gf=num(row.get("gf")) or 0, ga=num(row.get("ga")) or 0,
+        )

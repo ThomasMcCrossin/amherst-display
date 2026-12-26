@@ -33,6 +33,7 @@ Nothing is deleted from `sources/`, so a file its owner later removes stays in t
 | `HOCKEY_DB_GRAYJAY_SNAPSHOT` | newest GrayJay snapshot | `~/.local/share/watch-rams/localgame/grayjay-snapshot.json` |
 | `HOCKEY_DB_BLUENOSE_DIR` | Bluenose state files | `~/.local/state/watch-rams` |
 | `HOCKEY_DB_MHL_DIR` | MHL cache snapshots | `~/.local/state/watch-rams/mhl-cache/snapshots` |
+| `HOCKEY_DB_MHL_STANDINGS` | Nightly MHL standings file | `<repo>/standings_mhl.json` |
 | `HOCKEY_DB_READINGS` | rink-board readings | `~/.local/state/canteen-scoresight/verify.jsonl` |
 | `HOCKEY_DB_RAMS_DIR` | recordings and clips | `/mnt/rams-archive/watch-rams` |
 | `HOCKEY_DB_BACKUP_ENV` | backup settings file | `~/.config/tmc/hockey-db-backup.env` |
@@ -52,6 +53,8 @@ Run from the repository (or runtime clone) folder. `python3 -m hockey_db --help`
 | `export` | write the reader files |
 | `seed-har FILE` | save GrayJay replies from a browser capture, once |
 | `matchup GAME_ID`, `next-games` | ask the database about games |
+| `minor-facts [--game ID]` | team-level positive pregame facts for minor hockey (#34; zero player names) |
+| `mhl-board [--team NAME]` | MHL board snapshot (standings, next matchup, recent games, leaders) (#20) |
 | `decide ...` | record a decision (below) |
 | `backup init \| push \| drill \| restore DIR` | the encrypted copy (below) |
 
@@ -198,6 +201,21 @@ python3 -m hockey_db matchup GAME_ID
 
 A missing colour, logo or record is `null`. Only games before this one count, so a card for a past game shows what was
 known then.
+
+## Reader contract: minor hockey facts (#34)
+
+`exports/minor-facts.json`, schema `hockey_minor_facts_feed/v1` (and CLI `python3 -m hockey_db minor-facts [--game GAME_ID]`),
+rewritten on each `export` / `run`. Emits grounded, positive-only team facts for upcoming Amherst Stadium minor-hockey games
+(rematch / season series, team record with explicit `"league table"` vs `"our games"` provenance, win/unbeaten streaks >= 2,
+scoring pace >= 3.0 GPG over >= 3 GP). Never queries `people`, `rosters`, `appearances`, or `event_people` — zero player names
+or IDs can appear.
+
+## Reader contract: MHL board data (#20)
+
+`exports/mhl-board.json`, schema `hockey_mhl_board/v1` (and CLI `python3 -m hockey_db mhl-board [--team NAME]`),
+rewritten on each `export` / `run`. Provides the focus team's record and form, full MHL standings (from `standings_mhl.json`
+when collected), `next_game` matchup card, upcoming schedule, recent finals with period scores/shots/clip counts, and
+`team_leaders` read strictly through `shown_appearances` (never raw `people`, no birthdates or exact ages).
 
 ## Privacy rules
 

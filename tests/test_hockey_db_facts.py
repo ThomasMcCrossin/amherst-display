@@ -1,0 +1,330 @@
+import argparse
+import json
+import sqlite3
+
+import pytest
+
+from hockey_db import build, facts, queries
+from hockey_db.store import Db
+
+NOW = 1_763_200_000   # Nov 2025, realistic timestamp for readable dates
+DAY = 86400
+
+
+@pytest.fixture
+def store(tmp_path):
+    b = Db(tmp_path / "hockey.sqlite")
+    for team in ("hawks", "owls", "foxes", "lynx"):
+        b.put("organizations", slug=team, name=team.title())
+        b.put("teams", id=team, season="2026-27", division="U11-C", organization=team, name=team.title())
+    b.put("source_files", source="x", kind="x", path="a.json", sha256="0", captured_at=NOW - 100)
+    return b
+
+
+def game(b, id, starts_at, home="hawks", away="owls", score=None, league="U11-C", venue="Amherst Stadium",
+         status=None, kind="regular", decision=None):
+    b.put("games", id=id, season="2026-27", league=league, **{"class": kind}, starts_at=starts_at, venue=venue,
+          home=home, away=away, status=status or ("final" if score is not None else "scheduled"),
+          home_score=score[0] if score is not None else None,
+          away_score=score[1] if score is not None else None,
+          decision=decision, period_s=600)
+
+
+def ask_game(b, tmp_path, game_id):
+    b.db.commit()
+    return queries._ask(tmp_path, lambda db: facts.game_facts(db, game_id))
+
+
+def ask_upcoming(b, tmp_path, now=NOW, venue=queries.STADIUM, limit=10):
+    b.db.commit()
+    return queries._ask(tmp_path, lambda db: facts.upcoming_facts(db, now, venue=venue, limit=limit))
+
+
+def by_topic(card, topic, side=None):
+    return [f for f in card["facts"] if f["topic"] == topic and (side is None or f["side"] == side)]
+
+
+def test_missing_game_and_no_history_returns_empty_facts(store, tmp_path):
+    game(store, "ccmha:g", NOW + DAY)
+    assert ask_game(store, tmp_path, "nope") is None
+    card = ask_game(store, tmp_path, "ccmha:g")
+    assert card["schema"] == "hockey_minor_facts/v1"
+    assert card["as_of"] == NOW - 100
+    assert card["game"]["id"] == "ccmha:g"
+    assert card["home"]["team"] == "hawks"
+    assert card["away"]["team"] == "owls"
+    assert card["facts"] == []
+
+
+def test_season_series_rematch_single_and_multi_meeting(store, tmp_path):
+    # First meeting at Owls' rink: Hawks won 5-2
+    game(store, "ccmha:m1", NOW - 3 * DAY, home="owls", away="hawks", score=(2, 5), venue="Far Rink")
+    game(store, "ccmha:next1", NOW + DAY)
+
+    card1 = ask_game(store, tmp_path, "ccmha:next1")
+    series1 = by_topic(card1, "season-series", "matchup")
+    assert len(series1) == 1
+    fact1 = series1[0]
+    assert fact1["id"] == "ccmha:next1:season-series"
+    assert "Rematch" in fact1["headline"]
+    assert "Hawks" in fact1["headline"]
+    assert "Hawks 5, Owls 2" in fact1["detail"]
+    assert "Nov" in fact1["detail"]
+    assert fact1["stat"] == {"value": "1-0", "label": "season series"}
+    assert fact1["valid_until"] == NOW + DAY
+    assert fact1["evidence"] == {
+        "as_of": NOW - 3 * DAY,
+        "games_counted": 1,
+        "last_meeting_game": "ccmha:m1",
+    }
+
+    # Add a second meeting (Owls win 4-1) and a third meeting (3-3 tie) -> tied 1-1-1
+    game(store, "ccmha:m2", NOW - 2 * DAY, home="hawks", away="owls", score=(1, 4))
+    game(store, "ccmha:m3", NOW - DAY, home="hawks", away="owls", score=(3, 3))
+    card2 = ask_game(store, tmp_path, "ccmha:next1")
+    fact2 = by_topic(card2, "season-series", "matchup")[0]
+    assert "1-1-1" in fact2["headline"]
+    assert "Hawks 3, Owls 3" in fact2["detail"]
+    assert fact2["evidence"]["games_counted"] == 3
+    assert fact2["evidence"]["last_meeting_game"] == "ccmha:m3"
+
+
+def test_team_record_provenance_league_table_vs_our_games(store, tmp_path):
+    # Away has 2 tracked games, no league table; Home has a current league table.
+    game(store, "ccmha:h1", NOW - 4 * DAY, home="hawks", away="foxes", score=(4, 1))
+    game(store, "ccmha:a1", NOW - 3 * DAY, home="owls", away="lynx", score=(2, 1))
+    game(store, "ccmha:a2", NOW - 2 * DAY, home="owls", away="foxes", score=(1, 2))
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 500,
+              gp=6, w=4, l=1, t=1, otl=0, pts=9, gf=20, ga=10)
+    game(store, "ccmha:g", NOW + DAY)
+
+    card = ask_game(store, tmp_path, "ccmha:g")
+    home_rec = by_topic(card, "team-record", "home")[0]
+    away_rec = by_topic(card, "team-record", "away")[0]
+
+    assert home_rec["stat"] == {"value": "4-1-1", "label": "league table"}
+    assert "league table" in home_rec["detail"]
+    assert "9 pts" in home_rec["detail"]
+    assert home_rec["evidence"] == {
+        "as_of": NOW - 500,
+        "record_from": "league table",
+        "games_counted": 6,
+    }
+
+    assert away_rec["stat"] == {"value": "1-1-0", "label": "through 2 tracked games"}
+    assert "through 2 tracked games" in away_rec["headline"]
+    assert "through 2 tracked games" in away_rec["detail"]
+    assert "our games" in away_rec["detail"]
+    assert away_rec["evidence"] == {
+        "as_of": NOW - 2 * DAY,
+        "record_from": "our games",
+        "games_counted": 2,
+    }
+
+
+def test_single_tracked_game_uses_singular_wording(store, tmp_path):
+    game(store, "ccmha:a1", NOW - 2 * DAY, home="hawks", away="foxes", score=(2, 1))
+    game(store, "ccmha:g", NOW + DAY)
+    card = ask_game(store, tmp_path, "ccmha:g")
+    home_rec = by_topic(card, "team-record", "home")[0]
+    assert home_rec["stat"]["label"] == "through 1 tracked game"
+    assert "through 1 tracked game" in home_rec["detail"]
+
+
+def test_positive_win_streak_and_unbeaten_run_and_suppressing_losing_streaks(store, tmp_path):
+    # Hawks: 3 straight wins (newest first: W, W, W, L)
+    game(store, "ccmha:h0", NOW - 5 * DAY, home="hawks", away="foxes", score=(1, 3))
+    game(store, "ccmha:h1", NOW - 4 * DAY, home="hawks", away="foxes", score=(4, 2))
+    game(store, "ccmha:h2", NOW - 3 * DAY, home="hawks", away="lynx", score=(3, 1))
+    game(store, "ccmha:h3", NOW - 2 * DAY, home="hawks", away="foxes", score=(5, 2))
+
+    # Owls: 3-game unbeaten run (newest first: W, T, W, L)
+    game(store, "ccmha:a0", NOW - 5 * DAY, home="owls", away="lynx", score=(0, 2))
+    game(store, "ccmha:a1", NOW - 4 * DAY, home="owls", away="lynx", score=(2, 1))
+    game(store, "ccmha:a2", NOW - 3 * DAY, home="owls", away="foxes", score=(2, 2))
+    game(store, "ccmha:a3", NOW - 2 * DAY, home="owls", away="lynx", score=(3, 2))
+
+    # Foxes: 4-game losing streak; Lynx: lost most recent after wins
+    game(store, "ccmha:up1", NOW + DAY, home="hawks", away="owls")
+    game(store, "ccmha:up2", NOW + 2 * DAY, home="foxes", away="lynx")
+
+    card1 = ask_game(store, tmp_path, "ccmha:up1")
+    h_streak = by_topic(card1, "hot-streak", "home")
+    assert len(h_streak) == 1
+    assert "3-game win streak" in h_streak[0]["headline"]
+    assert h_streak[0]["stat"] == {"value": "3W", "label": "win streak"}
+    assert h_streak[0]["evidence"]["games_counted"] == 3
+    assert by_topic(card1, "unbeaten-run", "home") == []
+
+    a_unbeaten = by_topic(card1, "unbeaten-run", "away")
+    assert len(a_unbeaten) == 1
+    assert "3-game unbeaten run" in a_unbeaten[0]["headline"]
+    assert "2W-1T" in a_unbeaten[0]["detail"]
+    assert a_unbeaten[0]["stat"] == {"value": "3", "label": "unbeaten run"}
+    assert a_unbeaten[0]["evidence"]["games_counted"] == 3
+    assert by_topic(card1, "hot-streak", "away") == []
+
+    # Losing streaks must NEVER produce a streak fact or negative phrasing
+    card2 = ask_game(store, tmp_path, "ccmha:up2")
+    assert by_topic(card2, "hot-streak") == []
+    assert by_topic(card2, "unbeaten-run") == []
+    blob = json.dumps(card2["facts"]).lower()
+    for banned in ("losing", "loss streak", "slump", "winless", "skid"):
+        assert banned not in blob
+
+
+def test_scoring_pace_thresholds_and_provenance(store, tmp_path):
+    # Hawks: exactly 3 GP and 9 GF (3.0 GPG) from tracked games -> emitted
+    for idx, goals in enumerate((3, 3, 3), start=1):
+        game(store, f"ccmha:h{idx}", NOW - (5 - idx) * DAY, home="hawks", away="foxes", score=(goals, 1))
+    # Owls: 3 GP and 8 GF (2.67 GPG) -> suppressed
+    for idx, goals in enumerate((3, 3, 2), start=1):
+        game(store, f"ccmha:a{idx}", NOW - (5 - idx) * DAY, home="owls", away="lynx", score=(goals, 4))
+    # Lynx: 2 GP and 10 GF (5.0 GPG, but gp < 3) -> suppressed
+    game(store, "ccmha:g1", NOW + DAY, home="hawks", away="owls")
+    game(store, "ccmha:g2", NOW + 2 * DAY, home="lynx", away="foxes")
+
+    card1 = ask_game(store, tmp_path, "ccmha:g1")
+    h_pace = by_topic(card1, "scoring-pace", "home")
+    assert len(h_pace) == 1
+    assert h_pace[0]["stat"] == {"value": "3.0", "label": "goals/game"}
+    assert "through 3 tracked games" in h_pace[0]["detail"]
+    assert h_pace[0]["evidence"]["record_from"] == "our games"
+    assert h_pace[0]["evidence"]["games_counted"] == 3
+    assert by_topic(card1, "scoring-pace", "away") == []
+
+    # Standings table for Lynx with 5 GP, 22 GF -> 4.4 GPG from league table
+    store.put("standings", source="ccmha", league="U11-C", team="lynx", as_of=NOW - 10,
+              gp=5, w=4, l=1, t=0, otl=0, pts=8, gf=22, ga=11)
+    card2 = ask_game(store, tmp_path, "ccmha:g2")
+    l_pace = by_topic(card2, "scoring-pace", "home")
+    assert len(l_pace) == 1
+    assert l_pace[0]["stat"] == {"value": "4.4", "label": "goals/game"}
+    assert "league table" in l_pace[0]["detail"]
+    assert l_pace[0]["evidence"]["record_from"] == "league table"
+    assert l_pace[0]["evidence"]["games_counted"] == 5
+
+
+def test_upcoming_facts_excludes_mhl_and_filters_venue_and_window(store, tmp_path):
+    game(store, "ccmha:past", NOW - 4 * 3600)
+    game(store, "ccmha:on", NOW - 3600)
+    game(store, "mhl:ram1", NOW + 100, league="MHL")
+    game(store, "ccmha:done", NOW + 200, score=(2, 1))
+    game(store, "ccmha:far", NOW + 300, venue="Far Rink")
+    game(store, "ccmhat:next", NOW + DAY, league="Bluenose U11 C", venue="AMHERST STADIUM - Ice 1")
+
+    feed = ask_upcoming(store, tmp_path, now=NOW)
+    assert feed["schema"] == "hockey_minor_facts_feed/v1"
+    assert feed["as_of"] == NOW - 100
+    assert feed["venue"] == queries.STADIUM
+    assert [g["game"]["id"] for g in feed["games"]] == ["ccmha:on", "ccmhat:next"]
+    assert all(g["schema"] == "hockey_minor_facts/v1" for g in feed["games"])
+    assert all(g["game"]["league"] != "MHL" for g in feed["games"])
+
+    limited = ask_upcoming(store, tmp_path, now=NOW, limit=1)
+    assert [g["game"]["id"] for g in limited["games"]] == ["ccmha:on"]
+
+    far = ask_upcoming(store, tmp_path, now=NOW, venue="far")
+    assert [g["game"]["id"] for g in far["games"]] == ["ccmha:far"]
+
+
+def test_cli_minor_facts_subcommand(store, tmp_path, monkeypatch):
+    game(store, "ccmha:prev", NOW - DAY, score=(4, 2))
+    game(store, "ccmha:on", NOW - 1800)
+    game(store, "mhl:skip", NOW + 600, league="MHL")
+    game(store, "ccmha:far", NOW + 900, venue="Far Rink")
+    game(store, "ccmha:later", NOW + DAY)
+    store.db.commit()
+    monkeypatch.setattr(facts.time, "time", lambda: NOW)
+
+    parser = argparse.ArgumentParser()
+    facts.add_commands(parser.add_subparsers())
+
+    def run(*argv):
+        args = parser.parse_args(argv)
+        return args.run(args, tmp_path, None)
+
+    single = run("minor-facts", "--game", "ccmha:on")
+    assert single["status"] == "ok"
+    assert single["facts"]["schema"] == "hockey_minor_facts/v1"
+    assert single["facts"]["game"]["id"] == "ccmha:on"
+    assert by_topic(single["facts"], "season-series", "matchup")
+
+    assert run("minor-facts", "--game", "nope") == {"status": "refused", "reason": "no such game"}
+
+    upcoming = run("minor-facts")
+    assert upcoming["status"] == "ok"
+    assert upcoming["schema"] == "hockey_minor_facts_feed/v1"
+    assert upcoming["venue"] == queries.STADIUM
+    assert [g["game"]["id"] for g in upcoming["games"]] == ["ccmha:on", "ccmha:later"]
+
+    far = run("minor-facts", "--venue", "far", "--limit", "1")
+    assert far["status"] == "ok"
+    assert [g["game"]["id"] for g in far["games"]] == ["ccmha:far"]
+
+
+def test_strict_privacy_no_person_tables_read_and_no_sentinel_names_emitted(store, tmp_path):
+    # Populate both hidden and non-hidden teams with sentinel people across all person-bearing tables.
+    store.db.execute("UPDATE teams SET hide_names = 1 WHERE id = 'hawks'")
+    store.db.execute("UPDATE teams SET hide_names = 0 WHERE id = 'owls'")
+
+    game(store, "ccmha:m1", NOW - 3 * DAY, score=(5, 2))
+    game(store, "ccmha:m2", NOW - 2 * DAY, score=(4, 1))
+    game(store, "ccmha:m3", NOW - DAY, score=(6, 0))
+    game(store, "ccmha:up", NOW + DAY)
+
+    sentinels = [
+        "SentinelSkaterAlpha",
+        "SentinelAssistBeta",
+        "SentinelGoalieGamma",
+        "SentinelRosterDelta",
+        "SentinelAppearEpsilon",
+    ]
+    p1 = store.person("grayjay", "p1", sentinels[0])
+    p2 = store.person("grayjay", "p2", sentinels[1])
+    p3 = store.person("grayjay", "p3", sentinels[2])
+    p4 = store.person("grayjay", "p4", sentinels[3])
+    p5 = store.person("grayjay", "p5", sentinels[4])
+
+    store.put("rosters", team="hawks", person=p4, number=9, position="F", as_of=NOW - 4 * DAY)
+    store.put("rosters", team="owls", person=p3, number=30, position="G", as_of=NOW - 4 * DAY)
+    store.put("appearances", game="ccmha:m1", person=p5, team="owls", number=12, position="D",
+              goals=2, assists=1, pim=0)
+    store.put("events", id="ccmha:m1:goal:1", game="ccmha:m1", kind="goal", team="hawks", period=1, source="grayjay")
+    store.cast("ccmha:m1:goal:1", "scorer", p1, "hawks")
+    store.cast("ccmha:m1:goal:1", "assist1", p2, "hawks")
+    store.cast("ccmha:m1:goal:1", "goalie", p3, "owls")
+    store.db.commit()
+
+    forbidden = {
+        "people",
+        "person_ids",
+        "rosters",
+        "appearances",
+        "event_people",
+        "shown_event_people",
+        "shown_appearances",
+        "shown_rosters",
+    }
+    touched: set[str] = set()
+
+    def authorizer(action, arg1, arg2, dbname, source):
+        if action == sqlite3.SQLITE_READ and arg1 in forbidden:
+            touched.add(arg1)
+            return sqlite3.SQLITE_DENY
+        return sqlite3.SQLITE_OK
+
+    db = build.read_only(tmp_path / "hockey.sqlite")
+    try:
+        db.set_authorizer(authorizer)
+        card = facts.game_facts(db, "ccmha:up")
+        feed = facts.upcoming_facts(db, NOW)
+    finally:
+        db.close()
+
+    assert touched == set()
+    assert card is not None and len(card["facts"]) > 0
+    assert len(feed["games"]) == 1
+    payload = json.dumps(card) + json.dumps(feed)
+    for name in sentinels:
+        assert name not in payload

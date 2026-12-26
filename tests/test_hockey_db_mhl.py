@@ -142,3 +142,34 @@ def test_an_unplayed_game_that_leaves_the_schedule_is_cancelled(tmp_path):
     assert mhl.collect(archive, origins)["unchanged"] == 1
     assert games(tmp_path, archive, "id, status") == [("mhl:100", "final"), ("mhl:101", "cancelled"),
                                                      ("mhl:102", "scheduled")]
+
+
+def test_mhl_standings_snapshot_loads_and_matches_existing_teams(tmp_path):
+    cache = tmp_path / "cache"
+    standings_file = tmp_path / "standings_mhl.json"
+    write(cache, "schedule-mhl-46-aa.json", schedule(row("100", "0", GameDateISO8601="2026-12-31T19:00:00-04:00")))
+    standings_file.write_text(json.dumps({
+        "generated_at": "2026-12-26T13:37:35.000Z",
+        "season": "2026-27",
+        "league": "MHL",
+        "rows": [
+            {"team": "Alpha", "slug": "alpha", "gp": 30, "w": 18, "l": 9, "otl": 2, "sol": 1, "pts": 39, "gf": 110, "ga": 88},
+            {"team": "Beta", "slug": "beta", "gp": 31, "w": 20, "l": 8, "otl": 1, "sol": 2, "pts": 43, "gf": 125, "ga": 90},
+            {"team": "Gamma", "slug": "gamma", "gp": 29, "w": 10, "l": 17, "otl": 2, "sol": 0, "pts": 22, "gf": 75, "ga": 105},
+        ],
+    }))
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(mhl_cache=cache, rams_archive=tmp_path / "gone", mhl_standings=standings_file)
+    assert mhl.collect(archive, origins)["standings"] == 1
+    assert mhl.collect(archive, origins)["standings"] == 0
+
+    db = Db(tmp_path / "x.sqlite")
+    mhl.load(db, archive)
+    rows = db.db.execute(
+        "SELECT team, gp, w, l, t, otl, pts, gf, ga FROM standings WHERE source = 'mhl' AND league = 'MHL' ORDER BY pts DESC"
+    ).fetchall()
+    assert [tuple(r) for r in rows] == [
+        ("mhl-2026-27-2", 31, 20, 8, 0, 3, 43, 125, 90),
+        ("mhl-2026-27-1", 30, 18, 9, 0, 3, 39, 110, 88),
+        ("mhl-2026-27-gamma", 29, 10, 17, 0, 2, 22, 75, 105),
+    ]

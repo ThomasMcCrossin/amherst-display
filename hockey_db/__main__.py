@@ -9,7 +9,7 @@ import time
 import traceback
 from pathlib import Path
 
-from hockey_db import backup, build, config, export, queries
+from hockey_db import backup, build, config, export, facts, mhl_board, queries
 from hockey_db.archive import Archive
 from hockey_db.sources import bluenose, board, clips, decisions, grayjay, kb, mhl
 
@@ -53,8 +53,8 @@ def main(argv: list[str] | None = None) -> int:
     command = commands.add_parser("rebuild", help="rebuild the database from the archive and swap it in")
     command.add_argument("--allow-fewer", action="store_true", help="accept far fewer games than the last build")
     commands.add_parser("verify", help="rebuild twice elsewhere and compare both with the live file")
-    commands.add_parser("export", help="write the game times file for canteen-ops")
-    for module in (grayjay, decisions, queries, backup):
+    commands.add_parser("export", help="write the reader export files (game-times, minor-facts, mhl-board)")
+    for module in (grayjay, decisions, queries, facts, mhl_board, backup):
         module.add_commands(commands)
     args = parser.parse_args(argv)
     if unknown := set(getattr(args, "source", None) or []) - COLLECTED.keys() if args.command == "collect" else None:
@@ -82,7 +82,7 @@ def own(args, root: Path, archive: Archive) -> dict:
             return {"status": "ok", "sha256": build.rebuild(archive, database, allow_fewer=args.allow_fewer),
                     "rows": build.tables(database)}
         if args.command == "export":
-            return {"status": "ok", "export": export.write(database, root / "exports")}
+            return {"status": "ok", "export": export.write_feeds(database, root / "exports")}
         return nightly(args, root, archive, database)
 
 
@@ -97,7 +97,7 @@ def nightly(args, root: Path, archive: Archive, database: Path) -> dict:
         steps["rebuild"] = {"failed": where(error)}
     if "failed" not in steps["rebuild"]:
         try:
-            steps["export"] = export.write(database, root / "exports")
+            steps["export"] = export.write_feeds(database, root / "exports")
         except Exception as error:
             steps["export"] = {"failed": where(error)}
     if not args.no_backup:   # also after a failed build: the sources are what matters
