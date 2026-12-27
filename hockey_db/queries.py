@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import sqlite3
 import time
+from pathlib import Path
+
+from hockey_db.logo_cleanup import MIN_LOGO_LONG_SIDE
 
 STADIUM = "Amherst Stadium"
 STILL_ON_S = 3 * 3600   # a game that started this recently may still be on the ice
@@ -113,20 +116,41 @@ def _side(db, game, team: str, before: int, now: int, results: list) -> dict:
             "streak": _streak(every, team)}
 
 
-def _brand(db, team: str, row: sqlite3.Row) -> dict:
-    """The team's own brand, or the colours and logo of the same club's other team that season."""
+def _brand(db, team: str, row: sqlite3.Row | dict) -> dict:
+    """The team's own brand, with missing colours or logo filled from the same club's other team that season."""
     own = db.execute('SELECT short_name, "primary", secondary, logo_path FROM brands WHERE team = ?',
                      (team,)).fetchone()
     empty = {"short_name": None, "primary": None, "secondary": None, "logo_path": None}
     brand = {**(dict(own) if own else empty), "brand_from": None}
-    if brand["primary"] or brand["logo_path"]:
-        return brand
-    other = db.execute("""SELECT b.team AS brand_from, b."primary", b.secondary, b.logo_path
-                          FROM brands b JOIN teams t ON t.id = b.team
-                          WHERE t.organization = ? AND t.season = ?
-                            AND (b."primary" IS NOT NULL OR b.logo_path IS NOT NULL) ORDER BY b.team LIMIT 1""",
-                       (row["organization"], row["season"])).fetchone()
-    return {**brand, **dict(other)} if other else brand
+    org, season = row["organization"], row["season"]
+    if brand["primary"] is None:
+        colour_peer = db.execute(
+            """SELECT b.team AS brand_from, b."primary", b.secondary
+               FROM brands b JOIN teams t ON t.id = b.team
+               WHERE t.organization = ? AND t.season = ? AND b.team != ?
+                 AND b."primary" IS NOT NULL ORDER BY b.team LIMIT 1""",
+            (org, season, team),
+        ).fetchone()
+        if colour_peer:
+            brand["primary"] = colour_peer["primary"]
+            if brand["secondary"] is None and colour_peer["secondary"] is not None:
+                brand["secondary"] = colour_peer["secondary"]
+            brand["brand_from"] = colour_peer["brand_from"]
+    if brand["logo_path"] is None:
+        logo_peer = db.execute(
+            """SELECT b.team AS brand_from, b.secondary, b.logo_path
+               FROM brands b JOIN teams t ON t.id = b.team
+               WHERE t.organization = ? AND t.season = ? AND b.team != ?
+                 AND b.logo_path IS NOT NULL ORDER BY b.team LIMIT 1""",
+            (org, season, team),
+        ).fetchone()
+        if logo_peer:
+            brand["logo_path"] = logo_peer["logo_path"]
+            if brand["secondary"] is None and logo_peer["secondary"] is not None:
+                brand["secondary"] = logo_peer["secondary"]
+            if brand["brand_from"] is None:
+                brand["brand_from"] = logo_peer["brand_from"]
+    return brand
 
 
 def _record(db, game: sqlite3.Row, team: str, before: int, now: int, played: list) -> dict | None:
@@ -169,6 +193,87 @@ def next_games(db: sqlite3.Connection, now: int, venue: str = STADIUM, limit: in
     return [dict(row) for row in found]
 
 
+def _logo_dimensions(path: Path) -> tuple[int, int] | None:
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        with Image.open(path) as img:
+            return img.size
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
+        return None
+
+
+def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None = None,
+                  venue: str = STADIUM, days: int = 14) -> list[dict]:
+    """Clubs with scheduled minor games at a rink missing a logo path, logo file, or resolution."""
+    games = db.execute("""
+        SELECT g.id, g.starts_at,
+               g.home, ht.name AS home_name, ht.organization AS home_org, ht.season AS home_season,
+               ho.name AS home_org_name,
+               EXISTS (SELECT 1 FROM teams t2 WHERE t2.id = ht.organization) AS home_org_is_team,
+               g.away, at.name AS away_name, at.organization AS away_org, at.season AS away_season,
+               ao.name AS away_org_name,
+               EXISTS (SELECT 1 FROM teams t2 WHERE t2.id = at.organization) AS away_org_is_team
+        FROM games g
+        JOIN teams ht ON ht.id = g.home JOIN organizations ho ON ho.slug = ht.organization
+        JOIN teams at ON at.id = g.away JOIN organizations ao ON ao.slug = at.organization
+        WHERE g.status = 'scheduled' AND g.league != 'MHL'
+          AND g.starts_at >= ? AND g.starts_at <= ?
+          AND instr(lower(g.venue), lower(?))
+        ORDER BY g.starts_at, g.id""", (now - STILL_ON_S, now + days * 86400, venue)).fetchall()
+    root_resolved = Path(assets_root).resolve() if assets_root is not None else None
+    found: dict[str, dict] = {}
+    for g in games:
+        for side in ("home", "away"):
+            team_id = g[side]
+            org = g[f"{side}_org"]
+            brand = _brand(db, team_id, {"organization": org, "season": g[f"{side}_season"]})
+            logo_path = brand["logo_path"]
+            dims: tuple[int, int] | None = None
+            if not logo_path:
+                reason, reported_path = "no_logo_path", None
+            elif root_resolved is not None:
+                candidate = (root_resolved / logo_path).resolve()
+                if not candidate.is_relative_to(root_resolved) or not candidate.is_file():
+                    reason, reported_path = "file_missing", logo_path
+                else:
+                    dims = _logo_dimensions(candidate)
+                    if dims is not None and max(dims) < MIN_LOGO_LONG_SIDE:
+                        reason, reported_path = "low_resolution", logo_path
+                    else:
+                        continue
+            else:
+                continue
+            is_own_org = (
+                bool(g[f"{side}_org_is_team"])
+                or org == team_id
+                or g[f"{side}_org_name"] == g[f"{side}_name"]
+            )
+            reported_name = None if is_own_org else g[f"{side}_org_name"]
+            entry = found.get(org)
+            if entry is None:
+                record = {
+                    "organization": org,
+                    "name": reported_name,
+                    "games": {g["id"]},
+                    "next_starts_at": g["starts_at"],
+                    "logo_path": reported_path,
+                    "reason": reason,
+                }
+                if dims is not None and reason == "low_resolution":
+                    record["width"], record["height"] = dims
+                found[org] = record
+            else:
+                entry["games"].add(g["id"])
+                if is_own_org:
+                    entry["name"] = None
+    result = [{**entry, "games": len(entry["games"])} for entry in found.values()]
+    result.sort(key=lambda item: (item["next_starts_at"], item["organization"]))
+    return result
+
+
 def _ask(root, question):
     from hockey_db.build import read_only
     db = read_only(root / "hockey.sqlite")
@@ -188,8 +293,17 @@ def _next_command(args, root, archive) -> dict:
     return {"status": "ok", "games": _ask(root, lambda db: next_games(db, now, args.venue, args.limit))}
 
 
+def _missing_logos_command(args, root, archive) -> dict:
+    from hockey_db import config
+    now = int(time.time()) if args.now is None else args.now
+    assets_root = args.assets_root if args.assets_root is not None else config.Origins.from_env().kb.parent / "assets"
+    missing = _ask(root, lambda db: missing_logos(db, now, assets_root=assets_root,
+                                                  venue=args.venue, days=args.days))
+    return {"status": "ok", "venue": args.venue, "days": args.days, "missing_logos": missing}
+
+
 def add_commands(commands) -> None:
-    """The two questions as command line commands."""
+    """The query questions as command line commands."""
     command = commands.add_parser("matchup", help="the matchup card for one game")
     command.add_argument("game_id", metavar="GAME_ID")
     command.set_defaults(run=_matchup_command)
@@ -197,3 +311,9 @@ def add_commands(commands) -> None:
     command.add_argument("--venue", default=STADIUM)
     command.add_argument("--limit", type=int, default=5)
     command.set_defaults(run=_next_command)
+    command = commands.add_parser("missing-logos", help="clubs with upcoming minor games missing a logo")
+    command.add_argument("--venue", default=STADIUM)
+    command.add_argument("--days", type=int, default=14)
+    command.add_argument("--assets-root", type=Path, default=None)
+    command.add_argument("--now", type=int, default=None)
+    command.set_defaults(run=_missing_logos_command)

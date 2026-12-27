@@ -32,6 +32,7 @@ class Origins:
     readings: Path           # canteen-ops' ScoreSight log
     rams_archive: Path       # watch-rams' recordings and cut clips (a mounted disk)
     mhl_standings: Path | None = None   # the Game TV board's board.json, refreshed every minute
+    localgame_logos: Path | None = None # daily GrayJay team logo drops
 
     @classmethod
     def from_env(cls) -> "Origins":
@@ -46,4 +47,5 @@ class Origins:
             readings=_path("HOCKEY_DB_READINGS", STATE / "canteen-scoresight/verify.jsonl"),
             rams_archive=_path("HOCKEY_DB_RAMS_DIR", Path("/mnt/rams-archive/watch-rams")),
             mhl_standings=_path("HOCKEY_DB_MHL_STANDINGS", SHARE / "watch-rams/game-board/data/board.json"),
+            localgame_logos=_path("HOCKEY_DB_LOCALGAME_LOGOS", SHARE / "watch-rams/localgame/logos"),
         )

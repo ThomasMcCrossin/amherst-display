@@ -53,6 +53,7 @@ Run from the repository (or runtime clone) folder. `python3 -m hockey_db --help`
 | `export` | write the reader files |
 | `seed-har FILE` | save GrayJay replies from a browser capture, once |
 | `matchup GAME_ID`, `next-games` | ask the database about games |
+| `missing-logos [--venue NAME] [--days N] [--assets-root DIR] [--now TS]` | clubs with upcoming minor games missing a logo (also recorded as `logos.missing` in `last-run.json` without failing the run) |
 | `minor-facts [--game ID]` | team-level positive pregame facts for minor hockey (#34; zero player names) |
 | `mhl-board [--team NAME]` | MHL board snapshot (standings, next matchup, recent games, leaders) (#20) |
 | `decide ...` | record a decision (below) |

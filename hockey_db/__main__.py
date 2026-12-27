@@ -100,6 +100,20 @@ def nightly(args, root: Path, archive: Archive, database: Path) -> dict:
             steps["export"] = export.write_feeds(database, root / "exports")
         except Exception as error:
             steps["export"] = {"failed": where(error)}
+        try:
+            assets_root = config.Origins.from_env().kb.parent / "assets"
+            auto = archive.read_json(kb.AUTO_LOGOS) or {}
+            db = build.read_only(database)
+            try:
+                steps["logos"] = {
+                    "missing": queries.missing_logos(db, now=started, assets_root=assets_root),
+                    "picked_up": auto.get("picked_up", []),
+                    "doubtful": auto.get("doubtful", []),
+                }
+            finally:
+                db.close()
+        except Exception as error:
+            steps["logos"] = {"warning": where(error)}
     if not args.no_backup:   # also after a failed build: the sources are what matters
         try:
             steps["backup"] = backup.push(archive)

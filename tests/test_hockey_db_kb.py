@@ -1,8 +1,10 @@
+import json
 import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from PIL import Image, ImageDraw
 
 from hockey_db.archive import Archive
 from hockey_db.sources import kb
@@ -61,3 +63,434 @@ def test_an_emptied_knowledge_base_keeps_the_saved_copy(tmp_path):
     db = Db(tmp_path / "x.sqlite")
     kb.load(db, archive)
     assert db.one("SELECT COUNT(*) FROM teams") == 1
+
+
+def test_org_brands_layered_under_team_brands_and_copied_for_unbranded_teams(tmp_path):
+    path = tmp_path / "kb.sqlite"
+    db = sqlite3.connect(path)
+    for name in ("schema.sql", "migration_v2.sql", "migration_v3.sql"):
+        db.executescript((SCHEMA / name).read_text())
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('northside', 'Northside Minor')")
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('southside', 'Southside Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('n-u11', '2026-27', 'U11-C', 'northside', 'Northside U11')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('n-u13', '2026-27', 'U13-AA', 'northside', 'Northside U13')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('s-u11', '2026-27', 'U11-C', 'southside', 'Southside U11')")
+    db.execute("""INSERT INTO brands (subject_kind, subject, short_name, "primary", secondary, logo_path)"""
+               " VALUES ('organization', 'northside', 'NS', '#112233', '#445566', 'logos/northside.png')")
+    db.execute("""INSERT INTO brands (subject_kind, subject, short_name, "primary")"""
+               " VALUES ('team', 'n-u13', 'NS13', '#AA0000')")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=path)
+    assert kb.collect(archive, origins) == {"saved": 1, "teams": 3}
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    rows = {r[0]: r[1:] for r in out.db.execute(
+        'SELECT team, short_name, "primary", secondary, logo_path FROM brands ORDER BY team')}
+    assert rows == {
+        "n-u11": ("NS", "#112233", "#445566", "logos/northside.png"),
+        "n-u13": ("NS13", "#AA0000", "#445566", "logos/northside.png"),
+    }
+
+
+def test_legacy_saved_kb_without_org_brands_loads_cleanly(tmp_path):
+    archive = Archive(tmp_path / "sources")
+    archive.put_json(kb.NAME, {
+        "organizations": [["westside", "Westside Club"]],
+        "aliases": [["westside", "westside"]],
+        "teams": [["w-u11", "2026-27", "U11-C", "westside", "Westside U11"]],
+        "external_teams": [["ccmha.grayjayleagues.com", "2026-27", "202", "w-u11"]],
+        "brands": [["w-u11", "WS", "#001122", None, "logos/west.png"]],
+    })
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    assert [tuple(r) for r in out.db.execute(
+        'SELECT team, short_name, "primary", secondary, logo_path FROM brands')] == [
+        ("w-u11", "WS", "#001122", None, "logos/west.png")]
+
+
+def _new_kb(path):
+    db = sqlite3.connect(path)
+    for name in ("schema.sql", "migration_v2.sql", "migration_v3.sql"):
+        db.executescript((SCHEMA / name).read_text())
+    return db
+
+
+def _write_white_bg_emblem(path, *, primary=(200, 30, 30), secondary=(20, 80, 180), fmt="JPEG"):
+    img = Image.new("RGB", (320, 320), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    draw.ellipse((40, 40, 280, 280), fill=(15, 20, 30), outline=(10, 10, 10), width=10)
+    draw.pieslice((64, 64, 256, 256), start=180, end=360, fill=primary)
+    draw.pieslice((64, 64, 256, 256), start=0, end=180, fill=secondary)
+    draw.ellipse((128, 128, 192, 192), fill=(255, 255, 255))
+    if fmt == "JPEG":
+        img.save(path, format="JPEG", quality=92)
+    else:
+        img.save(path, format="PNG")
+
+
+def test_collect_picks_up_new_logo_applies_to_org_peers_and_is_idempotent(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "555.jpg", fmt="JPEG")
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('eastside', 'Eastside Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('e-u11', '2026-27', 'U11-C', 'eastside', 'Eastside SecretAlpha')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('e-u13', '2026-27', 'U13-AA', 'eastside', 'Eastside SecretBeta')")
+    db.execute("INSERT INTO brands (subject_kind, subject, logo_source_url, short_name)"
+               " VALUES ('team', 'e-u11', 'https://ccmha.grayjayleagues.com/img/555', 'ES11')")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+
+    first = kb.collect(archive, origins)
+    assert first == {"saved": 2, "teams": 2, "logos_picked_up": 1, "logos_doubtful": 0}
+
+    # kb/teams.json keeps Slice 1 schema (no provenance or logo_source_url).
+    teams_json = json.dumps(archive.read_json(kb.NAME))
+    assert "logo_source_url" not in teams_json
+    assert "provenance" not in teams_json
+
+    dest = tmp_path / "assets/logos/ccmha.grayjayleagues.com/555.png"
+    assert dest.is_file()
+    cleaned = Image.open(dest).convert("RGBA")
+    assert cleaned.getpixel((0, 0))[3] == 0
+    assert cleaned.getpixel((160, 160))[3] == 255
+
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    assert auto["picked_up"] == [{
+        "organization": "eastside", "name": "Eastside Minor", "image_id": "555",
+        "logo_path": "logos/ccmha.grayjayleagues.com/555.png", "mode": "white_removed",
+    }]
+    assert "SecretAlpha" not in json.dumps(auto)
+    assert "SecretBeta" not in json.dumps(auto)
+
+    # Idempotent second run.
+    assert kb.collect(archive, origins) == {"saved": 0, "teams": 2, "logos_picked_up": 1, "logos_doubtful": 0}
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    rows = {r[0]: dict(zip(("short_name", "primary", "secondary", "logo_path"), r[1:]))
+            for r in out.db.execute('SELECT team, short_name, "primary", secondary, logo_path FROM brands')}
+    assert rows["e-u11"]["short_name"] == "ES11"
+    assert rows["e-u11"]["logo_path"] == "logos/ccmha.grayjayleagues.com/555.png"
+    assert rows["e-u11"]["primary"] is not None
+    assert rows["e-u11"]["secondary"] is not None
+    assert rows["e-u13"]["logo_path"] == "logos/ccmha.grayjayleagues.com/555.png"
+    assert rows["e-u13"]["primary"] == rows["e-u11"]["primary"]
+
+
+def test_collect_replaces_temporary_logo_when_own_image_arrives(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    assets_logos = tmp_path / "assets/logos/ccmha.grayjayleagues.com"
+    assets_logos.mkdir(parents=True)
+    temp_logo = assets_logos / "999.png"
+    temp_logo.write_bytes(b"old-temp-logo")
+
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "777.png", primary=(20, 160, 60), secondary=(220, 180, 20), fmt="PNG")
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('midtown', 'Midtown Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('m-u13', '2026-27', 'U13-A', 'midtown', 'Midtown One')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('m-u15', '2026-27', 'U15-A', 'midtown', 'Midtown Two')")
+    db.execute("""INSERT INTO brands (subject_kind, subject, short_name, "primary", secondary,
+                  logo_path, logo_source_url, provenance)
+                  VALUES ('team', 'm-u13', 'MT13', '#111111', '#222222',
+                          'logos/ccmha.grayjayleagues.com/999.png',
+                          'https://ccmha.grayjayleagues.com/img/777',
+                          '{"temporary_logo": true}')""")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res["logos_picked_up"] == 1
+    assert res["logos_doubtful"] == 0
+    assert (assets_logos / "777.png").is_file()
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    rows = {r[0]: dict(zip(("short_name", "primary", "secondary", "logo_path"), r[1:]))
+            for r in out.db.execute('SELECT team, short_name, "primary", secondary, logo_path FROM brands')}
+    assert rows["m-u13"]["short_name"] == "MT13"
+    assert rows["m-u13"]["logo_path"] == "logos/ccmha.grayjayleagues.com/777.png"
+    assert rows["m-u13"]["primary"] != "#111111"
+    assert rows["m-u13"]["secondary"] != "#222222"
+    # Temporary override must not leak onto org peers.
+    assert "m-u15" not in rows
+
+
+def test_collect_records_doubtful_logo_and_keeps_shield(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    bad = Image.new("RGB", (320, 320), (20, 60, 140))
+    ImageDraw.Draw(bad).ellipse((80, 80, 240, 240), fill=(255, 255, 255))
+    bad.save(logos_dir / "888.png", format="PNG")
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('westbay', 'Westbay Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('w-u11', '2026-27', 'U11-B', 'westbay', 'Westbay HiddenName')")
+    db.execute("INSERT INTO brands (subject_kind, subject, logo_source_url, short_name)"
+               " VALUES ('team', 'w-u11', 'https://ccmha.grayjayleagues.com/img/888', 'WB')")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res == {"saved": 2, "teams": 1, "logos_picked_up": 0, "logos_doubtful": 1}
+    assert not (tmp_path / "assets/logos/ccmha.grayjayleagues.com/888.png").exists()
+
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    assert auto["doubtful"] == [{
+        "organization": "westbay", "name": "Westbay Minor", "image_id": "888",
+        "reason": "non_uniform_background",
+    }]
+    assert "HiddenName" not in json.dumps(auto)
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    row = out.db.execute("SELECT logo_path FROM brands WHERE team = 'w-u11'").fetchone()
+    assert row[0] is None
+
+
+def test_collect_uses_grayjay_snapshot_image_id_when_logo_source_url_unset(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "4321.webp", fmt="PNG")
+    # Save as actual WEBP
+    Image.open(logos_dir / "4321.webp").save(logos_dir / "4321.webp", format="WEBP", quality=92)
+
+    snap_path = tmp_path / "grayjay-snapshot.json"
+    snap_path.write_text(json.dumps({
+        "schema": "grayjay_snapshot/v1",
+        "games": [{
+            "team_a_id": 301,
+            "team_a_logo_image_id": 4321,
+            "team_b_id": 302,
+            "team_b_logo_image_id": None,
+        }],
+    }))
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('harbour', 'Harbour Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('h-u11', '2026-27', 'U11-C', 'harbour', 'Harbour Team')")
+    db.execute("INSERT INTO external_teams VALUES ('ccmha.grayjayleagues.com', '2026-27', '301', 'h-u11')")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=snap_path)
+    res = kb.collect(archive, origins)
+    assert res == {"saved": 2, "teams": 1, "logos_picked_up": 1, "logos_doubtful": 0}
+    assert (tmp_path / "assets/logos/ccmha.grayjayleagues.com/4321.png").is_file()
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    row = out.db.execute("SELECT logo_path, \"primary\" FROM brands WHERE team = 'h-u11'").fetchone()
+    assert row[0] == "logos/ccmha.grayjayleagues.com/4321.png"
+    assert row[1] is not None
+
+
+def test_two_teams_in_same_club_each_keep_their_own_auto_logo(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "555.png", primary=(210, 25, 25), secondary=(180, 15, 15), fmt="PNG")
+    _write_white_bg_emblem(logos_dir / "666.png", primary=(20, 70, 210), secondary=(15, 50, 175), fmt="PNG")
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('ridge', 'Ridge Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('r-u11', '2026-27', 'U11-C', 'ridge', 'Ridge U11')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('r-u13', '2026-27', 'U13-AA', 'ridge', 'Ridge U13')")
+    db.execute("INSERT INTO brands (subject_kind, subject, logo_source_url)"
+               " VALUES ('team', 'r-u11', 'https://ccmha.grayjayleagues.com/img/555')")
+    db.execute("INSERT INTO brands (subject_kind, subject, logo_source_url)"
+               " VALUES ('team', 'r-u13', 'https://ccmha.grayjayleagues.com/img/666')")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res["logos_picked_up"] == 2
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    rows = {r[0]: dict(zip(("logo_path", "primary"), r[1:]))
+            for r in out.db.execute('SELECT team, logo_path, "primary" FROM brands')}
+    assert rows["r-u11"]["logo_path"] == "logos/ccmha.grayjayleagues.com/555.png"
+    assert rows["r-u13"]["logo_path"] == "logos/ccmha.grayjayleagues.com/666.png"
+    assert rows["r-u11"]["primary"] != rows["r-u13"]["primary"]
+    # Verify red channel dominates u11 primary and blue channel dominates u13 primary.
+    p11, p13 = rows["r-u11"]["primary"], rows["r-u13"]["primary"]
+    assert int(p11[1:3], 16) > int(p11[5:7], 16)
+    assert int(p13[5:7], 16) > int(p13[1:3], 16)
+
+
+def test_collect_keeps_previous_auto_logo_when_source_or_snapshot_disappears(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    src_file = logos_dir / "555.png"
+    _write_white_bg_emblem(src_file, primary=(200, 30, 30), secondary=(20, 80, 180), fmt="PNG")
+    snap_path = tmp_path / "grayjay-snapshot.json"
+    snap_path.write_text(json.dumps({
+        "games": [{"team_a_id": 401, "team_a_logo_image_id": 555, "team_b_id": 402, "team_b_logo_image_id": None}],
+    }))
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('valley', 'Valley Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('v-u11', '2026-27', 'U11-C', 'valley', 'Valley U11')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('v-u13', '2026-27', 'U13-A', 'valley', 'Valley U13')")
+    db.execute("INSERT INTO external_teams VALUES ('ccmha.grayjayleagues.com', '2026-27', '401', 'v-u11')")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=snap_path)
+    assert kb.collect(archive, origins)["logos_picked_up"] == 1
+    dest = tmp_path / "assets/logos/ccmha.grayjayleagues.com/555.png"
+    assert dest.is_file()
+
+    # Delete source image AND drop image_id from snapshot; cleaned PNG stays on disk.
+    src_file.unlink()
+    snap_path.write_text(json.dumps({"games": []}))
+    kb.collect(archive, origins)
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    assert "v-u11" in auto["teams"]
+    assert auto["orgs"]["valley"]["logo_path"] == "logos/ccmha.grayjayleagues.com/555.png"
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    rows = {r[0]: r[1] for r in out.db.execute("SELECT team, logo_path FROM brands")}
+    assert rows["v-u11"] == "logos/ccmha.grayjayleagues.com/555.png"
+    assert rows["v-u13"] == "logos/ccmha.grayjayleagues.com/555.png"
+
+    # Once cleaned PNG is deleted from disk, entry is removed.
+    dest.unlink()
+    kb.collect(archive, origins)
+    auto_after_del = archive.read_json(kb.AUTO_LOGOS)
+    assert auto_after_del["teams"] == {}
+    assert auto_after_del["orgs"] == {}
+
+
+def test_collect_removes_previous_auto_logo_once_kb_holds_valid_logo(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "555.png", fmt="PNG")
+    curated = tmp_path / "assets/logos/curated.png"
+    curated.parent.mkdir(parents=True, exist_ok=True)
+    curated.write_bytes(b"curated-png")
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('basin', 'Basin Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('b-u11', '2026-27', 'U11-C', 'basin', 'Basin U11')")
+    db.execute("INSERT INTO brands (subject_kind, subject, logo_source_url)"
+               " VALUES ('team', 'b-u11', 'https://ccmha.grayjayleagues.com/img/555')")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    assert kb.collect(archive, origins)["logos_picked_up"] == 1
+    assert "b-u11" in archive.read_json(kb.AUTO_LOGOS)["teams"]
+
+    # Curate a valid non-temporary logo in KB; auto entry must be removed.
+    db = sqlite3.connect(kb_path)
+    db.execute("UPDATE brands SET logo_path = 'logos/curated.png' WHERE subject = 'b-u11'")
+    db.commit()
+    db.close()
+    (logos_dir / "555.png").unlink()
+    kb.collect(archive, origins)
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    assert auto["teams"] == {}
+    assert auto["orgs"] == {}
+
+
+def test_broken_kb_logo_path_is_repaired_by_auto_logo(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "555.png", fmt="PNG")
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('cove', 'Cove Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('c-u11', '2026-27', 'U11-C', 'cove', 'Cove U11')")
+    db.execute("""INSERT INTO brands (subject_kind, subject, short_name, "primary", logo_path, logo_source_url)
+                  VALUES ('team', 'c-u11', 'CV', '#223344', 'logos/gone.png',
+                          'https://ccmha.grayjayleagues.com/img/555')""")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    assert kb.collect(archive, origins)["logos_picked_up"] == 1
+    entry = archive.read_json(kb.AUTO_LOGOS)["teams"]["c-u11"]
+    assert entry["replaces_missing"] is True
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    row = out.db.execute('SELECT short_name, "primary", logo_path FROM brands WHERE team = ?', ("c-u11",)).fetchone()
+    assert tuple(row) == ("CV", "#223344", "logos/ccmha.grayjayleagues.com/555.png")
+
+
+def test_hand_picked_valid_non_temporary_kb_logo_is_never_overwritten(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    hand_picked = tmp_path / "assets/logos/hand.png"
+    hand_picked.parent.mkdir(parents=True, exist_ok=True)
+    hand_picked.write_bytes(b"hand-picked")
+
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "555.png", fmt="PNG")
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('bay', 'Bay Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('bay-u11', '2026-27', 'U11-C', 'bay', 'Bay U11')")
+    db.execute("""INSERT INTO brands (subject_kind, subject, short_name, "primary", logo_path, logo_source_url)
+                  VALUES ('team', 'bay-u11', 'BY', '#123456', 'logos/hand.png',
+                          'https://ccmha.grayjayleagues.com/img/555')""")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res == {"saved": 1, "teams": 1}
+    assert archive.read_json(kb.AUTO_LOGOS) is None
+    assert not (tmp_path / "assets/logos/ccmha.grayjayleagues.com/555.png").exists()
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    row = out.db.execute('SELECT "primary", logo_path FROM brands WHERE team = ?', ("bay-u11",)).fetchone()
+    assert tuple(row) == ("#123456", "logos/hand.png")
