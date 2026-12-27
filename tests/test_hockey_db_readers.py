@@ -445,3 +445,177 @@ def test_first_meeting_false_for_prior_exhibition_or_unscored_forfeit_between_te
     got = _ask_at(store, tmp_path, "ccmha:g")
     assert got["last_meeting"] is None
     assert got["first_meeting"] is False
+
+
+def test_brand_borrows_missing_logo_from_peer_while_keeping_own_primary(store, tmp_path):
+    store.put("teams", id="hawks2", season="2026-27", division="U13", organization="hawks", name="Hawks Two")
+    store.put("brands", team="hawks", short_name="HW", primary="#AA0000")
+    store.put("brands", team="hawks2", short_name="HW2", primary="#111111", secondary="#222222", logo_path="logos/h.png")
+    store.put("brands", team="owls", short_name="OWL", primary="#333333")
+    game(store, "g", 500_000)
+    got = ask(store, tmp_path, "g")
+    assert got["home"]["short_name"] == "HW"
+    assert got["home"]["primary"] == "#AA0000"
+    assert got["home"]["secondary"] == "#222222"
+    assert got["home"]["logo_path"] == "logos/h.png"
+    assert got["home"]["brand_from"] == "hawks2"
+    assert got["away"]["primary"] == "#333333"
+    assert got["away"]["logo_path"] is None
+    assert got["away"]["brand_from"] is None
+
+
+def test_missing_logos_filters_groups_checks_files_and_guards_traversal(store, tmp_path):
+    assets = tmp_path / "assets"
+    (assets / "logos").mkdir(parents=True)
+    (assets / "logos/ok.png").write_bytes(b"png")
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(b"png")
+
+    # Club with valid logo via same-club peer -> excluded
+    store.put("organizations", slug="peers", name="Peers Club")
+    store.put("teams", id="peers-1", season="2026-27", division="U11-C", organization="peers", name="Peers Alpha")
+    store.put("teams", id="peers-2", season="2026-27", division="U13-AA", organization="peers", name="Peers Beta")
+    store.put("brands", team="peers-1", primary="#111111")
+    store.put("brands", team="peers-2", primary="#222222", logo_path="logos/ok.png")
+
+    # Club with missing file -> file_missing
+    store.put("organizations", slug="ghost", name="Ghost Club")
+    store.put("teams", id="ghost-1", season="2026-27", division="U11-C", organization="ghost", name="Ghost Team One")
+    store.put("brands", team="ghost-1", primary="#444444", logo_path="logos/absent.png")
+
+    # Club with path traversal -> file_missing
+    store.put("organizations", slug="escape", name="Escape Club")
+    store.put("teams", id="escape-1", season="2026-27", division="U11-C", organization="escape", name="Escape Team One")
+    store.put("brands", team="escape-1", logo_path="../outside.png")
+
+    # Club with no logo_path at all -> no_logo_path (hawks has none, owls has none)
+    # Club playing only beyond 14 days, MHL, or other venue -> excluded
+    store.put("organizations", slug="later", name="Later Club")
+    store.put("teams", id="later-1", season="2026-27", division="U11-C", organization="later", name="Later Team")
+    store.put("organizations", slug="junior", name="Junior Club")
+    store.put("teams", id="junior-1", season="2026-27", division="Junior A", organization="junior", name="Junior Team")
+    store.put("organizations", slug="awayrink", name="Awayrink Club")
+    store.put("teams", id="awayrink-1", season="2026-27", division="U11-C", organization="awayrink", name="Awayrink Team")
+
+    game(store, "g1", NOW + 2 * DAY, home="hawks", away="peers-1")
+    game(store, "g2", NOW + 3 * DAY, home="ghost-1", away="hawks")
+    game(store, "g3", NOW + 4 * DAY, home="escape-1", away="peers-1")
+    game(store, "g_far", NOW + 15 * DAY, home="later-1", away="peers-1")
+    game(store, "g_mhl", NOW + DAY, home="junior-1", away="peers-1", league="MHL")
+    game(store, "g_other", NOW + DAY, home="awayrink-1", away="peers-1", venue="Other Rink")
+    store.db.commit()
+
+    got = queries._ask(tmp_path, lambda db: queries.missing_logos(db, NOW, assets_root=assets))
+    assert got == [
+        {"organization": "hawks", "name": "Hawks", "games": 2, "next_starts_at": NOW + 2 * DAY,
+         "logo_path": None, "reason": "no_logo_path"},
+        {"organization": "ghost", "name": "Ghost Club", "games": 1, "next_starts_at": NOW + 3 * DAY,
+         "logo_path": "logos/absent.png", "reason": "file_missing"},
+        {"organization": "escape", "name": "Escape Club", "games": 1, "next_starts_at": NOW + 4 * DAY,
+         "logo_path": "../outside.png", "reason": "file_missing"},
+    ]
+    dumped = json.dumps(got)
+    assert "Ghost Team One" not in dumped
+    assert "Escape Team One" not in dumped
+    assert "Peers Alpha" not in dumped
+
+
+def test_missing_logos_cli_command(store, tmp_path, monkeypatch):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    game(store, "g1", NOW + DAY, home="hawks", away="owls")
+    store.db.commit()
+    monkeypatch.setattr(queries.time, "time", lambda: NOW)
+    parser = argparse.ArgumentParser()
+    queries.add_commands(parser.add_subparsers())
+    args = parser.parse_args(["missing-logos", "--assets-root", str(assets), "--days", "7"])
+    out = args.run(args, tmp_path, None)
+    assert out["status"] == "ok"
+    assert out["venue"] == queries.STADIUM
+    assert out["days"] == 7
+    assert [row["organization"] for row in out["missing_logos"]] == ["hawks", "owls"]
+
+
+def test_nightly_records_missing_logos_without_failing_run(tmp_path, monkeypatch, capsys):
+    from hockey_db import __main__ as cli
+    from hockey_db.archive import Archive
+
+    for name in ("KB", "GRAYJAY_DIR", "GRAYJAY_SNAPSHOT", "BLUENOSE_DIR", "MHL_DIR", "READINGS", "RAMS_DIR",
+                 "BACKUP_ENV", "MHL_STANDINGS"):
+        monkeypatch.setenv(f"HOCKEY_DB_{name}", str(tmp_path / "nowhere" / name))
+    monkeypatch.setenv("HOCKEY_DB_ROOT", str(tmp_path / "db"))
+    monkeypatch.setattr(cli, "collect", lambda archive: {"kb": {"saved": 0, "teams": 0}})
+    import datetime
+    now_ts = int(cli.time.time())
+    soon = datetime.datetime.fromtimestamp(now_ts + DAY, datetime.timezone.utc).strftime("%Y-%m-%d")
+    Archive(tmp_path / "db/sources").put_json("grayjay/schedule/1797900000.json", {
+        "schema": "grayjay_snapshot/v1", "captured_at": "2026-12-20T10:00:00+00:00",
+        "captured_at_epoch": 1797900000, "window_start": soon, "window_end": soon, "complete": {},
+        "games": [{
+            "game_id": 1, "game_date": soon, "game_start_time": "18:00:00", "league_name": "U13-AA",
+            "subseason_name": "Regular Season", "venue_name": "Amherst Stadium", "game_locked": 0,
+            "goals_a": None, "goals_b": None, "team_a_id": 2, "team_b_id": 1,
+            "team_a_name": "Visitors Two", "team_b_name": "Locals One",
+            "team_a_team_sys_admin_hide_team": 0, "team_b_team_sys_admin_hide_team": 0,
+        }],
+    })
+    code = cli.main(["run", "--no-backup"])
+    out = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert out["status"] == "ok"
+    assert out["failed"] == []
+    assert "logos" in out and "missing" in out["logos"]
+    assert len(out["logos"]["missing"]) == 2
+    saved = json.loads((tmp_path / "db/last-run.json").read_text())
+    assert saved["logos"]["missing"] == out["logos"]["missing"]
+
+
+def test_nightly_surfaces_auto_logo_picked_up_and_doubtful_without_failing(tmp_path, monkeypatch, capsys):
+    import datetime
+    from hockey_db import __main__ as cli
+    from hockey_db.archive import Archive
+    from hockey_db.sources import kb
+
+    for name in ("KB", "GRAYJAY_DIR", "GRAYJAY_SNAPSHOT", "BLUENOSE_DIR", "MHL_DIR", "READINGS", "RAMS_DIR",
+                 "BACKUP_ENV", "MHL_STANDINGS", "LOCALGAME_LOGOS"):
+        monkeypatch.setenv(f"HOCKEY_DB_{name}", str(tmp_path / "nowhere" / name))
+    monkeypatch.setenv("HOCKEY_DB_ROOT", str(tmp_path / "db"))
+    monkeypatch.setattr(cli, "collect", lambda archive: {"kb": {"saved": 0, "teams": 0}})
+    now_ts = int(cli.time.time())
+    soon = datetime.datetime.fromtimestamp(now_ts + DAY, datetime.timezone.utc).strftime("%Y-%m-%d")
+    archive = Archive(tmp_path / "db/sources")
+    archive.put_json("grayjay/schedule/1797900000.json", {
+        "schema": "grayjay_snapshot/v1", "captured_at": "2026-12-20T10:00:00+00:00",
+        "captured_at_epoch": 1797900000, "window_start": soon, "window_end": soon, "complete": {},
+        "games": [{
+            "game_id": 1, "game_date": soon, "game_start_time": "18:00:00", "league_name": "U13-AA",
+            "subseason_name": "Regular Season", "venue_name": "Amherst Stadium", "game_locked": 0,
+            "goals_a": None, "goals_b": None, "team_a_id": 2, "team_b_id": 1,
+            "team_a_name": "Visitors Two", "team_b_name": "Locals One",
+            "team_a_team_sys_admin_hide_team": 0, "team_b_team_sys_admin_hide_team": 0,
+        }],
+    })
+    archive.put_json(kb.AUTO_LOGOS, {
+        "teams": {},
+        "orgs": {},
+        "picked_up": [{"organization": "northside", "name": "Northside Minor", "image_id": "1001",
+                       "logo_path": "logos/ccmha.grayjayleagues.com/1001.png", "mode": "white_removed"}],
+        "doubtful": [{"organization": "southside", "name": "Southside Minor", "image_id": "1002",
+                      "reason": "non_uniform_background"}],
+    })
+    code = cli.main(["run", "--no-backup"])
+    out = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert out["status"] == "ok"
+    assert out["failed"] == []
+    assert out["logos"]["picked_up"] == [{
+        "organization": "northside", "name": "Northside Minor", "image_id": "1001",
+        "logo_path": "logos/ccmha.grayjayleagues.com/1001.png", "mode": "white_removed",
+    }]
+    assert out["logos"]["doubtful"] == [{
+        "organization": "southside", "name": "Southside Minor", "image_id": "1002",
+        "reason": "non_uniform_background",
+    }]
+    saved = json.loads((tmp_path / "db/last-run.json").read_text())
+    assert saved["logos"]["picked_up"] == out["logos"]["picked_up"]
+    assert saved["logos"]["doubtful"] == out["logos"]["doubtful"]
