@@ -41,6 +41,7 @@ def matchup(db: sqlite3.Connection, game_id: str, now: int | None = None) -> dic
     last = meetings[0] if meetings else None
     home_side = _side(db, game, home, before, now, results)
     away_side = _side(db, game, away, before, now, results)
+    series_proven = _series_proven(db, game, home_side, away_side, results, before)
     keys = ("id", "league", "class", "stage", "starts_at", "venue", "status", "home_score", "away_score")
     return {
         "schema": "hockey_matchup/v1",
@@ -53,13 +54,14 @@ def matchup(db: sqlite3.Connection, game_id: str, now: int | None = None) -> dic
             "away_team": last["away"], "home_score": last["home_score"], "away_score": last["away_score"]},
         "season_series": {"games": len(series), "home_wins": series.count("W"), "away_wins": series.count("L"),
                           "ties": series.count("T")},
-        "first_meeting": _first_meeting(db, game, home_side, away_side, results, before),
+        "series_proven": series_proven,
+        "first_meeting": series_proven and not meetings,
     }
 
 
-def _first_meeting(db: sqlite3.Connection, game: sqlite3.Row, home_side: dict, away_side: dict,
+def _series_proven(db: sqlite3.Connection, game: sqlite3.Row, home_side: dict, away_side: dict,
                    results: list, before: int) -> bool:
-    """True when a current league table confirms we hold every league game for one team and none met the other."""
+    """True when a current league table accounts for every league game of one team and no other meeting sits unaccounted."""
     if game["class"] in ("tournament", "playoff"):
         return False
     home, away = game["home"], game["away"]
@@ -69,13 +71,22 @@ def _first_meeting(db: sqlite3.Connection, game: sqlite3.Row, home_side: dict, a
           AND ((home = ? AND away = ?) OR (home = ? AND away = ?))
           AND status IN ('final', 'scheduled', 'live')
           AND (starts_at < ? OR starts_at IS NULL)
-        LIMIT 1""", (game["season"], game["id"], home, away, away, home, before)).fetchone()
+          AND NOT (
+              status = 'final'
+              AND home_score IS NOT NULL
+              AND away_score IS NOT NULL
+              AND starts_at IS NOT NULL
+              AND starts_at < ?
+              AND league = ?
+              AND COALESCE(class, '') NOT IN ('exhibition', 'playoff', 'tournament')
+          )
+        LIMIT 1""", (game["season"], game["id"], home, away, away, home, before, before, game["league"])).fetchone()
     if earlier:
         return False
-    return any(_proves_first_meeting(game, side["record"], results, side["team"]) for side in (home_side, away_side))
+    return any(_proves_all_league_games(game, side["record"], results, side["team"]) for side in (home_side, away_side))
 
 
-def _proves_first_meeting(game: sqlite3.Row, record: dict | None, results: list, team: str) -> bool:
+def _proves_all_league_games(game: sqlite3.Row, record: dict | None, results: list, team: str) -> bool:
     if not record or record["from"] != "league table" or record["gp"] <= 0:
         return False
     held = [f for f in results if team in (f["home"], f["away"]) and f["home_score"] is not None

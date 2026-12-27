@@ -447,6 +447,127 @@ def test_first_meeting_false_for_prior_exhibition_or_unscored_forfeit_between_te
     assert got["first_meeting"] is False
 
 
+@pytest.mark.parametrize("proving_side", ["home", "away"])
+@pytest.mark.parametrize("meeting_count", [1, 2])
+@pytest.mark.parametrize("kind", ["regular", "unknown"])
+def test_series_proven_true_with_earlier_scored_league_meetings(store, tmp_path, proving_side, meeting_count, kind):
+    _add_teams(store, "bears")
+    proving_team = "hawks" if proving_side == "home" else "owls"
+    other_team = "owls" if proving_side == "home" else "hawks"
+    game(store, "ccmha:h1", NOW - 5 * DAY, home=proving_team, away="bears", score=(3, 1), kind=kind)
+    for idx in range(meeting_count):
+        home, away = (proving_team, other_team) if idx % 2 == 0 else (other_team, proving_team)
+        game(store, f"ccmha:m{idx + 1}", NOW - (4 - idx) * DAY, home=home, away=away, score=(2, 1), kind=kind)
+    _table(store, proving_team, gp=1 + meeting_count, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["series_proven"] is True
+    assert got["first_meeting"] is False
+    assert got["season_series"]["games"] == meeting_count
+    other_side = "away" if proving_side == "home" else "home"
+    assert got[other_side]["record"]["from"] == "our games"
+
+
+def test_series_proven_false_when_earlier_meeting_exists_and_held_less_than_gp(store, tmp_path):
+    game(store, "ccmha:m1", NOW - 2 * DAY, home="hawks", away="owls", score=(4, 1))
+    _table(store, "hawks", gp=2, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["series_proven"] is False
+    assert got["first_meeting"] is False
+
+
+@pytest.mark.parametrize("case", ["our_games", "stale_table", "zero_gp"])
+def test_series_proven_false_with_earlier_meeting_and_unproven_table(store, tmp_path, case):
+    # Use class="unknown" for zero_gp so _record() returns the gp=0 league table instead of falling back as behind
+    game(store, "ccmha:m1", NOW - 2 * DAY, home="hawks", away="owls", score=(3, 2),
+         kind="unknown" if case == "zero_gp" else "regular")
+    if case == "stale_table":
+        _table(store, "hawks", gp=1, as_of=NOW - 8 * DAY)
+    elif case == "zero_gp":
+        _table(store, "hawks", gp=0, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["series_proven"] is False
+    assert got["first_meeting"] is False
+    if case in ("our_games", "stale_table"):
+        assert got["home"]["record"]["from"] == "our games"
+    else:
+        assert got["home"]["record"]["from"] == "league table"
+        assert got["home"]["record"]["gp"] == 0
+
+
+def test_series_proven_false_when_post_table_or_in_progress_game_masks_missing_game(store, tmp_path):
+    _add_teams(store, "bears")
+    game(store, "ccmha:m1", NOW - 3 * DAY, home="hawks", away="owls", score=(3, 1))
+    _table(store, "hawks", gp=2, as_of=NOW - DAY)
+    game(store, "ccmha:post", NOW - DAY + 100, home="hawks", away="bears", score=(4, 2))
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["home"]["record"]["from"] == "league table"
+    assert got["home"]["record"]["gp"] == 2
+    assert got["series_proven"] is False
+    assert got["first_meeting"] is False
+
+    # Started 1 hour before table was saved (within STILL_ON_S)
+    store.db.execute("UPDATE games SET starts_at = ? WHERE id = 'ccmha:post'", (NOW - DAY - 3600,))
+    got2 = _ask_at(store, tmp_path, "ccmha:g")
+    assert got2["series_proven"] is False
+    assert got2["first_meeting"] is False
+
+
+@pytest.mark.parametrize("status,starts_at,expected", [
+    ("scheduled", NOW - DAY, False),
+    ("live", NOW - DAY, False),
+    ("scheduled", None, False),
+    ("postponed", NOW - DAY, True),
+    ("cancelled", NOW - DAY, True),
+])
+def test_series_proven_with_earlier_non_final_meeting_statuses(store, tmp_path, status, starts_at, expected):
+    _add_teams(store, "bears")
+    game(store, "ccmha:h1", NOW - 4 * DAY, home="hawks", away="bears", score=(3, 1))
+    game(store, "ccmha:m1", NOW - 3 * DAY, home="hawks", away="owls", score=(2, 0))
+    game(store, "ccmha:other", starts_at, home="hawks", away="owls", status=status)
+    _table(store, "hawks", gp=2, as_of=NOW - 2 * DAY)
+    game(store, "ccmha:u1", NOW + 3 * DAY, home="hawks", away="owls", status="scheduled")
+    got = _ask_at(store, tmp_path, "ccmha:u1")
+    assert got["series_proven"] is expected
+    assert got["first_meeting"] is False
+
+
+@pytest.mark.parametrize("kind,decision,league,score", [
+    ("exhibition", None, "U11-C", (2, 1)),
+    ("regular", "FORFEIT", "U11-C", None),
+    ("playoff", None, "U11-C", (2, 1)),
+    ("tournament", None, "U11-C", (2, 1)),
+    ("regular", None, "OtherDiv", (2, 1)),
+])
+def test_series_proven_false_with_unaccounted_prior_meeting_between_teams(
+    store, tmp_path, kind, decision, league, score
+):
+    game(store, "ccmha:m1", NOW - 3 * DAY, home="hawks", away="owls", score=(3, 1))
+    game(store, "ccmha:prev", NOW - 2 * DAY, home="hawks", away="owls",
+         status="final", kind=kind, decision=decision, league=league, score=score)
+    _table(store, "hawks", gp=1, as_of=NOW - DAY)
+    game(store, "ccmha:g", NOW)
+    got = _ask_at(store, tmp_path, "ccmha:g")
+    assert got["series_proven"] is False
+    assert got["first_meeting"] is False
+
+
+@pytest.mark.parametrize("kind,source,league,table_league", [
+    ("playoff", "ccmha", "U11-C", "U11-C"),
+    ("tournament", "ccmhat", "Bluenose U11 C", "U11 C"),
+])
+def test_series_proven_false_for_playoff_or_tournament_game(store, tmp_path, kind, source, league, table_league):
+    game(store, f"{source}:m1", NOW - 2 * DAY, home="hawks", away="owls", score=(3, 1), league=league, kind=kind)
+    _table(store, "hawks", gp=1, as_of=NOW - DAY, source=source, league=table_league)
+    game(store, f"{source}:g", NOW, league=league, kind=kind)
+    got = _ask_at(store, tmp_path, f"{source}:g")
+    assert got["series_proven"] is False
+    assert got["first_meeting"] is False
+
+
 def test_brand_borrows_missing_logo_from_peer_while_keeping_own_primary(store, tmp_path):
     store.put("teams", id="hawks2", season="2026-27", division="U13", organization="hawks", name="Hawks Two")
     store.put("brands", team="hawks", short_name="HW", primary="#AA0000")
