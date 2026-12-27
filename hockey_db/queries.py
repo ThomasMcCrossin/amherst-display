@@ -9,7 +9,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from hockey_db.logo_cleanup import MIN_LOGO_LONG_SIDE
+from hockey_db.logo_cleanup import ALLOWED_FORMATS, MIN_LOGO_LONG_SIDE
 
 STADIUM = "Amherst Stadium"
 STILL_ON_S = 3 * 3600   # a game that started this recently may still be on the ice
@@ -199,7 +199,7 @@ def _logo_dimensions(path: Path) -> tuple[int, int] | None:
     except ImportError:
         return None
     try:
-        with Image.open(path) as img:
+        with Image.open(path, formats=ALLOWED_FORMATS) as img:
             return img.size
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError):
         return None
