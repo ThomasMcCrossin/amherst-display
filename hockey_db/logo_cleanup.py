@@ -11,6 +11,7 @@ from minor_hockey_kb.brands import extract_colours
 
 ALLOWED_FORMATS = ("PNG", "JPEG", "WEBP")
 MIN_SIDE = 32
+MIN_LOGO_LONG_SIDE = 300
 MAX_ASPECT = 5.0
 
 
@@ -80,6 +81,8 @@ def clean_logo(src_path: Path, dest_path: Path) -> dict:
         return {"ok": False, "reason": "too_small"}
     if max(w, h) / min(w, h) > MAX_ASPECT:
         return {"ok": False, "reason": "bad_aspect"}
+    if max(w, h) < MIN_LOGO_LONG_SIDE:
+        return {"ok": False, "reason": "low_resolution"}
 
     buf = bytearray(image.tobytes())
     total_pixels = w * h
@@ -95,9 +98,20 @@ def clean_logo(src_path: Path, dest_path: Path) -> dict:
     all_corners_transparent = all(
         all(px(x, y)[3] < 32 for x, y in patch) for patch in corners
     )
-    transparent_border = sum(1 for x, y in border if px(x, y)[3] < 32)
+    transparent_border = 0
+    opaque_border = 0
+    opaque_white_border = 0
+    for x, y in border:
+        r, g, b, a = px(x, y)
+        if a < 32:
+            transparent_border += 1
+        else:
+            opaque_border += 1
+            if _is_near_white(r, g, b, a, min_ch=232, max_spread=20):
+                opaque_white_border += 1
 
-    if all_corners_transparent and transparent_border >= 0.05 * border_len:
+    border_white_ok = opaque_border == 0 or opaque_white_border <= 0.25 * opaque_border
+    if all_corners_transparent and transparent_border >= 0.40 * border_len and border_white_ok:
         opaque_ratio = _opaque_ratio(buf, total_pixels)
         if opaque_ratio < 0.05 or opaque_ratio > 0.98:
             return {"ok": False, "reason": "coverage_out_of_range"}
@@ -192,12 +206,6 @@ def clean_logo(src_path: Path, dest_path: Path) -> dict:
         opaque_ratio = _opaque_ratio(buf, total_pixels)
         if opaque_ratio < 0.08 or opaque_ratio > 0.97:
             return {"ok": False, "reason": "coverage_out_of_range"}
-
-        remaining_white = sum(
-            1 for x, y in border if _is_near_white(*px(x, y), min_ch=232, max_spread=20)
-        )
-        if remaining_white > 0.25 * border_len:
-            return {"ok": False, "reason": "border_white_remaining"}
 
         out_image = Image.frombytes("RGBA", (w, h), bytes(buf))
         mode = "white_removed"

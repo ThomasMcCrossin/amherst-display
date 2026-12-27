@@ -90,22 +90,26 @@ def _snapshot_image_ids(origins, external_teams: list[list]) -> dict[str, str]:
 
 
 def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[str, str], tuple[str | None, bool]]) -> tuple[int, list[dict], list[dict]]:
-    logos_dir = getattr(origins, "localgame_logos", None)
-    if not logos_dir or not Path(logos_dir).is_dir():
+    prev = archive.read_json(AUTO_LOGOS)
+    logos_dir_raw = getattr(origins, "localgame_logos", None)
+    logos_dir = Path(logos_dir_raw) if logos_dir_raw and Path(logos_dir_raw).is_dir() else None
+    if logos_dir is None and not isinstance(prev, dict):
         return 0, [], []
-    logos_dir = Path(logos_dir)
     assets_root = Path(origins.kb).resolve().parent / "assets"
     org_names = {slug: name for slug, name in value["organizations"]}
     org_brands = {row[0]: dict(zip(BRAND_FIELDS, row[1:])) for row in value.get("org_brands", [])}
     team_brands = {row[0]: dict(zip(BRAND_FIELDS, row[1:])) for row in value["brands"]}
     snap_ids = _snapshot_image_ids(origins, value["external_teams"])
 
-    prev = archive.read_json(AUTO_LOGOS)
+    prev_teams: dict[str, dict] = {}
     prev_ok: dict[str, dict] = {}
     if isinstance(prev, dict):
-        for entry in prev.get("teams", {}).values():
-            if isinstance(entry, dict) and entry.get("image_id") and entry.get("src_sha256"):
-                prev_ok[str(entry["image_id"])] = entry
+        raw_teams = prev.get("teams")
+        if isinstance(raw_teams, dict):
+            prev_teams = {k: v for k, v in raw_teams.items() if isinstance(v, dict)}
+            for entry in prev_teams.values():
+                if entry.get("image_id") and entry.get("src_sha256"):
+                    prev_ok[str(entry["image_id"])] = entry
 
     org_has_valid = {
         slug: _has_valid_logo(assets_root, (org_brands.get(slug) or {}).get("logo_path"))
@@ -118,6 +122,44 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
     seen_picked: set[tuple[str, str]] = set()
     seen_doubtful: set[tuple[str, str]] = set()
     run_results: dict[str, dict] = {}
+
+    def keep_prev(team_id: str, org_slug: str, is_temp: bool, broken_logo: bool, current_stem: str | None) -> bool:
+        prev_entry = prev_teams.get(team_id)
+        if not prev_entry:
+            return False
+        prev_logo_path = prev_entry.get("logo_path")
+        if not _has_valid_logo(assets_root, prev_logo_path):
+            return False
+        prev_img_id = str(prev_entry.get("image_id") or "")
+        if is_temp and current_stem is not None and prev_img_id == current_stem:
+            return False
+        entry = dict(prev_entry)
+        if is_temp:
+            entry["replaces_temporary"] = True
+        else:
+            entry.pop("replaces_temporary", None)
+        if broken_logo:
+            entry["replaces_missing"] = True
+        else:
+            entry.pop("replaces_missing", None)
+        auto_teams[team_id] = entry
+        if prev_img_id and (org_slug, prev_img_id) not in seen_picked:
+            seen_picked.add((org_slug, prev_img_id))
+            picked_up.append({
+                "organization": org_slug,
+                "name": org_names.get(org_slug, org_slug),
+                "image_id": prev_img_id,
+                "logo_path": prev_logo_path,
+                "mode": entry.get("mode", "kept"),
+            })
+        if not is_temp and not org_has_valid.get(org_slug) and org_slug not in org_auto_logos:
+            org_auto_logos[org_slug] = {
+                "image_id": prev_img_id,
+                "logo_path": prev_logo_path,
+                "primary": entry.get("primary"),
+                "secondary": entry.get("secondary"),
+            }
+        return True
 
     for row in sorted(value["teams"], key=lambda r: r[0]):
         team_id, _season, _division, org_slug, _team_name = row
@@ -133,14 +175,28 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
         image_id = team_img_id or snap_ids.get(team_id)
 
         has_valid = _has_valid_logo(assets_root, current_logo)
+        broken_logo = bool(current_logo) and not has_valid
         current_stem = Path(current_logo).stem if current_logo else None
-        needs_temp_replace = is_temp and image_id is not None and image_id != current_stem
-        if (has_valid and not needs_temp_replace) or not image_id or not DIGITS_RE.match(image_id):
+
+        # Hand-picked, valid, non-temporary KB logos are never overwritten or retained as auto.
+        if has_valid and not is_temp:
             continue
 
-        src = next((logos_dir / f"{image_id}.{ext}" for ext in LOGO_EXTS
-                    if (logos_dir / f"{image_id}.{ext}").is_file()), None)
+        needs_temp_replace = is_temp and image_id is not None and image_id != current_stem
+        if has_valid and not needs_temp_replace:
+            keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
+            continue
+        if not image_id or not DIGITS_RE.match(image_id):
+            keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
+            continue
+
+        src = (
+            next((logos_dir / f"{image_id}.{ext}" for ext in LOGO_EXTS
+                  if (logos_dir / f"{image_id}.{ext}").is_file()), None)
+            if logos_dir is not None else None
+        )
         if src is None:
+            keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
             continue
 
         src_sha256 = hashlib.sha256(src.read_bytes()).hexdigest()
@@ -173,6 +229,8 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
             }
             if is_temp:
                 entry["replaces_temporary"] = True
+            if broken_logo:
+                entry["replaces_missing"] = True
             auto_teams[team_id] = entry
             if (org_slug, image_id) not in seen_picked:
                 seen_picked.add((org_slug, image_id))
@@ -285,18 +343,17 @@ def load(db, archive) -> None:
                 (team_id,),
             ).fetchone()
             fields = dict(existing) if existing else dict.fromkeys(BRAND_FIELDS)
+            replace_logo = False
             replace_colours = False
-            if org_auto and not fields["logo_path"]:
-                fields["logo_path"] = org_auto.get("logo_path")
-                if not fields["primary"] and org_auto.get("primary") is not None:
-                    fields["primary"] = org_auto["primary"]
-                if not fields["secondary"] and org_auto.get("secondary") is not None:
-                    fields["secondary"] = org_auto["secondary"]
+            # Apply team_auto BEFORE org_auto so a team's own logo always wins over a peer's.
             if team_auto:
-                replaces = bool(team_auto.get("replaces_temporary"))
+                replaces_temp = bool(team_auto.get("replaces_temporary"))
+                replaces_missing = bool(team_auto.get("replaces_missing"))
+                replaces = replaces_temp or replaces_missing
                 if not fields["logo_path"] or replaces:
                     fields["logo_path"] = team_auto.get("logo_path")
-                    if replaces and team_auto.get("primary") is not None:
+                    replace_logo = replaces
+                    if replaces_temp and team_auto.get("primary") is not None:
                         fields["primary"] = team_auto["primary"]
                         fields["secondary"] = team_auto.get("secondary")
                         replace_colours = True
@@ -305,7 +362,13 @@ def load(db, archive) -> None:
                             fields["primary"] = team_auto["primary"]
                         if not fields["secondary"] and team_auto.get("secondary") is not None:
                             fields["secondary"] = team_auto["secondary"]
-            if existing and replace_colours:
+            if org_auto and not fields["logo_path"]:
+                fields["logo_path"] = org_auto.get("logo_path")
+                if not fields["primary"] and org_auto.get("primary") is not None:
+                    fields["primary"] = org_auto["primary"]
+                if not fields["secondary"] and org_auto.get("secondary") is not None:
+                    fields["secondary"] = org_auto["secondary"]
+            if existing and (replace_colours or replace_logo):
                 db.db.execute(
                     'UPDATE brands SET "primary" = ?, secondary = ?, logo_path = ? WHERE team = ?',
                     (fields["primary"], fields["secondary"], fields["logo_path"], team_id),

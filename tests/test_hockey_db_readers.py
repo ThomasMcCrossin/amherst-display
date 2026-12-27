@@ -507,7 +507,7 @@ def test_missing_logos_filters_groups_checks_files_and_guards_traversal(store, t
 
     got = queries._ask(tmp_path, lambda db: queries.missing_logos(db, NOW, assets_root=assets))
     assert got == [
-        {"organization": "hawks", "name": "Hawks", "games": 2, "next_starts_at": NOW + 2 * DAY,
+        {"organization": "hawks", "name": None, "games": 2, "next_starts_at": NOW + 2 * DAY,
          "logo_path": None, "reason": "no_logo_path"},
         {"organization": "ghost", "name": "Ghost Club", "games": 1, "next_starts_at": NOW + 3 * DAY,
          "logo_path": "logos/absent.png", "reason": "file_missing"},
@@ -518,6 +518,78 @@ def test_missing_logos_filters_groups_checks_files_and_guards_traversal(store, t
     assert "Ghost Team One" not in dumped
     assert "Escape Team One" not in dumped
     assert "Peers Alpha" not in dumped
+
+
+def test_missing_logos_hides_unmatched_club_or_own_team_name(store, tmp_path):
+    assets = tmp_path / "assets"
+    assets.mkdir()
+    unmatched = store.team("ccmha", "2026-27", 999, "Unmatched Club U11C RawLabel", "U11-C")
+    game(store, "g_unmatched", NOW + DAY, home=unmatched, away="owls")
+    store.db.commit()
+
+    got = queries._ask(tmp_path, lambda db: queries.missing_logos(db, NOW, assets_root=assets))
+    by_org = {row["organization"]: row for row in got}
+    assert by_org[unmatched]["name"] is None
+    assert "RawLabel" not in json.dumps(got)
+
+
+def test_brand_and_missing_logos_skip_colour_only_first_peer_for_later_logo_peer(store, tmp_path):
+    from PIL import Image
+
+    assets = tmp_path / "assets"
+    (assets / "logos").mkdir(parents=True)
+    Image.new("RGBA", (320, 320), (20, 80, 180, 255)).save(assets / "logos/club.png", format="PNG")
+
+    store.put("organizations", slug="multi", name="Multi Club")
+    store.put("teams", id="multi-a", season="2026-27", division="U11-C", organization="multi", name="Multi A")
+    store.put("teams", id="multi-b", season="2026-27", division="U13-A", organization="multi", name="Multi B")
+    store.put("teams", id="multi-c", season="2026-27", division="U15-AA", organization="multi", name="Multi C")
+    store.put("brands", team="multi-a", primary="#112233")
+    store.put("brands", team="multi-b", primary="#445566", secondary="#778899", logo_path="logos/club.png")
+    game(store, "g_multi", NOW + DAY, home="multi-c", away="multi-a")
+    store.db.commit()
+
+    card = ask(store, tmp_path, "g_multi")
+    assert card["home"]["primary"] == "#112233"
+    assert card["home"]["secondary"] == "#778899"
+    assert card["home"]["logo_path"] == "logos/club.png"
+    assert card["away"]["primary"] == "#112233"
+    assert card["away"]["logo_path"] == "logos/club.png"
+
+    missing = queries._ask(tmp_path, lambda db: queries.missing_logos(db, NOW, assets_root=assets))
+    assert missing == []
+
+
+def test_missing_logos_flags_low_resolution_existing_logo(store, tmp_path):
+    from PIL import Image
+
+    assets = tmp_path / "assets"
+    (assets / "logos").mkdir(parents=True)
+    Image.new("RGBA", (50, 50), (200, 30, 30, 255)).save(assets / "logos/tiny.png", format="PNG")
+    Image.new("RGBA", (320, 320), (20, 80, 180, 255)).save(assets / "logos/large.png", format="PNG")
+
+    store.put("organizations", slug="tinyclub", name="Tiny Club")
+    store.put("teams", id="tiny-1", season="2026-27", division="U11-C", organization="tinyclub", name="Tiny Team")
+    store.put("brands", team="tiny-1", logo_path="logos/tiny.png")
+
+    store.put("organizations", slug="bigclub", name="Big Club")
+    store.put("teams", id="big-1", season="2026-27", division="U11-C", organization="bigclub", name="Big Team")
+    store.put("brands", team="big-1", logo_path="logos/large.png")
+
+    game(store, "g_res", NOW + DAY, home="tiny-1", away="big-1")
+    store.db.commit()
+
+    got = queries._ask(tmp_path, lambda db: queries.missing_logos(db, NOW, assets_root=assets))
+    assert got == [{
+        "organization": "tinyclub",
+        "name": "Tiny Club",
+        "games": 1,
+        "next_starts_at": NOW + DAY,
+        "logo_path": "logos/tiny.png",
+        "reason": "low_resolution",
+        "width": 50,
+        "height": 50,
+    }]
 
 
 def test_missing_logos_cli_command(store, tmp_path, monkeypatch):
