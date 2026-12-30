@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 10,
-  "updated_at": "2026-12-29T15:18:47.898Z",
-  "player_count": 24,
+  "updated_at": "2026-12-30T14:37:29.677Z",
+  "player_count": 25,
   "players": [
     {
       "player_id": "mhl-4069",
@@ -527,6 +527,32 @@
       },
       "hockeytech_id": "2723",
       "person_id": "3150",
+      "flags": [
+        "ht-played-major-junior"
+      ]
+    },
+    {
+      "player_id": "mhl-3073",
+      "number": "28",
+      "first_name": "Logan",
+      "last_name": "Roop",
+      "name": "Logan Roop",
+      "position": "LW",
+      "height": "6'3",
+      "height_inches": 75,
+      "weight": 185,
+      "shoots": "L",
+      "birth_year": 2007,
+      "age": 19,
+      "hometown": "Brookfield, NS",
+      "birthplace": "Brookfield, NS, ",
+      "rookie": false,
+      "veteran": false,
+      "headshot": "assets/headshots/Summerside-Capitals/28-logan-roop.jpg",
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3073.jpg",
+      "stats": {},
+      "hockeytech_id": "3073",
+      "person_id": "3591",
       "flags": [
         "ht-played-major-junior"
       ]
