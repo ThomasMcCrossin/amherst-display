@@ -104,9 +104,15 @@ CREATE TABLE standings (
 
 -- Video. Never the video itself: where it is, how long, and its checksum.
 CREATE TABLE stream_leads (                    -- who has a stream, including 'looked, found none'
-    id INTEGER PRIMARY KEY, organization TEXT REFERENCES organizations, venue TEXT, url TEXT,
+    id INTEGER PRIMARY KEY, organization TEXT REFERENCES organizations, venue TEXT,
+    game TEXT REFERENCES games, url TEXT,
+    platform TEXT CHECK (platform IN ('youtube', 'facebook', 'livebarn', 'hudl', 'club_site', 'other')),
+    kind TEXT CHECK (kind IN ('live', 'recorded', 'channel')),
+    access TEXT CHECK (access IN ('public', 'login', 'paywall')),
+    confidence TEXT CHECK (confidence IN ('confirmed', 'likely', 'possible')),
     status TEXT NOT NULL CHECK (status IN ('found', 'none_found', 'refused', 'unknown')), checked_at INTEGER NOT NULL, note TEXT,
-    CHECK (organization IS NOT NULL OR venue IS NOT NULL), CHECK (status <> 'found' OR url IS NOT NULL)
+    CHECK (organization IS NOT NULL OR venue IS NOT NULL OR game IS NOT NULL),
+    CHECK (status <> 'found' OR url IS NOT NULL)
 ) STRICT;
 CREATE TABLE media (                           -- one recording; it can hold several games, or part of one
     id TEXT PRIMARY KEY,                       -- its sha256, or 'lost:<game>' when the file went before it was hashed

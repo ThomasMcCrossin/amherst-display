@@ -5,7 +5,7 @@ import time
 
 import pytest
 
-from hockey_db import build, facts, queries
+from hockey_db import build, export, facts, queries
 from hockey_db.store import Db
 
 NOW = 1_763_200_000   # Nov 2025, realistic timestamp for readable dates
@@ -291,10 +291,16 @@ def test_strict_privacy_no_person_tables_read_and_no_sentinel_names_emitted(stor
     store.put("rosters", team="owls", person=p3, number=30, position="G", as_of=NOW - 4 * DAY)
     store.put("appearances", game="ccmha:m1", person=p5, team="owls", number=12, position="D",
               goals=2, assists=1, pim=0)
-    store.put("events", id="ccmha:m1:goal:1", game="ccmha:m1", kind="goal", team="hawks", period=1, source="grayjay")
+    store.put("events", id="ccmha:m1:goal:1", game="ccmha:m1", kind="goal", team="hawks", period=1,
+              clock_s=240, clock_dir="down", elapsed_s=360, source="grayjay")
     store.cast("ccmha:m1:goal:1", "scorer", p1, "hawks")
     store.cast("ccmha:m1:goal:1", "assist1", p2, "hawks")
     store.cast("ccmha:m1:goal:1", "goalie", p3, "owls")
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 200,
+              gp=3, w=3, l=0, t=0, otl=0, pts=6, gf=15, ga=3)
+    store.put("stream_leads", organization="hawks", url="https://youtube.com/@hawks-test",
+              platform="youtube", kind="channel", access="public", confidence="likely",
+              status="found", checked_at=NOW - 100, note="public channel")
     store.db.commit()
 
     forbidden = {
@@ -318,15 +324,17 @@ def test_strict_privacy_no_person_tables_read_and_no_sentinel_names_emitted(stor
     db = build.read_only(tmp_path / "hockey.sqlite")
     try:
         db.set_authorizer(authorizer)
-        card = facts.game_facts(db, "ccmha:up")
+        card = facts.game_facts(db, "ccmha:up", now=NOW)
+        fin = facts.game_facts(db, "ccmha:m1", now=NOW)
         feed = facts.upcoming_facts(db, NOW)
     finally:
         db.close()
 
     assert touched == set()
     assert card is not None and len(card["facts"]) > 0
+    assert fin is not None and len(fin["goals"]) == 1
     assert len(feed["games"]) == 1
-    payload = json.dumps(card) + json.dumps(feed)
+    payload = json.dumps(card) + json.dumps(fin) + json.dumps(feed)
     for name in sentinels:
         assert name not in payload
 
@@ -397,3 +405,217 @@ def test_an_old_minor_table_is_not_shown_as_the_record(store, tmp_path, days, so
     store.db.execute("UPDATE games SET starts_at = ? WHERE id = 'ccmha:up'", (int(time.time()) + DAY,))
     [record] = by_topic(ask_game(store, tmp_path, "ccmha:up"), "team-record", "home")
     assert record["evidence"]["record_from"] == source
+
+
+def test_video_leads_unchecked_none_found_and_precedence(store, tmp_path):
+    for extra in ("bears", "wolves"):
+        store.put("organizations", slug=extra, name=extra.title())
+        store.put("teams", id=extra, season="2026-27", division="U11-C", organization=extra, name=extra.title())
+    game(store, "ccmha:none", NOW + DAY, home="bears", away="wolves", venue="Other Rink")
+    game(store, "ccmha:checked", NOW + DAY, home="foxes", away="lynx", venue="Checked Rink")
+    game(store, "ccmha:found", NOW + DAY, home="hawks", away="lynx", venue="Amherst Stadium - Ice 1")
+
+    store.put("stream_leads", venue="Checked Rink", status="none_found", checked_at=NOW - 50,
+              note="searched public channels")
+    store.put("stream_leads", venue="Amherst Stadium", url="https://watch.livebarn.com/en/venue/test",
+              status="found", checked_at=NOW - 40, note="rink camera subscription")
+    store.put("stream_leads", organization="hawks", url="https://youtube.com/@hawks-minor",
+              platform="youtube", kind="channel", access="public", confidence="likely",
+              status="found", checked_at=NOW - 30, note="club youtube channel")
+    store.put("stream_leads", game="ccmha:found", url="https://youtube.com/@hawks-minor",
+              platform="youtube", kind="recorded", access="public", confidence="confirmed",
+              status="found", checked_at=NOW - 20, note="exact game replay")
+
+    unchecked = ask_game(store, tmp_path, "ccmha:none")
+    assert unchecked["video"] == []
+    assert unchecked["video_checked_at"] is None
+
+    checked = ask_game(store, tmp_path, "ccmha:checked")
+    assert checked["video"] == []
+    assert checked["video_checked_at"] == NOW - 50
+
+    found = ask_game(store, tmp_path, "ccmha:found")
+    assert found["video_checked_at"] == NOW - 20
+    assert found["video"] == [
+        {
+            "platform": "youtube",
+            "url": "https://youtube.com/@hawks-minor",
+            "kind": "recorded",
+            "access": "public",
+            "confidence": "confirmed",
+            "evidence": "game lead (youtube, recorded, public, confirmed)",
+            "checked_at": NOW - 20,
+        },
+        {
+            "platform": "livebarn",
+            "url": "https://watch.livebarn.com/en/venue/test",
+            "kind": "channel",
+            "access": "paywall",
+            "confidence": "possible",
+            "evidence": "venue lead (livebarn, channel, paywall, possible)",
+            "checked_at": NOW - 40,
+        },
+    ]
+
+
+def test_video_leads_scoping_unknown_retraction_and_no_free_text_note(store, tmp_path):
+    game(store, "ccmha:g1", NOW + DAY, home="hawks", away="owls", venue="Rink A")
+    game(store, "ccmha:g2", NOW + DAY, home="hawks", away="foxes", venue="Rink A")
+    game(store, "ccmha:g3", NOW + DAY, home="lynx", away="foxes", venue="Rink B")
+
+    # A game+club lead applies ONLY to g1, not g2.
+    store.put("stream_leads", game="ccmha:g1", organization="hawks",
+              url="https://youtube.com/watch?v=only-g1", platform="youtube",
+              kind="recorded", access="public", confidence="confirmed",
+              status="found", checked_at=NOW - 50, note="PrivateSurname should never leak")
+    # Retract an older found URL with a newer refused row.
+    store.put("stream_leads", organization="hawks", url="https://youtube.com/@old-hawks",
+              platform="youtube", kind="channel", access="public", confidence="likely",
+              status="found", checked_at=NOW - 60, note="old")
+    store.put("stream_leads", organization="hawks", url="https://youtube.com/@old-hawks",
+              status="refused", checked_at=NOW - 30, note="withdrawn")
+    # A scope-wide none_found clears an older found URL in the same club scope.
+    store.put("stream_leads", organization="owls", url="https://youtube.com/@old-owls",
+              status="found", checked_at=NOW - 80, note="old owls")
+    store.put("stream_leads", organization="owls", status="none_found", checked_at=NOW - 20, note="cleared")
+    # An unknown lead alone does NOT mark g3 as checked.
+    store.put("stream_leads", organization="lynx", status="unknown", checked_at=NOW - 10, note="not checked")
+    # A club+venue lead matches only when BOTH club and venue match.
+    store.put("stream_leads", organization="hawks", venue="Rink B",
+              url="https://youtube.com/watch?v=hawks-at-b", platform="youtube",
+              kind="channel", access="public", confidence="likely",
+              status="found", checked_at=NOW - 15, note="club at rink b")
+    # Clearing club scope must not hide the same URL still active on venue scope.
+    store.put("stream_leads", venue="Rink B", url="https://youtube.com/@shared-rink-b",
+              platform="youtube", kind="channel", access="public", confidence="likely",
+              status="found", checked_at=NOW - 90, note="rink b")
+    store.put("stream_leads", organization="lynx", url="https://youtube.com/@shared-rink-b",
+              status="found", checked_at=NOW - 70, note="lynx copy")
+    store.put("stream_leads", organization="lynx", status="none_found", checked_at=NOW - 5, note="clear lynx")
+
+    g1 = ask_game(store, tmp_path, "ccmha:g1")
+    assert [v["url"] for v in g1["video"]] == ["https://youtube.com/watch?v=only-g1"]
+    assert "PrivateSurname" not in json.dumps(g1)
+
+    g2 = ask_game(store, tmp_path, "ccmha:g2")
+    assert g2["video"] == []
+    assert g2["video_checked_at"] == NOW - 30
+
+    g3 = ask_game(store, tmp_path, "ccmha:g3")
+    assert [v["url"] for v in g3["video"]] == ["https://youtube.com/@shared-rink-b"]
+    assert g3["video_checked_at"] == NOW - 5
+
+    for extra in ("bears", "wolves"):
+        store.put("organizations", slug=extra, name=extra.title())
+        store.put("teams", id=extra, season="2026-27", division="U11-C", organization=extra, name=extra.title())
+    game(store, "ccmha:g4", NOW + DAY, home="bears", away="wolves", venue="Rink C")
+    store.put("stream_leads", organization="bears", status="unknown", checked_at=NOW - 10, note="not checked")
+    g4 = ask_game(store, tmp_path, "ccmha:g4")
+    assert g4["video"] == []
+    assert g4["video_checked_at"] is None
+
+
+def test_league_standings_duplicate_division_ranks_fall_back_to_overall_ranks(store, tmp_path):
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 100,
+              gp=5, w=4, l=1, t=0, otl=0, pts=8, gf=20, ga=8, division="North", division_rank=1)
+    store.put("standings", source="ccmha", league="U11-C", team="owls", as_of=NOW - 100,
+              gp=5, w=3, l=2, t=0, otl=0, pts=6, gf=15, ga=10, division="South", division_rank=1)
+    game(store, "ccmha:div", NOW + DAY)
+    league = ask_game(store, tmp_path, "ccmha:div")["league"]
+    assert [(r["name"], r["rank"]) for r in league["standings"]] == [("Hawks U11-C", 1), ("Owls U11-C", 2)]
+
+
+def test_league_standings_ranked_branded_opaque_and_stale_handling(store, tmp_path):
+    store.db.execute("UPDATE teams SET name = 'Hawks - SecretSurname' WHERE id = 'hawks'")
+    store.db.execute("UPDATE organizations SET name = 'Hawks - SecretSurname' WHERE slug = 'hawks'")
+    store.put("brands", team="hawks", primary="#112233", secondary="#FFFFFF", logo_path="logos/hawks.png")
+    store.put("standings", source="ccmha", league="U11-C", team="owls", as_of=NOW - 500,
+              gp=5, w=3, l=1, t=1, otl=0, pts=7, gf=18, ga=10)
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 500,
+              gp=5, w=4, l=1, t=0, otl=0, pts=8, gf=22, ga=9)
+    store.put("standings", source="ccmha", league="U11-C", team="foxes", as_of=NOW - 500,
+              gp=5, w=3, l=1, t=1, otl=0, pts=7, gf=15, ga=11)
+    game(store, "ccmha:up", NOW + DAY)
+    game(store, "ccmha:u9", NOW + DAY, league="U9-DEV")
+    game(store, "ccmha:old", NOW + DAY, league="U13-C")
+    store.put("standings", source="ccmha", league="U13-C", team="hawks", as_of=NOW - 10 * DAY,
+              gp=4, w=2, l=2, t=0, otl=0, pts=4, gf=10, ga=10)
+
+    card = ask_game(store, tmp_path, "ccmha:up")
+    league = card["league"]
+    assert league["name"] == "U11-C"
+    assert league["standings_as_of"] == NOW - 500
+    assert [r["name"] for r in league["standings"]] == ["Hawks U11-C", "Owls U11-C", "Foxes U11-C"]
+    assert [r["rank"] for r in league["standings"]] == [1, 2, 3]
+    assert league["standings"][0]["team"].startswith("team-")
+    assert league["standings"][0]["primary"] == "#112233"
+    assert league["standings"][0]["secondary"] == "#FFFFFF"
+    assert league["standings"][0]["logo_path"] == "logos/hawks.png"
+    assert "SecretSurname" not in json.dumps(league)
+
+    assert ask_game(store, tmp_path, "ccmha:u9")["league"] == {
+        "name": "U9-DEV", "standings_as_of": None, "standings": [],
+    }
+    store.db.commit()
+    stale = queries._ask(tmp_path, lambda db: facts.game_facts(db, "ccmha:old", now=NOW))
+    assert stale["league"] == {"name": "U13-C", "standings_as_of": None, "standings": []}
+
+
+def test_goals_only_on_final_games_with_clock_direction_and_no_names(store, tmp_path):
+    game(store, "ccmha:fin", NOW - DAY, home="hawks", away="owls", score=(2, 1))
+    game(store, "ccmha:sched", NOW + DAY, home="hawks", away="owls")
+    p1 = store.person("grayjay", "g1", "HiddenScorer")
+    store.put("events", id="ccmha:fin:goal:2", game="ccmha:fin", kind="goal", team="owls",
+              period=2, clock_s=45, clock_dir="up", elapsed_s=45, source="ccmha")
+    store.put("events", id="ccmha:fin:goal:1", game="ccmha:fin", kind="goal", team="hawks",
+              period=1, clock_s=257, clock_dir="down", elapsed_s=343, source="ccmha")
+    store.put("events", id="ccmha:fin:goal:3", game="ccmha:fin", kind="goal", team="hawks",
+              period=1, clock_s=500, clock_dir="down", elapsed_s=100, source="ccmha")
+    store.cast("ccmha:fin:goal:1", "scorer", p1, "hawks")
+
+    fin = ask_game(store, tmp_path, "ccmha:fin")
+    assert fin["goals"] == [
+        {"period": 1, "clock": "8:20", "clock_s": 500, "clock_dir": "down", "clock_kind": "remaining",
+         "elapsed_s": 100, "side": "home"},
+        {"period": 1, "clock": "4:17", "clock_s": 257, "clock_dir": "down", "clock_kind": "remaining",
+         "elapsed_s": 343, "side": "home"},
+        {"period": 2, "clock": "0:45", "clock_s": 45, "clock_dir": "up", "clock_kind": "elapsed",
+         "elapsed_s": 45, "side": "away"},
+    ]
+    assert "HiddenScorer" not in json.dumps(fin)
+    assert ask_game(store, tmp_path, "ccmha:sched")["goals"] == []
+
+    # When period length is unknown (elapsed_s is NULL), goals sort by clock, not text id.
+    game(store, "ccmha:nolen", NOW - DAY, home="hawks", away="owls", score=(2, 1))
+    store.put("events", id="ccmha:nolen:goal:10", game="ccmha:nolen", kind="goal", team="hawks",
+              period=1, clock_s=500, clock_dir="down", elapsed_s=None, source="ccmha")
+    store.put("events", id="ccmha:nolen:goal:2", game="ccmha:nolen", kind="goal", team="owls",
+              period=1, clock_s=100, clock_dir="down", elapsed_s=None, source="ccmha")
+    nolen = ask_game(store, tmp_path, "ccmha:nolen")
+    assert [(g["clock"], g["side"]) for g in nolen["goals"]] == [("8:20", "home"), ("1:40", "away")]
+
+
+def test_export_write_feeds_includes_video_league_and_no_video_game(store, tmp_path):
+    game(store, "ccmha:with_video", NOW + 3600, home="hawks", away="owls")
+    game(store, "ccmha:no_video", NOW + 7200, home="foxes", away="lynx")
+    store.put("stream_leads", organization="hawks", url="https://youtube.com/@hawks-hockey",
+              platform="youtube", kind="channel", access="public", confidence="likely",
+              status="found", checked_at=NOW - 10, note="public club channel")
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 20,
+              gp=3, w=2, l=1, t=0, otl=0, pts=4, gf=12, ga=6)
+    store.db.commit()
+
+    exports_dir = tmp_path / "exports"
+    result = export.write_feeds(tmp_path / "hockey.sqlite", exports_dir, now=NOW)
+    assert result["minor_facts_games"] == 2
+
+    feed = json.loads((exports_dir / "minor-facts.json").read_text())
+    assert feed["schema"] == "hockey_minor_facts_feed/v1"
+    by_id = {g["game"]["id"]: g for g in feed["games"]}
+    assert by_id["ccmha:with_video"]["video"][0]["platform"] == "youtube"
+    assert by_id["ccmha:with_video"]["video_checked_at"] == NOW - 10
+    assert by_id["ccmha:with_video"]["league"]["standings"][0]["rank"] == 1
+    assert by_id["ccmha:with_video"]["goals"] == []
+    assert by_id["ccmha:no_video"]["video"] == []
+    assert by_id["ccmha:no_video"]["video_checked_at"] is None
+    assert len(by_id["ccmha:no_video"]["league"]["standings"]) == 1

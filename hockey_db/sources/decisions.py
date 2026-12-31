@@ -8,9 +8,14 @@ import json
 import sqlite3
 import time
 from pathlib import Path
+from urllib.parse import urlparse
 
 NAME = "decisions/decisions.jsonl"
 STATUSES = ("found", "none_found", "refused", "unknown")
+PLATFORMS = ("youtube", "facebook", "livebarn", "hudl", "club_site", "other")
+VIDEO_KINDS = ("live", "recorded", "channel")
+VIDEO_ACCESS = ("public", "login", "paywall")
+VIDEO_CONFIDENCE = ("confirmed", "likely", "possible")
 SHARED_GAME = "SELECT 1 FROM appearances a JOIN appearances b USING (game) WHERE a.person = ? AND b.person = ?"
 PERSON = "SELECT person FROM person_ids WHERE source = ? AND external_id = ?"
 
@@ -75,7 +80,8 @@ def load_games(db, archive) -> None:
 def load(db, archive) -> None:
     """Same-person choices and stream leads, once every source is in."""
     rows = read(archive)
-    for game in same_games(rows).values():
+    moved = same_games(rows)
+    for game in moved.values():
         if db.one("SELECT 1 FROM games WHERE id = ?", game) is None:
             raise ValueError("a same-game decision names a game that is not in the data")
     for x in rows:
@@ -84,7 +90,15 @@ def load(db, archive) -> None:
         elif x["what"] == "stream":
             if x.get("club") and db.one("SELECT 1 FROM organizations WHERE slug = ?", x["club"]) is None:
                 raise ValueError("a stream decision names a club that is not in the data")
-            db.put("stream_leads", organization=x.get("club"), venue=x.get("venue"), url=x.get("url"),
+            game_id = x.get("game")
+            if game_id:
+                if ":" in game_id:
+                    game_id = moved.get(tuple(game_id.split(":", 1)), game_id)
+                if db.one("SELECT 1 FROM games WHERE id = ?", game_id) is None:
+                    raise ValueError("a stream decision names a game that is not in the data")
+            db.put("stream_leads", organization=x.get("club"), venue=x.get("venue"), game=game_id,
+                   url=x.get("url"), platform=x.get("platform"), kind=x.get("kind"),
+                   access=x.get("access"), confidence=x.get("confidence"),
                    status=x["status"], checked_at=x["checked_at"], note=x.get("note"))
 
 
@@ -119,11 +133,16 @@ def add_commands(commands) -> None:
     person.add_argument("--keep", required=True, type=_source_id, metavar="SOURCE:ID")
     person.add_argument("--same-as", required=True, type=_source_id, metavar="SOURCE:ID")
 
-    stream = kinds.add_parser("stream", help="who has a stream of a club's or a venue's games")
+    stream = kinds.add_parser("stream", help="who has a stream of a club's, venue's, or game's video")
     stream.add_argument("--status", required=True, choices=STATUSES)
     stream.add_argument("--club", help="the club's slug")
     stream.add_argument("--venue")
+    stream.add_argument("--game", help="specific game id, '<source>:<id>'")
     stream.add_argument("--url")
+    stream.add_argument("--platform", choices=PLATFORMS)
+    stream.add_argument("--kind", choices=VIDEO_KINDS)
+    stream.add_argument("--access", choices=VIDEO_ACCESS)
+    stream.add_argument("--confidence", choices=VIDEO_CONFIDENCE)
     stream.add_argument("--note", help="about the stream only: never write a person's name here")
 
     for command, make in ((game, _game_row), (person, _person_row), (stream, _stream_row)):
@@ -191,13 +210,26 @@ def _person_row(args, live):
     return row, None
 
 
+def _valid_http_url(url: str) -> bool:
+    try:
+        parsed = urlparse(url)
+    except ValueError:
+        return False
+    return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+
+
 def _stream_row(args, live):
-    given = {key: getattr(args, key) for key in ("club", "venue", "url", "note") if getattr(args, key)}
+    fields = ("club", "venue", "game", "url", "platform", "kind", "access", "confidence", "note")
+    given = {key: getattr(args, key) for key in fields if getattr(args, key)}
     row = {"what": "stream", **given, "status": args.status}
-    if not (args.club or args.venue):
-        return row, "give --club or --venue"
+    if not (args.club or args.venue or args.game):
+        return row, "give --club, --venue, or --game"
     if args.status == "found" and not args.url:
         return row, "a found stream needs --url"
+    if args.url and not _valid_http_url(args.url):
+        return row, "stream url must be a valid http or https URL"
     if args.club and not _has(live, "SELECT 1 FROM organizations WHERE slug = ?", args.club):
         return row, "there is no club with this slug"
+    if args.game and not _has(live, "SELECT 1 FROM games WHERE id = ?", args.game):
+        return row, "there is no game with this id"
     return row, None

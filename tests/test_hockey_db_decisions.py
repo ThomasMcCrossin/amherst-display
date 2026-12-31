@@ -105,15 +105,34 @@ def test_decide_checks_the_live_database_then_appends(monkeypatch, tmp_path):
     assert run("stream", "--status", "unknown", "--club", "nowhere")["status"] == "refused"
     assert run("same-game", "--source", "mhl", "--id", "2", "--game", "mhl:1") == {"status": "ok", "line": 1}
     assert run("stream", "--status", "none_found", "--venue", "Rink") == {"status": "ok", "line": 2}
+    assert run("stream", "--status", "found", "--game", "mhl:9", "--url", "https://example.test/v")["status"] == "refused"
+    assert run("stream", "--status", "found", "--venue", "Rink", "--url", "javascript:alert(1)")["status"] == "refused"
+    assert run("stream", "--status", "found", "--venue", "Rink", "--url", "https://[bad")["status"] == "refused"
+    assert run("stream", "--status", "found", "--game", "mhl:1", "--url", "https://youtube.com/watch?v=abc",
+               "--platform", "youtube", "--kind", "recorded", "--access", "public", "--confidence", "confirmed",
+               "--note", "verified replay") == {"status": "ok", "line": 3}
+    assert run("stream", "--status", "found", "--game", "mhl:2", "--url", "https://youtube.com/watch?v=merged",
+               "--platform", "youtube", "--kind", "recorded", "--access", "public", "--confidence", "likely",
+               "--note", "before merge") == {"status": "ok", "line": 4}
 
-    first, second = [json.loads(x) for x in (tmp_path / "sources" / decisions.NAME).read_text().splitlines()]
+    first, second, third, fourth = [json.loads(x) for x in (tmp_path / "sources" / decisions.NAME).read_text().splitlines()]
     assert (first["what"], first["source"], first["id"], first["game"], first["by"]) == (
         "same_game", "mhl", "2", "mhl:1", "tester")
+    assert (third["game"], third["platform"], third["kind"], third["access"], third["confidence"]) == (
+        "mhl:1", "youtube", "recorded", "public", "confirmed")
+    assert fourth["game"] == "mhl:2"
     db = Db(tmp_path / "x.sqlite")
-    game(db, "1")
-    decisions.load(db, Archive(tmp_path / "sources"))
-    lead = db.db.execute("SELECT venue, status, checked_at FROM stream_leads").fetchone()
-    assert tuple(lead) == ("Rink", "none_found", second["checked_at"])
+    with db.db:
+        decisions.load_games(db, Archive(tmp_path / "sources"))
+        game(db, "1")
+        decisions.load(db, Archive(tmp_path / "sources"))
+    leads = db.db.execute("SELECT venue, game, status, platform, kind, access, confidence, checked_at "
+                          "FROM stream_leads ORDER BY id").fetchall()
+    assert tuple(leads[0]) == ("Rink", None, "none_found", None, None, None, None, second["checked_at"])
+    assert tuple(leads[1]) == (None, "mhl:1", "found", "youtube", "recorded", "public", "confirmed",
+                               third["checked_at"])
+    assert tuple(leads[2]) == (None, "mhl:1", "found", "youtube", "recorded", "public", "likely",
+                               fourth["checked_at"])
 
 
 def move(ref, to):
