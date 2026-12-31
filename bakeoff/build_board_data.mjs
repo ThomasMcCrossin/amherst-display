@@ -34,13 +34,25 @@ fs.mkdirSync(RAW, { recursive: true });
 
 let live = 0;
 const source_fetched_at = {};
-/** Cached fetch. ttl: ms, or Infinity for immutable data. */
-async function get(name, params, ttl = TTL_MS) {
+const isBoxOfficialFinal = box =>
+  String(box?.details?.final) === '1' && /^final\b/i.test(String(box?.details?.status || '').trim());
+
+/** Cached fetch. ttl: ms, or Infinity for immutable data (optionally validated before freezing). */
+async function get(name, params, ttl = TTL_MS, validateImmutable = null) {
   const file = path.join(RAW, `${name}.json`);
   const cached = fs.statSync(file, { throwIfNoEntry: false });
-  if (!REFRESH && cached && (ttl === Infinity || Date.now() - cached.mtimeMs < ttl)) {
-    source_fetched_at[name] = cached.mtime.toISOString();
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!REFRESH && cached) {
+    const age = Date.now() - cached.mtimeMs;
+    if (ttl === Infinity) {
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (!validateImmutable || validateImmutable(data) || age < 60e3) {
+        source_fetched_at[name] = cached.mtime.toISOString();
+        return data;
+      }
+    } else if (age < ttl) {
+      source_fetched_at[name] = cached.mtime.toISOString();
+      return JSON.parse(fs.readFileSync(file, 'utf8'));
+    }
   }
   if (live++) await sleep(DELAY_MS);
   const data = await request(params);
@@ -48,7 +60,8 @@ async function get(name, params, ttl = TTL_MS) {
   source_fetched_at[name] = fs.statSync(file).mtime.toISOString();
   return data;
 }
-const sv = (name, view, params = {}, ttl) => get(name, { feed: 'statviewfeed', view, site_id: config.site_id, season: SEASON, ...params }, ttl);
+const sv = (name, view, params = {}, ttl, validateImmutable = null) =>
+  get(name, { feed: 'statviewfeed', view, site_id: config.site_id, season: SEASON, ...params }, ttl, validateImmutable);
 const mk = (name, view, params = {}, ttl) => get(name, { feed: 'modulekit', view, ...params }, ttl);
 const rowsOf = data => statSections(data).flatMap(s => s.data.map(d => d.row));
 
@@ -83,8 +96,8 @@ if (staleFinalInSchedule) {
   scheduleRaw = moduleRows(await mk('schedule', 'schedule', { season_id: SEASON, team_id: TEAM_ID }, 0), 'Schedule');
 }
 const schedule = scheduleRaw.map(g => {
-  const official = isRawOfficialFinal(g);
   const sb = sbById.get(String(g.game_id));
+  const official = isRawOfficialFinal(g) && (!sb || sb.GameStatus !== '3');
   if (sb && sbIsFinal(sb) && !isFinal(g)) {
     return {
       ...g,
@@ -95,7 +108,7 @@ const schedule = scheduleRaw.map(g => {
       visiting_goal_count: sb.VisitorGoals ?? g.visiting_goal_count,
       overtime: sbIsOt(sb) ? '1' : g.overtime,
       shootout: sbIsSo(sb) ? (g.shootout && g.shootout !== '0' ? g.shootout : '1') : g.shootout,
-      _official_final: official && sb.GameStatus === '4',
+      _official_final: false,
     };
   }
   return { ...g, _official_final: official };
@@ -126,7 +139,7 @@ const nextRaw = pending[0] ?? null;
 const boxes = new Map();
 for (const g of finals) {
   const boxTtl = g._official_final ? Infinity : 60e3;
-  boxes.set(g.game_id, await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, boxTtl));
+  boxes.set(g.game_id, await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, boxTtl, isBoxOfficialFinal));
 }
 
 const startedGoalie = side => side?.goalies?.find(x => x.starting === 1) ?? null;
@@ -206,7 +219,7 @@ if (nextRaw) {
   const oppSched = moduleRows(await mk(`schedule_opp_${oppId}`, 'schedule', { season_id: SEASON, team_id: oppId }), 'Schedule').filter(isFinal).sort(byStart).slice(-5);
   const oppStarts = [];
   for (const g of oppSched) {
-    const box = await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, Infinity);
+    const box = await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, Infinity, isBoxOfficialFinal);
     const side = g.home_team === String(oppId) ? box.homeTeam : box.visitingTeam;
     const s = startedGoalie(side);
     if (s) oppStarts.push({ date: g.date_played, game_id: Number(g.game_id), id: s.info.id, name: `${s.info.firstName} ${s.info.lastName}`, sa: s.stats.shotsAgainst, ga: s.stats.goalsAgainst });
