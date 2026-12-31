@@ -2,7 +2,7 @@
 
 Strict privacy rule: children play in minor hockey. Nothing here queries people, person_ids,
 rosters, appearances, event_people, or shown_* views. Only games, teams, brands, standings,
-organizations and source_files are read. Teams are called by club and division, never by the source's
+organizations, events (period, clock, and team only), stream_leads and source_files are read. Teams are called by club and division, never by the source's
 team name, which can carry a person's surname.
 """
 
@@ -13,6 +13,7 @@ import hashlib
 import re
 import sqlite3
 import time
+from urllib.parse import urlparse
 
 from hockey_db import queries
 from hockey_db.clocks import HALIFAX
@@ -25,14 +26,19 @@ MIN_SCORING_GP = 3
 MIN_SCORING_GPG = 3.0
 
 
-def game_facts(db: sqlite3.Connection, game_id: str) -> dict | None:
+def game_facts(db: sqlite3.Connection, game_id: str, *, now: int | None = None) -> dict | None:
     """Grounded, team-level, positive-only pregame facts for one game, or None if not found."""
-    card = queries.matchup(db, game_id)
+    card = queries.matchup(db, game_id, now=now)
     if card is None:
         return None
     game = card["game"]
     home, away = card["home"], card["away"]
-    home["name"], away["name"] = _label(db, home["team"]), _label(db, away["team"])
+    home_raw, away_raw = home["team"], away["team"]
+    home_org, away_org = (
+        db.execute("SELECT organization FROM teams WHERE id = ?", (team,)).fetchone()[0]
+        for team in (home_raw, away_raw)
+    )
+    home["name"], away["name"] = _label(db, home_raw), _label(db, away_raw)
     if home["name"] == away["name"]:
         away["name"] += " (visitors)"
     for side in (home, away):   # a source's short name can end ' - Surname' too
@@ -57,6 +63,10 @@ def game_facts(db: sqlite3.Connection, game_id: str) -> dict | None:
         if pace_fact is not None:
             facts.append(pace_fact)
 
+    video, video_checked_at = _video_leads(db, game_id, home_org, away_org, game["venue"])
+    league = _league_standings(db, game, now=now)
+    goals = _game_goals(db, game_id, game["status"], home_raw, away_raw)
+
     for side in (home, away):   # a source's team id can be built from its name
         side["team"], side["brand_from"] = _opaque(side["team"]), _opaque(side["brand_from"])
 
@@ -67,6 +77,10 @@ def game_facts(db: sqlite3.Connection, game_id: str) -> dict | None:
         "home": home,
         "away": away,
         "facts": facts,
+        "video": video,
+        "video_checked_at": video_checked_at,
+        "league": league,
+        "goals": goals,
     }
 
 
@@ -80,7 +94,7 @@ def upcoming_facts(db: sqlite3.Connection, now: int, venue: str = queries.STADIU
           AND instr(lower(venue), lower(?))
         ORDER BY starts_at, id
         LIMIT ?""", (now - queries.STILL_ON_S, venue, max(limit, 0))).fetchall()
-    games = [card for row in rows if (card := game_facts(db, row["id"])) is not None]
+    games = [card for row in rows if (card := game_facts(db, row["id"], now=now)) is not None]
     as_of = db.execute("SELECT MAX(captured_at) FROM source_files").fetchone()[0]
     return {
         "schema": SCHEMA_FEED,
@@ -101,6 +115,190 @@ def _label(db: sqlite3.Connection, team: str) -> str:
 
 def _opaque(team: str | None) -> str | None:
     return team and "team-" + hashlib.sha256(team.encode()).hexdigest()[:12]
+
+
+def _host_matches(host: str, domains: tuple[str, ...]) -> bool:
+    return any(host == domain or host.endswith("." + domain) for domain in domains)
+
+
+def _infer_platform(url: str) -> str:
+    try:
+        host = (urlparse(url).hostname or "").lower()
+    except ValueError:
+        return "other"
+    if _host_matches(host, ("youtube.com", "youtu.be")):
+        return "youtube"
+    if _host_matches(host, ("facebook.com", "fb.watch")):
+        return "facebook"
+    if _host_matches(host, ("livebarn.com",)):
+        return "livebarn"
+    if _host_matches(host, ("hudl.com",)):
+        return "hudl"
+    return "other"
+
+
+def _infer_access(platform: str) -> str:
+    return "paywall" if platform in ("livebarn", "hudl") else "public"
+
+
+def _lead_scope(row: sqlite3.Row, game_id: str) -> tuple[str, str]:
+    if row["game"] == game_id:
+        return ("game", row["game"])
+    if row["organization"] is not None:
+        return ("club", row["organization"])
+    return ("venue", (row["venue"] or "").lower())
+
+
+def _video_leads(db: sqlite3.Connection, game_id: str, home_org: str, away_org: str,
+                 venue: str | None) -> tuple[list[dict], int | None]:
+    """Team-, venue-, or game-level video leads from stream_leads (no person tables or free-text notes emitted)."""
+    rows = db.execute("""
+        SELECT id, game, organization, venue, url, platform, kind, access, confidence, status, checked_at
+        FROM stream_leads
+        WHERE game = ?
+           OR (game IS NULL
+               AND (organization IS NOT NULL OR venue IS NOT NULL)
+               AND (organization IS NULL OR organization IN (?, ?))
+               AND (venue IS NULL OR (venue != '' AND ? IS NOT NULL AND instr(lower(?), lower(venue)) > 0)))
+        ORDER BY checked_at DESC, id DESC""", (game_id, home_org, away_org, venue, venue)).fetchall()
+    if not rows:
+        return [], None
+    checked_rows = [row for row in rows if row["status"] != "unknown"]
+    checked_at = max((row["checked_at"] for row in checked_rows), default=None)
+
+    # Newest row wins per URL (so a later none_found/refused withdraws an older found URL),
+    # and a newer scope-wide none_found/refused (url IS NULL) clears older found URLs in that same scope.
+    url_decided: set[str] = set()
+    cleared_scopes: set[tuple[str, str]] = set()
+    scope_rank = {"game": 0, "club": 1, "venue": 2}
+    kept: list[tuple[int, int, int, dict]] = []
+    for row in checked_rows:
+        scope = _lead_scope(row, game_id)
+        url = row["url"]
+        if not url:
+            if row["status"] in ("none_found", "refused"):
+                cleared_scopes.add(scope)
+            continue
+        if url in url_decided:
+            continue
+        if row["status"] != "found":
+            url_decided.add(url)
+            continue
+        if scope in cleared_scopes:
+            continue
+        url_decided.add(url)
+        platform = row["platform"] or _infer_platform(url)
+        kind = row["kind"] or ("recorded" if row["game"] else "channel")
+        access = row["access"] or _infer_access(platform)
+        confidence = row["confidence"] or "possible"
+        kept.append((
+            scope_rank[scope[0]],
+            -row["checked_at"],
+            -row["id"],
+            {
+                "platform": platform,
+                "url": url,
+                "kind": kind,
+                "access": access,
+                "confidence": confidence,
+                "evidence": f"{scope[0]} lead ({platform}, {kind}, {access}, {confidence})",
+                "checked_at": row["checked_at"],
+            },
+        ))
+    kept.sort(key=lambda item: item[:3])
+    return [item[3] for item in kept], checked_at
+
+
+def _league_standings(db: sqlite3.Connection, game: dict, *, now: int | None = None) -> dict:
+    """Latest current team-level standings table for the game's source and league."""
+    league = game["league"]
+    source = game["id"].split(":", 1)[0]
+    before = game["starts_at"] if game["starts_at"] is not None else 2**62
+    at = int(time.time()) if now is None else now
+    oldest = min(before, at) - (queries.TABLE_STALE_S if league == "MHL" else queries.MINOR_STALE_S)
+    as_of = db.execute("""
+        SELECT MAX(as_of) FROM standings
+        WHERE source = ? AND league IN (?, ?) AND as_of < ? AND as_of BETWEEN ? AND ?""",
+        (source, league, league.removeprefix("Bluenose "), before, oldest, at + queries.AHEAD_S)).fetchone()[0]
+    if as_of is None:
+        return {"name": league, "standings_as_of": None, "standings": []}
+    rows = db.execute("""
+        SELECT s.team, s.gp, s.w, s.l, s.t, s.otl, s.pts, s.gf, s.ga, s.division_rank,
+               t.organization, t.season
+        FROM standings s JOIN teams t ON t.id = s.team
+        WHERE s.source = ? AND s.league IN (?, ?) AND s.as_of = ?""",
+        (source, league, league.removeprefix("Bluenose "), as_of)).fetchall()
+    items = []
+    for row in rows:
+        name = _label(db, row["team"])
+        brand = queries._brand(db, row["team"], {"organization": row["organization"], "season": row["season"]})
+        items.append((row, name, brand))
+    use_source_rank = (
+        bool(items)
+        and all(item[0]["division_rank"] is not None for item in items)
+        and len({item[0]["division_rank"] for item in items}) == len(items)
+    )
+    if use_source_rank:
+        items.sort(key=lambda item: (item[0]["division_rank"], item[1]))
+    else:
+        items.sort(key=lambda item: (-item[0]["pts"], -item[0]["w"], -(item[0]["gf"] - item[0]["ga"]),
+                                     -item[0]["gf"], item[1]))
+    standings = []
+    for idx, (row, name, brand) in enumerate(items, 1):
+        standings.append({
+            "team": _opaque(row["team"]),
+            "name": name,
+            "rank": row["division_rank"] if use_source_rank else idx,
+            "gp": row["gp"],
+            "w": row["w"],
+            "l": row["l"],
+            "t": row["t"],
+            "otl": row["otl"],
+            "pts": row["pts"],
+            "gf": row["gf"],
+            "ga": row["ga"],
+            "primary": brand["primary"],
+            "secondary": brand["secondary"],
+            "logo_path": brand["logo_path"],
+        })
+    return {"name": league, "standings_as_of": as_of, "standings": standings}
+
+
+def _clock_text(clock_s: int | None) -> str | None:
+    if clock_s is None:
+        return None
+    return f"{clock_s // 60}:{clock_s % 60:02d}"
+
+
+def _game_goals(db: sqlite3.Connection, game_id: str, status: str, home_raw: str, away_raw: str) -> list[dict]:
+    """Period, clock, and scoring side for goals in a finished game. Never reads event_people."""
+    if status != "final":
+        return []
+    rows = db.execute("""
+        SELECT period, clock_s, clock_dir, elapsed_s, team
+        FROM events
+        WHERE game = ? AND kind = 'goal'
+        ORDER BY period,
+                 elapsed_s IS NULL,
+                 elapsed_s,
+                 clock_s IS NULL,
+                 CASE clock_dir WHEN 'down' THEN -clock_s ELSE clock_s END,
+                 id""", (game_id,)).fetchall()
+    goals = []
+    for row in rows:
+        side = "home" if row["team"] == home_raw else "away" if row["team"] == away_raw else None
+        clock_dir = row["clock_dir"]
+        clock_kind = "remaining" if clock_dir == "down" else "elapsed" if clock_dir == "up" else None
+        goals.append({
+            "period": row["period"],
+            "clock": _clock_text(row["clock_s"]),
+            "clock_s": row["clock_s"],
+            "clock_dir": clock_dir,
+            "clock_kind": clock_kind,
+            "elapsed_s": row["elapsed_s"],
+            "side": side,
+        })
+    return goals
 
 
 def _short_date(ts: int) -> str:

@@ -81,7 +81,7 @@ Two players are never joined by name, and two listings are never treated as one 
 ```
 python3 -m hockey_db decide same-game --source SOURCE --id ID --game SOURCE:ID --by WHO
 python3 -m hockey_db decide same-person --keep SOURCE:ID --same-as SOURCE:ID --by WHO
-python3 -m hockey_db decide stream --status found|none_found|refused|unknown (--club SLUG | --venue NAME) --by WHO
+python3 -m hockey_db decide stream --status found|none_found|refused|unknown (--club SLUG | --venue NAME | --game SOURCE:ID) [--url URL] [--platform youtube|facebook|livebarn|hudl|club_site|other] [--kind live|recorded|channel] [--access public|login|paywall] [--confidence confirmed|likely|possible] [--note TEXT] --by WHO
 ```
 
 A `found` stream also needs `--url`. The next rebuild applies the decision. Decisions are lines in
@@ -212,6 +212,21 @@ scoring pace >= 3.0 GPG over >= 3 GP). Winless records are left out. A forfeit e
 the series nor the last meeting. Teams are named by club and division, not by the source's team name, and `team` is an
 opaque id. A minor hockey league table more than 7 days old is not used. Never queries `people`, `rosters`, `appearances`, or `event_people` — zero player names
 or IDs can appear.
+
+Each game object also includes additive fields:
+
+- `video`: list of `{platform, url, kind, access, confidence, evidence, checked_at}` from `stream_leads` (matching game,
+  or game-unscoped club/venue; newest decision per URL wins so a later `none_found`/`refused` withdraws an older URL, and
+  `evidence` is structured metadata rather than free-text notes), plus `video_checked_at` (`null` if never checked or only
+  `unknown`, Unix seconds otherwise). An empty list with a non-null `video_checked_at` means the game was checked and no
+  video was found.
+- `league`: `{name, standings_as_of, standings}` with team-level standings rows
+  `{team, name, rank, gp, w, l, t, otl, pts, gf, ga, primary, secondary, logo_path}` for the game's source and league
+  (within the 7-day staleness window; empty `standings` and `standings_as_of: null` otherwise). Team IDs are opaque hashes
+  and names are club + division only.
+- `goals`: for `status == "final"` games, `[{period, clock, clock_s, clock_dir, clock_kind, elapsed_s, side}]` sorted by
+  period and elapsed time (`clock_kind` is `"remaining"` when `clock_dir == "down"`, `"elapsed"` when `"up"`), with no
+  scorer or assist names. Empty list for non-final games.
 
 ## Reader contract: MHL board data (#20)
 
