@@ -34,13 +34,25 @@ fs.mkdirSync(RAW, { recursive: true });
 
 let live = 0;
 const source_fetched_at = {};
-/** Cached fetch. ttl: ms, or Infinity for immutable data. */
-async function get(name, params, ttl = TTL_MS) {
+const isBoxOfficialFinal = box =>
+  String(box?.details?.final) === '1' && /^final\b/i.test(String(box?.details?.status || '').trim());
+
+/** Cached fetch. ttl: ms, or Infinity for immutable data (optionally validated before freezing). */
+async function get(name, params, ttl = TTL_MS, validateImmutable = null) {
   const file = path.join(RAW, `${name}.json`);
   const cached = fs.statSync(file, { throwIfNoEntry: false });
-  if (!REFRESH && cached && (ttl === Infinity || Date.now() - cached.mtimeMs < ttl)) {
-    source_fetched_at[name] = cached.mtime.toISOString();
-    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!REFRESH && cached) {
+    const age = Date.now() - cached.mtimeMs;
+    if (ttl === Infinity) {
+      const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (!validateImmutable || validateImmutable(data) || age < 60e3) {
+        source_fetched_at[name] = cached.mtime.toISOString();
+        return data;
+      }
+    } else if (age < ttl) {
+      source_fetched_at[name] = cached.mtime.toISOString();
+      return JSON.parse(fs.readFileSync(file, 'utf8'));
+    }
   }
   if (live++) await sleep(DELAY_MS);
   const data = await request(params);
@@ -48,7 +60,8 @@ async function get(name, params, ttl = TTL_MS) {
   source_fetched_at[name] = fs.statSync(file).mtime.toISOString();
   return data;
 }
-const sv = (name, view, params = {}, ttl) => get(name, { feed: 'statviewfeed', view, site_id: config.site_id, season: SEASON, ...params }, ttl);
+const sv = (name, view, params = {}, ttl, validateImmutable = null) =>
+  get(name, { feed: 'statviewfeed', view, site_id: config.site_id, season: SEASON, ...params }, ttl, validateImmutable);
 const mk = (name, view, params = {}, ttl) => get(name, { feed: 'modulekit', view, ...params }, ttl);
 const rowsOf = data => statSections(data).flatMap(s => s.data.map(d => d.row));
 
@@ -61,10 +74,46 @@ const teamByCode = new Map([...teams.values()].map(t => [t.abbr, t]));
 const me = teams.get(TEAM_ID);
 const teamBrief = id => { const t = teams.get(String(id)); return t ? { id: t.id, name: t.name, abbr: t.abbr, logo_url: t.logo_url, division: t.division } : { id: Number(id) }; };
 
-// ---------------------------------------------------------------- schedule
-const schedule = moduleRows(await mk('schedule', 'schedule', { season_id: SEASON, team_id: TEAM_ID }), 'Schedule');
+// ---------------------------------------------------------------- scorebar + schedule
+// scorebar = every MHL game in the window (its "ahead" count ends a day early: 1 stops at yesterday, so 3 reaches tomorrow).
+// GameStatus: 1 scheduled, 2 in progress, 3 unofficial final, 4 final.
+// Read scorebar BEFORE schedule so an Unofficial Final / Final flips the board immediately at the buzzer
+// instead of waiting for schedule.json's 20-min TTL or HockeyTech's delayed final='1' flag.
+const scorebar = (await mk('scorebar', 'scorebar', { numberofdaysback: '7', numberofdaysahead: '3' }, 60e3)).SiteKit?.Scorebar ?? [];
+const sbIsSo = g => /\bSO\b|shootout/i.test(`${g.GameStatusString || ''} ${g.GameStatusStringLong || ''} ${g.PeriodNameLong || ''} ${g.PeriodNameShort || ''}`);
+const sbIsOt = g => !sbIsSo(g) && /\bOT\b|overtime/i.test(`${g.GameStatusString || ''} ${g.GameStatusStringLong || ''} ${g.PeriodNameLong || ''} ${g.PeriodNameShort || ''}`);
+const sbIsFinal = g => g.GameStatus === '3' || g.GameStatus === '4' || /final/i.test(g.GameStatusString || g.GameStatusStringLong || '');
+const sbById = new Map(scorebar.map(g => [String(g.ID), g]));
+
+const isRawOfficialFinal = g => g.final === '1' || g.status === '4';
+const isFinal = g => isRawOfficialFinal(g) || g.status === '3' || /final/i.test(g.game_status || '');
+let scheduleRaw = moduleRows(await mk('schedule', 'schedule', { season_id: SEASON, team_id: TEAM_ID }), 'Schedule');
+const staleFinalInSchedule = scheduleRaw.some(g => {
+  const sb = sbById.get(String(g.game_id));
+  return sb && sbIsFinal(sb) && !isFinal(g);
+});
+if (staleFinalInSchedule) {
+  scheduleRaw = moduleRows(await mk('schedule', 'schedule', { season_id: SEASON, team_id: TEAM_ID }, 0), 'Schedule');
+}
+const schedule = scheduleRaw.map(g => {
+  const sb = sbById.get(String(g.game_id));
+  const official = isRawOfficialFinal(g) && (!sb || sb.GameStatus !== '3');
+  if (sb && sbIsFinal(sb) && !isFinal(g)) {
+    return {
+      ...g,
+      final: '1',
+      status: String(sb.GameStatus || '3'),
+      game_status: sb.GameStatusStringLong || sb.GameStatusString || 'Unofficial Final',
+      home_goal_count: sb.HomeGoals ?? g.home_goal_count,
+      visiting_goal_count: sb.VisitorGoals ?? g.visiting_goal_count,
+      overtime: sbIsOt(sb) ? '1' : g.overtime,
+      shootout: sbIsSo(sb) ? (g.shootout && g.shootout !== '0' ? g.shootout : '1') : g.shootout,
+      _official_final: false,
+    };
+  }
+  return { ...g, _official_final: official };
+});
 const prevSchedule = moduleRows(await mk('schedule_prev', 'schedule', { season_id: PREV_SEASON, team_id: TEAM_ID }, 24 * 3600e3), 'Schedule');
-const isFinal = g => g.final === '1';
 const byStart = (a, b) => a.GameDateISO8601.localeCompare(b.GameDateISO8601);
 
 function gameView(g) {
@@ -86,9 +135,12 @@ const finals = schedule.filter(isFinal).sort(byStart);
 const pending = schedule.filter(g => !isFinal(g)).sort(byStart);
 const nextRaw = pending[0] ?? null;
 
-// ---------------------------------------------------------------- box scores (final games cached forever)
+// ---------------------------------------------------------------- box scores (official final games cached forever)
 const boxes = new Map();
-for (const g of finals) boxes.set(g.game_id, await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, Infinity));
+for (const g of finals) {
+  const boxTtl = g._official_final ? Infinity : 60e3;
+  boxes.set(g.game_id, await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, boxTtl, isBoxOfficialFinal));
+}
 
 const startedGoalie = side => side?.goalies?.find(x => x.starting === 1) ?? null;
 const code = t => t?.info?.abbreviation ?? t?.abbreviation;
@@ -97,11 +149,11 @@ function resultView(g) {
   const v = gameView(g);
   if (!box) return v;
   const meSide = v.home ? box.homeTeam : box.visitingTeam, oppSide = v.home ? box.visitingTeam : box.homeTeam;
-  const goals = box.periods.flatMap(p => p.goals.map(x => ({
+  const goals = (box.periods ?? []).flatMap(p => (p.goals ?? []).map(x => ({
     team: String(x.team?.id) === TEAM_ID ? me.abbr : code({ info: x.team }), mine: String(x.team?.id) === TEAM_ID,
     period: p.info.longName, time: x.time,
     scorer: `${x.scoredBy.firstName} ${x.scoredBy.lastName}`, scorer_id: x.scoredBy.id,
-    assists: x.assists.map(a => `${a.firstName} ${a.lastName}`),
+    assists: (x.assists ?? []).map(a => `${a.firstName} ${a.lastName}`),
     pp: x.properties?.isPowerPlay === '1', sh: x.properties?.isShortHanded === '1',
     en: x.properties?.isEmptyNet === '1', gwg: x.properties?.isGameWinningGoal === '1' })));
   const goalieLine = s => { const g0 = startedGoalie(s); return g0 && { id: g0.info.id, name: `${g0.info.firstName} ${g0.info.lastName}`, sa: g0.stats.shotsAgainst, ga: g0.stats.goalsAgainst, sv: g0.stats.saves, toi: g0.stats.timeOnIce }; };
@@ -110,11 +162,13 @@ function resultView(g) {
   v.three_stars = (box.mostValuablePlayers ?? []).map((m, i) => ({ star: i + 1, name: `${m.player.info.firstName} ${m.player.info.lastName}`,
     number: m.player.info.jerseyNumber, team: m.team.abbreviation, id: m.player.info.id,
     line: m.isGoalie ? `${m.player.stats.saves ?? ''} saves` : `${m.player.stats.goals}G ${m.player.stats.assists}A` }));
-  v.shots = { for: meSide.stats.shots, against: oppSide.stats.shots };
-  v.pp = { for: `${meSide.stats.powerPlayGoals}/${meSide.stats.powerPlayOpportunities}`, against: `${oppSide.stats.powerPlayGoals}/${oppSide.stats.powerPlayOpportunities}` };
-  v.pim = { for: meSide.stats.penaltyMinuteCount, against: oppSide.stats.penaltyMinuteCount };
+  if (meSide?.stats && oppSide?.stats) {
+    v.shots = { for: meSide.stats.shots, against: oppSide.stats.shots };
+    v.pp = { for: `${meSide.stats.powerPlayGoals}/${meSide.stats.powerPlayOpportunities}`, against: `${oppSide.stats.powerPlayGoals}/${oppSide.stats.powerPlayOpportunities}` };
+    v.pim = { for: meSide.stats.penaltyMinuteCount, against: oppSide.stats.penaltyMinuteCount };
+  }
   v.starting_goalie = { for: goalieLine(meSide), against: goalieLine(oppSide) };
-  v.attendance = box.details.attendance || v.attendance;
+  v.attendance = box.details?.attendance || v.attendance;
   return v;
 }
 const season_results = [...finals].reverse().map(resultView);
@@ -165,7 +219,7 @@ if (nextRaw) {
   const oppSched = moduleRows(await mk(`schedule_opp_${oppId}`, 'schedule', { season_id: SEASON, team_id: oppId }), 'Schedule').filter(isFinal).sort(byStart).slice(-5);
   const oppStarts = [];
   for (const g of oppSched) {
-    const box = await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, Infinity);
+    const box = await sv(`gameSummary_${g.game_id}`, 'gameSummary', { game_id: g.game_id }, Infinity, isBoxOfficialFinal);
     const side = g.home_team === String(oppId) ? box.homeTeam : box.visitingTeam;
     const s = startedGoalie(side);
     if (s) oppStarts.push({ date: g.date_played, game_id: Number(g.game_id), id: s.info.id, name: `${s.info.firstName} ${s.info.lastName}`, sa: s.stats.shotsAgainst, ga: s.stats.goalsAgainst });
@@ -321,13 +375,11 @@ const team_stats = {
 const upcoming = pending.slice(0, 7).map(g => { const v = gameView(g); return { id: v.id, start_iso: v.start_iso, home: v.home, opp: v.opp, venue: v.venue, status: v.status }; });
 
 // ---------------------------------------------------------------- league scores (Around the MHL)
-// scorebar = every MHL game in the window (its "ahead" count ends a day early: 1 stops at yesterday, so 3 reaches tomorrow). GameStatus: 1 scheduled, 2 in progress, 3 unofficial final, 4 final.
-const scorebar = (await mk('scorebar', 'scorebar', { numberofdaysback: '7', numberofdaysahead: '3' }, 60e3)).SiteKit?.Scorebar ?? [];
 const sbSide = (id, code, goals) => { const t = teams.get(String(id)); return { id: Number(id), abbr: code, name: t?.name ?? code, logo_url: t?.logo_url ?? null, goals: num(goals), is_ramblers: String(id) === TEAM_ID }; };
 const league_scores = scorebar.map(g => {
-  const st = g.GameStatus === '2' ? (g.Intermission === '1' ? 'intermission' : 'live') : (g.GameStatus === '3' || g.GameStatus === '4') ? 'final' : 'scheduled';
+  const st = g.GameStatus === '2' ? (g.Intermission === '1' ? 'intermission' : 'live') : sbIsFinal(g) ? 'final' : 'scheduled';
   return { id: Number(g.ID), date: g.Date, start_iso: g.GameDateISO8601, status: st, status_text: g.GameStatusStringLong || g.GameStatusString,
-    period: g.PeriodNameLong || null, clock: st === 'live' ? g.GameClock : null, ot_so: /SO/.test(g.GameStatusString) ? 'SO' : /OT/.test(g.GameStatusString) ? 'OT' : null,
+    period: g.PeriodNameLong || null, clock: st === 'live' ? g.GameClock : null, ot_so: sbIsSo(g) ? 'SO' : sbIsOt(g) ? 'OT' : null,
     venue: g.venue_name || null, home: sbSide(g.HomeID, g.HomeCode, g.HomeGoals), away: sbSide(g.VisitorID, g.VisitorCode, g.VisitorGoals) };
 }).sort((x, y) => x.start_iso.localeCompare(y.start_iso));
 
