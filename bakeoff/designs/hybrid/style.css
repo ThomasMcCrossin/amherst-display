@@ -161,7 +161,7 @@ img{display:block}
 .ic .kd{font:800 30px/1 var(--disp);letter-spacing:.2em;color:var(--gold)}
 .ic .sv{height:170px;display:flex;align-items:center;font:800 170px/1 var(--disp);margin-top:18px;color:#fff;text-shadow:0 0 50px rgba(154,111,220,.7)}
 .ic .sv.m{font-size:140px}.ic .sv.s{font-size:110px}.ic .sv.xs{font-size:72px;line-height:1.05}
-.ic .sl{font:700 34px/1 var(--disp);letter-spacing:.14em;color:var(--dim);margin-top:4px}
+.ic .sl{font:700 32px/1.12 var(--disp);letter-spacing:.12em;color:var(--dim);margin-top:6px;overflow-wrap:anywhere}
 .ic .hl{font:800 52px/1.05 var(--disp);margin-top:auto;letter-spacing:.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 .ic .dt{font:600 30px/1.25 var(--body);color:var(--dim);margin-top:14px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
 /* schedule */

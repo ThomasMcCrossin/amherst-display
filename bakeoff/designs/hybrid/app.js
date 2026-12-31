@@ -264,7 +264,7 @@ function storiesHtml(page){
   var c=storyCards(typeof page==='number'?page:storyPage);if(!c.length)return '';
   return hd('STORYLINES','AROUND THE RAMBLERS')+'<div class="ins">'+c.map(function(x,i){
     var v=x.stat?String(x.stat.value):'',cl=v.length<=2?'':v.length<=4?' m':v.length<=7?' s':' xs';
-    return '<div class="ic rise" style="--i:'+i+'"><div class="kd">'+esc(x.kind)+'</div>'+(x.stat?'<div class="sv'+cl+'">'+esc(v)+'</div><div class="sl">'+esc(trunc(String(x.stat.label||'').toUpperCase(),30))+'</div>':'')+'<div class="hl">'+esc(trunc(x.headline,90))+'</div>'+(x.detail?'<div class="dt">'+esc(trunc(x.detail,140))+'</div>':'')+'</div>';}).join('')+'</div>';
+    return '<div class="ic rise" style="--i:'+i+'"><div class="kd">'+esc(x.kind)+'</div>'+(x.stat?'<div class="sv'+cl+'">'+esc(v)+'</div><div class="sl">'+esc(String(x.stat.label||'').toUpperCase())+'</div>':'')+'<div class="hl">'+esc(trunc(x.headline,90))+'</div>'+(x.detail?'<div class="dt">'+esc(trunc(x.detail,140))+'</div>':'')+'</div>';}).join('')+'</div>';
 }
 
 
