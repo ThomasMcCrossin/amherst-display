@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 10,
-  "updated_at": "2026-12-30T14:37:29.677Z",
-  "player_count": 25,
+  "updated_at": "2026-12-31T14:48:14.117Z",
+  "player_count": 26,
   "players": [
     {
       "player_id": "mhl-4069",
@@ -287,6 +287,30 @@
       "person_id": "4816",
       "flags": [
         "ht-rookie"
+      ]
+    },
+    {
+      "player_id": "mhl-3662",
+      "number": "10",
+      "first_name": "Drew",
+      "last_name": "Murphy",
+      "name": "Drew Murphy",
+      "position": "C",
+      "height": "6'1",
+      "height_inches": 73,
+      "weight": 201,
+      "shoots": "L",
+      "birth_year": 2009,
+      "age": 17,
+      "hometown": "Miscouche, PE",
+      "rookie": true,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "3662",
+      "person_id": "4277",
+      "flags": [
+        "ht-rookie",
+        "ht-played-major-junior"
       ]
     },
     {

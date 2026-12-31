@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T14:37:30.595Z",
+  "generated_at": "2026-12-31T14:48:16.707Z",
   "season": "2026-27",
   "season_id": 46,
   "api_source": "HockeyTech",
@@ -83,7 +83,7 @@
       "team_name": "Summerside-Capitals",
       "league": "MHL",
       "team_id": 10,
-      "player_count": 25,
+      "player_count": 26,
       "file": "rosters/summerside-capitals.json"
     },
     {
@@ -99,7 +99,7 @@
       "team_name": "Chaleur-Lightning",
       "league": "MHL",
       "team_id": 21,
-      "player_count": 24,
+      "player_count": 23,
       "file": "rosters/chaleur-lightning.json"
     }
   ]
