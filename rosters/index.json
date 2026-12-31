@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T14:48:16.707Z",
+  "generated_at": "2026-12-31T20:48:35.635Z",
   "season": "2026-27",
   "season_id": 46,
   "api_source": "HockeyTech",
@@ -11,7 +11,7 @@
       "team_name": "Amherst-Ramblers",
       "league": "MHL",
       "team_id": 1,
-      "player_count": 22,
+      "player_count": 23,
       "file": "rosters/amherst-ramblers.json"
     },
     {

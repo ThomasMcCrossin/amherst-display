@@ -5,7 +5,7 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 10,
-  "updated_at": "2026-12-31T14:48:14.117Z",
+  "updated_at": "2026-12-31T20:48:31.275Z",
   "player_count": 26,
   "players": [
     {
@@ -27,17 +27,17 @@
       "headshot": "assets/headshots/Summerside-Capitals/1-max-picard.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4069.jpg",
       "stats": {
-        "games_played": 21,
+        "games_played": 22,
         "wins": 12,
         "losses": 6,
         "ot_losses": 1,
-        "minutes_played": 1171,
-        "saves": 538,
-        "shots": 595,
-        "goals_against": 57,
+        "minutes_played": 1229,
+        "saves": 558,
+        "shots": 619,
+        "goals_against": 61,
         "shutouts": 3,
-        "save_percentage": 0.904,
-        "goals_against_average": 2.92
+        "save_percentage": 0.901,
+        "goals_against_average": 2.98
       },
       "hockeytech_id": "4069",
       "person_id": "4741",
@@ -65,12 +65,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/2-maverick-hayes.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3935.jpg",
       "stats": {
-        "games_played": 30,
+        "games_played": 31,
         "goals": 7,
         "assists": 9,
         "points": 16,
         "plus_minus": 0,
-        "penalty_minutes": 65,
+        "penalty_minutes": 67,
         "power_play_goals": 3,
         "power_play_assists": 2,
         "power_play_points": 5,
@@ -79,7 +79,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.53
+        "points_per_game": 0.52
       },
       "hockeytech_id": "3935",
       "person_id": "4601",
@@ -145,12 +145,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/5-kaidan-sahajpal.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4147.jpg",
       "stats": {
-        "games_played": 27,
+        "games_played": 28,
         "goals": 6,
         "assists": 10,
         "points": 16,
         "plus_minus": 0,
-        "penalty_minutes": 4,
+        "penalty_minutes": 8,
         "power_play_goals": 1,
         "power_play_assists": 3,
         "power_play_points": 4,
@@ -159,7 +159,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.59
+        "points_per_game": 0.57
       },
       "hockeytech_id": "4147",
       "person_id": "4835",
@@ -413,12 +413,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/14-owen-macpherson.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2717.jpg",
       "stats": {
-        "games_played": 32,
+        "games_played": 33,
         "goals": 6,
         "assists": 7,
         "points": 13,
         "plus_minus": 0,
-        "penalty_minutes": 10,
+        "penalty_minutes": 12,
         "power_play_goals": 0,
         "power_play_assists": 2,
         "power_play_points": 2,
@@ -427,7 +427,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.41
+        "points_per_game": 0.39
       },
       "hockeytech_id": "2717",
       "person_id": "3144",
@@ -453,12 +453,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/15-aidan-silvaggio.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3402.jpg",
       "stats": {
-        "games_played": 28,
+        "games_played": 29,
         "goals": 0,
         "assists": 4,
         "points": 4,
         "plus_minus": 0,
-        "penalty_minutes": 22,
+        "penalty_minutes": 34,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -493,12 +493,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/19-gavin-smith.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3610.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 3,
         "assists": 4,
         "points": 7,
         "plus_minus": 0,
-        "penalty_minutes": 86,
+        "penalty_minutes": 96,
         "power_play_goals": 1,
         "power_play_assists": 1,
         "power_play_points": 2,
@@ -507,7 +507,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.27
+        "points_per_game": 0.26
       },
       "hockeytech_id": "3610",
       "person_id": "4225",
@@ -533,12 +533,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/21-aiden-diamond.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2723.jpg",
       "stats": {
-        "games_played": 32,
+        "games_played": 33,
         "goals": 6,
         "assists": 17,
         "points": 23,
         "plus_minus": 0,
-        "penalty_minutes": 22,
+        "penalty_minutes": 24,
         "power_play_goals": 3,
         "power_play_assists": 12,
         "power_play_points": 15,
@@ -547,7 +547,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.72
+        "points_per_game": 0.7
       },
       "hockeytech_id": "2723",
       "person_id": "3150",
@@ -674,12 +674,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/42-matthew-andersen.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4132.jpg",
       "stats": {
-        "games_played": 31,
+        "games_played": 32,
         "goals": 1,
         "assists": 7,
         "points": 8,
         "plus_minus": 0,
-        "penalty_minutes": 135,
+        "penalty_minutes": 137,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -688,7 +688,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 1,
         "overtime_goals": 0,
-        "points_per_game": 0.26
+        "points_per_game": 0.25
       },
       "hockeytech_id": "4132",
       "person_id": "4815",
@@ -716,12 +716,12 @@
       "headshot": "assets/headshots/Summerside-Capitals/44-matthew-maclean.jpg",
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/2704.jpg",
       "stats": {
-        "games_played": 31,
+        "games_played": 32,
         "goals": 5,
         "assists": 15,
         "points": 20,
         "plus_minus": 0,
-        "penalty_minutes": 53,
+        "penalty_minutes": 55,
         "power_play_goals": 3,
         "power_play_assists": 5,
         "power_play_points": 8,
@@ -730,7 +730,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.65
+        "points_per_game": 0.63
       },
       "hockeytech_id": "2704",
       "person_id": "3131",

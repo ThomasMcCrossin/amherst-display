@@ -7,7 +7,7 @@
   "season_ids": [
     46
   ],
-  "updated_at": "2026-12-31T14:48:29.990Z",
+  "updated_at": "2026-12-31T20:48:49.984Z",
   "summary": {
     "games_played": 30,
     "wins": 12,
@@ -1190,6 +1190,7 @@
           "time": "5:15",
           "team": "opponent",
           "scorer": {
+            "player_id": "mhl-4017",
             "name": "Reed Chafe",
             "number": 12,
             "position": "RW"
@@ -1379,6 +1380,7 @@
           },
           "assists": [
             {
+              "player_id": "mhl-4017",
               "name": "Reed Chafe",
               "number": 12
             },
@@ -4626,6 +4628,7 @@
           "time": "13:53",
           "team": "opponent",
           "scorer": {
+            "player_id": "mhl-4017",
             "name": "Anthony Morin",
             "number": 12,
             "position": "LW"
@@ -6554,6 +6557,7 @@
               "number": 4
             },
             {
+              "player_id": "mhl-4017",
               "name": "Reed Chafe",
               "number": 12
             }
@@ -6569,6 +6573,7 @@
           "time": "16:08",
           "team": "opponent",
           "scorer": {
+            "player_id": "mhl-4017",
             "name": "Reed Chafe",
             "number": 12,
             "position": "RW"
@@ -13616,6 +13621,7 @@
           },
           "assists": [
             {
+              "player_id": "mhl-4017",
               "name": "Alex Symes",
               "number": 12
             },
@@ -15526,6 +15532,19 @@
           "faceoff_wins": 0,
           "faceoff_losses": 0
         },
+        "mhl-4017": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
         "mhl-3562": {
           "position": "C",
           "goals": 0,
@@ -15981,6 +16000,7 @@
           },
           "assists": [
             {
+              "player_id": "mhl-4017",
               "name": "Samuel Deveau",
               "number": 12
             }
@@ -16290,6 +16310,19 @@
           "assists": 0,
           "points": 0,
           "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4017": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
           "shots": 0,
           "plus_minus": "0",
           "hits": 0,
@@ -17254,6 +17287,19 @@
           "faceoff_wins": 0,
           "faceoff_losses": 0
         },
+        "mhl-4017": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
         "mhl-3562": {
           "position": "C",
           "goals": 2,
@@ -17958,6 +18004,7 @@
           "time": "07:49",
           "team": "ramblers",
           "player": {
+            "player_id": "mhl-4017",
             "name": "Aidan Silvaggio",
             "number": 12,
             "position": "LW"
@@ -18056,6 +18103,19 @@
           "faceoff_losses": 0
         },
         "mhl-3433": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4017": {
           "position": "LW",
           "goals": 0,
           "assists": 0,
@@ -18616,6 +18676,7 @@
           "time": "15:50",
           "team": "ramblers",
           "player": {
+            "player_id": "mhl-4017",
             "name": "Aidan Silvaggio",
             "number": 12,
             "position": "LW"
@@ -18868,6 +18929,19 @@
           "assists": 0,
           "points": 0,
           "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4017": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
           "shots": 0,
           "plus_minus": "0",
           "hits": 0,
@@ -19569,6 +19643,7 @@
               "number": 91
             },
             {
+              "player_id": "mhl-4017",
               "name": "Alex Symes",
               "number": 12
             }
@@ -21022,6 +21097,7 @@
               "number": 21
             },
             {
+              "player_id": "mhl-4017",
               "name": "Hudson Sisk",
               "number": 12
             }
@@ -21317,6 +21393,19 @@
           "faceoff_losses": 0
         },
         "mhl-3433": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4017": {
           "position": "LW",
           "goals": 0,
           "assists": 0,
@@ -21994,6 +22083,19 @@
           "faceoff_losses": 0
         },
         "mhl-3433": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4017": {
           "position": "LW",
           "goals": 0,
           "assists": 0,
@@ -24466,6 +24568,19 @@
           "faceoff_wins": 0,
           "faceoff_losses": 0
         },
+        "mhl-4017": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
         "mhl-3562": {
           "position": "C",
           "goals": 1,
@@ -25075,6 +25190,7 @@
           "time": "13:45",
           "team": "ramblers",
           "player": {
+            "player_id": "mhl-4017",
             "name": "Aidan Silvaggio",
             "number": 12,
             "position": "LW"
@@ -25561,6 +25677,19 @@
           "assists": 0,
           "points": 0,
           "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4017": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 2,
           "shots": 0,
           "plus_minus": "0",
           "hits": 0,
@@ -26377,6 +26506,19 @@
           "faceoff_losses": 0
         },
         "mhl-3433": {
+          "position": "LW",
+          "goals": 0,
+          "assists": 0,
+          "points": 0,
+          "penalty_minutes": 0,
+          "shots": 0,
+          "plus_minus": "0",
+          "hits": 0,
+          "blocked_shots": 0,
+          "faceoff_wins": 0,
+          "faceoff_losses": 0
+        },
+        "mhl-4017": {
           "position": "LW",
           "goals": 0,
           "assists": 0,

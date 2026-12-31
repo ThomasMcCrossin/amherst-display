@@ -5,8 +5,8 @@
   "season": "2026-27",
   "season_id": 46,
   "team_id": 1,
-  "updated_at": "2026-12-31T14:48:00.277Z",
-  "player_count": 22,
+  "updated_at": "2026-12-31T20:48:13.150Z",
+  "player_count": 23,
   "players": [
     {
       "player_id": "mhl-3848",
@@ -68,12 +68,12 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3867.jpg",
       "stats": {
-        "games_played": 29,
+        "games_played": 30,
         "goals": 15,
         "assists": 13,
         "points": 28,
         "plus_minus": 0,
-        "penalty_minutes": 28,
+        "penalty_minutes": 30,
         "power_play_goals": 3,
         "power_play_assists": 5,
         "power_play_points": 8,
@@ -82,7 +82,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 2,
         "overtime_goals": 1,
-        "points_per_game": 0.97
+        "points_per_game": 0.93
       },
       "hockeytech_id": "3867",
       "person_id": "4505",
@@ -169,6 +169,31 @@
       "flags": []
     },
     {
+      "player_id": "mhl-4017",
+      "number": "12",
+      "first_name": "Connor",
+      "last_name": "Allaby",
+      "name": "Connor Allaby",
+      "position": "LW",
+      "height": "5'09",
+      "height_inches": 69,
+      "weight": 170,
+      "shoots": "L",
+      "birth_year": 2010,
+      "age": 16,
+      "hometown": "Quispamsis, NB",
+      "birthplace": "Quispamsis, NB, ",
+      "rookie": true,
+      "veteran": false,
+      "stats": {},
+      "hockeytech_id": "4017",
+      "person_id": "4689",
+      "flags": [
+        "ht-rookie",
+        "ht-affiliate"
+      ]
+    },
+    {
       "player_id": "mhl-3562",
       "number": "13",
       "first_name": "Elliot",
@@ -187,12 +212,12 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3562.jpg",
       "stats": {
-        "games_played": 30,
+        "games_played": 31,
         "goals": 14,
         "assists": 13,
         "points": 27,
         "plus_minus": 0,
-        "penalty_minutes": 20,
+        "penalty_minutes": 35,
         "power_play_goals": 1,
         "power_play_assists": 4,
         "power_play_points": 5,
@@ -201,7 +226,7 @@
         "short_handed_points": 3,
         "game_winning_goals": 2,
         "overtime_goals": 0,
-        "points_per_game": 0.9
+        "points_per_game": 0.87
       },
       "hockeytech_id": "3562",
       "person_id": "4147",
@@ -308,12 +333,12 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/4118.jpg",
       "stats": {
-        "games_played": 14,
+        "games_played": 15,
         "goals": 2,
         "assists": 2,
         "points": 4,
         "plus_minus": 0,
-        "penalty_minutes": 67,
+        "penalty_minutes": 77,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -322,7 +347,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.29
+        "points_per_game": 0.27
       },
       "hockeytech_id": "4118",
       "person_id": "4792",
@@ -496,12 +521,12 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3647.jpg",
       "stats": {
-        "games_played": 29,
+        "games_played": 30,
         "goals": 4,
         "assists": 5,
         "points": 9,
         "plus_minus": 0,
-        "penalty_minutes": 19,
+        "penalty_minutes": 21,
         "power_play_goals": 0,
         "power_play_assists": 0,
         "power_play_points": 0,
@@ -510,7 +535,7 @@
         "short_handed_points": 1,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.31
+        "points_per_game": 0.3
       },
       "hockeytech_id": "3647",
       "person_id": "4262",
@@ -535,17 +560,17 @@
       "veteran": true,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3766.jpg",
       "stats": {
-        "games_played": 22,
+        "games_played": 23,
         "wins": 8,
         "losses": 11,
         "ot_losses": 0,
-        "minutes_played": 1243,
-        "saves": 726,
-        "shots": 800,
-        "goals_against": 74,
+        "minutes_played": 1303,
+        "saves": 775,
+        "shots": 853,
+        "goals_against": 78,
         "shutouts": 0,
-        "save_percentage": 0.908,
-        "goals_against_average": 3.57
+        "save_percentage": 0.909,
+        "goals_against_average": 3.59
       },
       "hockeytech_id": "3766",
       "person_id": "4382",
@@ -749,12 +774,12 @@
       "veteran": true,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3226.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 0,
         "assists": 7,
         "points": 7,
         "plus_minus": 0,
-        "penalty_minutes": 46,
+        "penalty_minutes": 50,
         "power_play_goals": 0,
         "power_play_assists": 5,
         "power_play_points": 5,
@@ -763,7 +788,7 @@
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.27
+        "points_per_game": 0.26
       },
       "hockeytech_id": "3226",
       "person_id": "3755",
@@ -790,21 +815,21 @@
       "veteran": false,
       "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3833.jpg",
       "stats": {
-        "games_played": 26,
+        "games_played": 27,
         "goals": 4,
-        "assists": 12,
-        "points": 16,
+        "assists": 13,
+        "points": 17,
         "plus_minus": 0,
-        "penalty_minutes": 37,
+        "penalty_minutes": 41,
         "power_play_goals": 0,
-        "power_play_assists": 2,
-        "power_play_points": 2,
+        "power_play_assists": 3,
+        "power_play_points": 3,
         "short_handed_goals": 0,
         "short_handed_assists": 0,
         "short_handed_points": 0,
         "game_winning_goals": 0,
         "overtime_goals": 0,
-        "points_per_game": 0.62
+        "points_per_game": 0.63
       },
       "hockeytech_id": "3833",
       "person_id": "4451",
