@@ -37,7 +37,7 @@ export function fixHometown(raw) {
     const city = trimmed.replace(/,\s*$/, '').trim();
     if (!city) return null;
     const prov = CITY_PROV[city];
-    return prov ? `${city}, ${prov}` : city;
+    return prov ? `${city}, ${prov}` : trimmed;
   }
   return trimmed;
 }
@@ -76,6 +76,7 @@ export function applyScorebarFinal(g, sb) {
       visiting_goal_count: sb.VisitorGoals ?? g.visiting_goal_count,
       overtime: sbIsOt(sb) ? '1' : g.overtime,
       shootout: inferShootoutFlag(sb, g.shootout),
+      _scorebar_so: sbIsSo(sb),
       _official_final: false,
     };
   }
@@ -88,9 +89,9 @@ export function gameView(g, { teamId = TEAM_ID, teamBrief = id => ({ id: Number(
   const mine = num(home ? g.home_goal_count : g.visiting_goal_count);
   const theirs = num(home ? g.visiting_goal_count : g.home_goal_count);
   const ot = g.overtime === '1';
-  const so = g.shootout !== '0' && g.shootout !== '' && g.shootout != null; // feed sets 1 or 2 (side that won), not a boolean
+  const so = (g.shootout !== '0' && g.shootout !== '' && g.shootout != null) || g._scorebar_so === true; // feed sets 1 or 2 (side that won), not a boolean
   let result = null;
-  if (isFinal(g)) result = mine > theirs ? 'W' : (ot || so ? (so ? 'SOL' : 'OTL') : 'L');
+  if (isFinal(g) && mine !== theirs) result = mine > theirs ? 'W' : (ot || so ? (so ? 'SOL' : 'OTL') : 'L');
   return {
     id: Number(g.game_id), date: g.date_played, start_iso: g.GameDateISO8601, home, opp: teamBrief(oppId),
     venue: g.venue_name, status: g.game_status, final: isFinal(g),
@@ -473,6 +474,10 @@ async function main() {
   console.log(`next game: ${nextGame ? `${nextGame.id} vs ${nextGame.opponent.name} ${nextGame.start_iso}` : 'none'}; official starters: ${JSON.stringify(nextGame?.official_starters)}`);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  await main();
+if (process.argv[1]) {
+  let entryUrl = null;
+  try { entryUrl = pathToFileURL(fs.realpathSync(process.argv[1])).href; } catch {}
+  if (entryUrl && import.meta.url === entryUrl) {
+    await main();
+  }
 }

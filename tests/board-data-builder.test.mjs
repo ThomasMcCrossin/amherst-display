@@ -14,11 +14,11 @@ import {
   sbIsSo,
 } from '../bakeoff/build_board_data.mjs';
 
-test('fixHometown completes known truncated cities and strips unknown trailing commas', () => {
+test('fixHometown completes known truncated cities and preserves unknown trailing commas', () => {
   assert.equal(CITY_PROV['St-Augustin-de-Desmaures'], 'QC');
   assert.equal(fixHometown('St-Augustin-de-Desmaures,'), 'St-Augustin-de-Desmaures, QC');
   assert.equal(fixHometown('St-Augustin-de-Desmaures,  '), 'St-Augustin-de-Desmaures, QC');
-  assert.equal(fixHometown('Unknownville,'), 'Unknownville');
+  assert.equal(fixHometown('Unknownville,'), 'Unknownville,');
   assert.equal(fixHometown('Amherst, NS'), 'Amherst, NS');
   assert.equal(fixHometown('  '), null);
   assert.equal(fixHometown(','), null);
@@ -104,6 +104,13 @@ test('inferShootoutFlag and applyScorebarFinal infer winner side without fabrica
 
   const promotedTied = applyScorebarFinal(unfinal, { ...sbSo, HomeGoals: '4', VisitorGoals: '4' });
   assert.equal(promotedTied.shootout, '0');
+  assert.equal(promotedTied._scorebar_so, true);
+  const tiedView = gameView({ ...promotedTied, home_team: '1', visiting_team: '2', date_played: '2027-01-01', GameDateISO8601: '2027-01-01T19:00:00-04:00', venue_name: 'Amherst Stadium' });
+  assert.equal(tiedView.ot_so, 'SO');
+  assert.equal(tiedView.result, null);
+  const winView = gameView({ ...promoted, home_team: '1', visiting_team: '2', date_played: '2027-01-01', GameDateISO8601: '2027-01-01T19:00:00-04:00', venue_name: 'Amherst Stadium' });
+  assert.equal(winView.ot_so, 'SO');
+  assert.equal(winView.result, 'SOL');
 
   const official = applyScorebarFinal({ ...unfinal, final: '1', status: '4', game_status: 'Final' }, { GameStatus: '4', GameStatusString: 'Final' });
   assert.equal(official._official_final, true);
