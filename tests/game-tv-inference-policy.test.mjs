@@ -6,7 +6,7 @@ import { delimiter, join } from 'node:path';
 import test from 'node:test';
 import { agyArgs, agyStdinMessage } from '../bakeoff/agy-review.mjs';
 import { review } from '../bakeoff/attendance/review.mjs';
-import { runAgent, STAGE_MODELS } from '../bakeoff/overnight/agent.mjs';
+import { MAX_PROMPT_BYTES, runAgent, STAGE_MODELS } from '../bakeoff/overnight/agent.mjs';
 
 function installFake(t, binName, fixtureName) {
   const dir = mkdtempSync(join(tmpdir(), 'game-tv-inference-'));
@@ -98,6 +98,82 @@ test('overnight review launches first-party agy Helium High through stream-json 
   assert.equal(result.receipt.harness, 'agy');
   assert.equal(result.receipt.provider, 'antigravity');
   assert.deepEqual(result.receipt.tool_calls, []);
+});
+
+// Reverses the prompt encoding the way the review instructions describe it.
+function decodeSnapshot(encoded) {
+  const expand = value => {
+    if (Array.isArray(value)) return value.map(expand);
+    if (value === null || typeof value !== 'object') return value;
+    if (Object.keys(value).join() === 'columns,rows') {
+      return value.rows.map(row => Object.fromEntries(value.columns.map((key, i) => [key, expand(row[i])])));
+    }
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, expand(item)]));
+  };
+  const snapshot = expand(encoded);
+  const restore = game => game.scorers === 'goals with mine=true'
+    ? { ...game, scorers: game.goals.filter(goal => goal.mine) } : game;
+  snapshot.season_results = snapshot.season_results.map(restore);
+  const prefix = /^first (\d+) rows of season_results$/.exec(snapshot.recent);
+  snapshot.recent = prefix ? snapshot.season_results.slice(0, Number(prefix[1])) : snapshot.recent.map(restore);
+  return snapshot;
+}
+
+const goal = (mine, n) => ({ mine, period: '1st', time: `${n}:00`, scorer: `Player ${n}`, scorer_id: n,
+  assists: [{ id: n + 1, name: `Helper ${n}` }, { id: n + 2, name: `Other ${n}` }], pp: false, sh: false, en: false, gwg: n === 1 });
+const seasonGame = id => {
+  const goals = Array.from({ length: 8 }, (_, n) => goal(n % 2 === 0, n + 1));
+  return { id, opp: { id: 2, name: 'Valley Team' }, ot_so: null, goals, scorers: goals.filter(row => row.mine) };
+};
+
+function sentSnapshot(t, snapshot) {
+  let dir;
+  runCheckedAgyLaunch(t, 'compacted review', { ...STAGE_MODELS.review, viaStdin: true }, fake => {
+    dir = fake;
+    return runAgent(fake, 'review', { snapshot, game_id: 1, candidates: [] });
+  });
+  const prompt = readFileSync(join(dir, 'review-1', 'prompt.txt'), 'utf8');
+  return { prompt, encoded: JSON.parse(prompt.split('\n\n').at(-1)).snapshot };
+}
+
+test('the compacted review snapshot keeps every fact, including absent versus null', t => {
+  const season = [seasonGame(3), seasonGame(2), seasonGame(1)];
+  season[1].scorers = [season[1].goals[0]]; // Not the derived list: must be sent as is.
+  const snapshot = {
+    season_results: season, recent: season.slice(0, 2),
+    skaters: [{ id: 1, note: null }, { id: 2 }], goalies: [{ id: 3, so: null }, { id: 4, so: 0 }],
+  };
+  const { encoded } = sentSnapshot(t, { ...snapshot, team: { id: 1, logo_url: 'https://example.test/a.png' } });
+  const { team, ...facts } = decodeSnapshot(encoded);
+  assert.deepEqual(facts, snapshot);
+  assert.deepEqual(team, { id: 1 });
+  assert.equal(encoded.recent, 'first 2 rows of season_results');
+});
+
+test('a recent list that differs from the season prefix is sent in full', t => {
+  const season = [seasonGame(2), seasonGame(1)];
+  const snapshot = { season_results: season, recent: [{ ...season[0], attendance: 5 }] };
+  assert.deepEqual(decodeSnapshot(sentSnapshot(t, snapshot).encoded), snapshot);
+});
+
+test('a 70-game season that was too large as plain JSON fits under the prompt limit', t => {
+  const season = Array.from({ length: 70 }, (_, i) => seasonGame(70 - i));
+  const snapshot = { season_results: season, recent: season.slice(0, 8) };
+  assert.ok(Buffer.byteLength(JSON.stringify(snapshot)) > MAX_PROMPT_BYTES);
+  const { prompt, encoded } = sentSnapshot(t, snapshot);
+  assert.ok(Buffer.byteLength(prompt) <= MAX_PROMPT_BYTES);
+  assert.deepEqual(decodeSnapshot(encoded), snapshot);
+});
+
+test('an oversize prompt fails before agy is called and leaves no receipt', t => {
+  const dir = installFake(t, 'agy', 'agy.mjs');
+  const launch = join(dir, 'launch.jsonl');
+  const { restore } = withPath(t, dir, () => ({ AMHERST_TEST_AGY_LAUNCH: launch }));
+  t.after(restore);
+  assert.throws(() => runAgent(dir, 'review', { filler: 'é'.repeat(MAX_PROMPT_BYTES / 2) }),
+    /prompt is \d+ bytes, over the 170000-byte limit/);
+  assert.equal(existsSync(launch), false);
+  assert.equal(existsSync(join(dir, 'review-1')), false);
 });
 
 test('attendance launches first-party agy with the frame attachment and no third-party route', t => {
