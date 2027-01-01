@@ -19,8 +19,8 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
   in net / next game ...` near a goalie name or goalie word, and on any forecast word anywhere. `selfTest()` runs first and proves the
   checker rejects eight bad sentences and accepts three good ones. An item that names an upcoming opponent's goalie must be a `goalie` item.
 * Notability gate (Tom, 2026-10-09): a rank prints only when it is worth bragging about: player league rank top 10, rookie rank top 5,
-  team league rank top 3, division position as a badge 1st or 2nd. A weaker rank is dropped, never softened (`notable()` in the builder).
-  Standings context ("Ramblers are 5th with 7") is not a badge and stays.
+  goalie rank top 5 (`goalie` scope, tie-aware via `rank1()`), team league rank top 3, division position as a badge 1st or 2nd. A weaker
+  rank is dropped, never softened (`notable()` in the builder). Standings context ("Ramblers are 5th with 7") is not a badge and stays.
 * No negativity about individual Ramblers (word filter on every item that names one). Team struggles are stated as numbers.
 * No trivial numbers: no 1-game streaks, streak items need 3+ points or 2+ goals, milestone items need a real mark.
 * Headline <= 60 characters, detail <= 140, priority 1 to 5, ids and headlines unique, no `undefined/null/NaN` in text.
@@ -46,10 +46,10 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 | 13 | Everyone scores (distinct scorers) | `skaters[].g` | Built [ten-scorers] | Ten different Ramblers have scored this season |
 | 14 | Shared assist lead | `skaters[].a` | Later (cut for the 40-item cap) | Three Ramblers share the assist lead with 5 |
 | 15 | Points per game pace over the full schedule | `skaters[].ppg`, schedule length | Later (8 GP is too small; if shown it must read "pace, not a forecast") | Wheeler: 1.25 points a game, about 65 over 52 games |
-| 16 | Multi-point game or hat-trick watch | `skaters[].last5` | Later (nobody has a 3-goal game yet) | (template) Wright had 3 points on Oct 3 |
+| 16 | Multi-point game or hat-trick watch | `season_results[].goals`/`scorers`, `skaters[].last5` | Built [hat-trick-watch, multi-point-watch] | Hat-trick watch: 3 by Ramblers this season. Lyons (2), Wheeler (1). Most recent: Lyons vs Yarmouth on Dec 18. |
 | 17 | Shooting percentage, shots per game | player shots | **Blocked**: per-player shots are 0 league-wide | |
 | 18 | Hits, blocks, TOI, +/- | player stats | **Blocked**: not tracked (plus_minus is 0 for everyone) | |
-| 19 | Player of the week, three-star count | `recent[].three_stars` | Later (only Wheeler, Lyons, Duval and Lavoie have been named so far; revisit with more games) | (template) Lavoie: 3 three-star nods |
+| 19 | Player of the week, three-star count | `season_results[].three_stars` | Built (`kind: 'goalie'` whenever a goalie leads or is named) [three-star-leaders] | Lavoie leads the Ramblers with 9 three-star nods. 3 first stars, 5 second, 1 third across 31 games. Next: Miller 8, Lyons 4. |
 | 20 | Where the roster comes from | `skaters[].hometown` | Built [roster-map] | Home towns: Nova Scotia leads the roster with 7. NS 7, QC 5, NB 4, NL 4, PEI 3, ON 1. |
 | 21 | Average age, youngest and oldest | `skaters[].age` | Later (cut: trivia) | Average Ramblers age: 18.6 |
 | 22 | Alumni / "played for X before" | transactions, prior teams | **Blocked**: no player history beyond MHL totals | |
@@ -83,7 +83,7 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 |---|---|---|---|---|
 | 41 | Standings stakes | `standings` | Built [stakes-win] | Win Friday and the Ramblers climb to 3rd in the South. A win makes 9 points. |
 | 42 | Head-to-head last season | `next_game.h2h_last_season` | Built [h2h-last-season] | Last year vs Chaleur: a win and a loss, both by one goal |
-| 43 | Head-to-head this season | `next_game.h2h_this_season` | Built (code path; empty before the first meeting) [h2h-this-season] | (template) Season series vs Chaleur: 1-0 |
+| 43 | Head-to-head this season | `next_game.h2h_this_season` | Built [h2h-this-season] | Season series vs Yarmouth: 1-2-0-1. 0-4 loss Oct 18, 5-6 SO loss Nov 11, 1-3 loss Dec 4, 7-6 OT win Dec 18. |
 | 44 | Opponent form and streak | `opponent_form` | Built [opp-win-streak] | Chaleur arrives on a 2-game win streak. 12 goals in two games. |
 | 45 | Power play meets penalty kill | `standings.pp_pct/pk_pct` | Built [pp-vs-pk] | Chaleur's power play meets the MHL's No. 2 penalty kill |
 | 46 | Opponent points leader to watch | `opponent.leading_scorers` | Built [opp-top-scorer] | Watch Jack Hayne: Chaleur's points leader. 9 points (4 goals, 5 assists). |
@@ -105,7 +105,7 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 | 57 | Unbeaten teams | `standings` | Built [unbeaten-tru] | Truro is 6-0, the MHL's only unbeaten team |
 | 58 | MHL scoring race | `league_leaders.points` | Built [league-scoring-race] | MHL scoring race: Lutz (Valley) leads with 17 |
 | 59 | Longest active point streak | `streaks.point_streaks` | Built [league-hot-streak] | Charles-Olivier Giguère has a point in 7 straight |
-| 60 | Goalie save-percentage rank | `league_leaders.goalies` | Built [goalie-svpct-rank] | Lavoie ranks 3rd in the MHL in save percentage |
+| 60 | Goalie save-percentage rank | `league_leaders.goalies` | Built (tie-aware, `goalie` scope top 5) [goalie-svpct-rank] | Lavoie is tied for 4th in the MHL in save percentage |
 | 61 | Goalie workload | `recent[].starting_goalie`, `raw/league_goalies.json` | Built [goalie-workload] | Lavoie faced 64 shots at Edmundston. His 286 saves lead the MHL. |
 | 62 | Projected finish, playoff odds | standings | **Not built on purpose**: 8 games, would be a forecast. If wanted later, label "pace" and require 20+ GP | |
 | 63 | League-wide birthdays | `players` (top 100 only) | **Blocked** for completeness | |
@@ -117,9 +117,9 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 |---|---|---|---|---|
 | 65 | Versus last year's start | `raw/schedule_prev.json` | Built [vs-last-year] | 1 point better than last year's start |
 | 66 | Biggest crowd last year came against tonight's opponent | `schedule_prev` | Attendance visual | |
-| 67 | "Last time we beat X" | `schedule_prev`, `recent` | Later | Last win over Chaleur: Nov 15, 3-2 in Chaleur |
+| 67 | "Last time we beat X" | `season_results`, `h2h_this_season`, `h2h_last_season` | Built (expires at `next_game.start_iso`) [last-win-opp] | Last win over Yarmouth: 7-6 OT (Dec 18). Beat Yarmouth 7-6 in OT at Amherst Stadium on Dec 18, 2026. Crowd: 535. |
 | 68 | Next home dates | `upcoming` | Later (cut for the 40-item cap; code removed, trivial to restore from `upcoming`) | Next three home games at Amherst Stadium |
-| 69 | Single-game records (most goals, most shots) | `recent` | Later (needs a longer season) | |
+| 69 | Single-game records (most goals, most shots) | `season_results[].score`, `season_results[].shots` | Built [season-highs] | Season highs: 9 goals and 57 shots in a game. Most goals: 9 vs Valley (Nov 21, 9-6 win). Most shots: 57 vs Truro (Nov 7). |
 | 70 | Ramblers all-time vs opponent | | **Blocked**: only 5 seasons of series data | |
 
 ## 6. Game night (intermission is the canteen's busiest moment)
@@ -128,18 +128,24 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 |---|---|---|---|
 | 71 | Third-period scoring (#25), trailing-after-two (#26), late-period goals (#27) are the intermission items: they tell the crowd why staying put through the buzzer pays off. | goal lists | Built |
 | 72 | Live period score, shots so far | `gc clock`, `scorebar` | Later: needs a live mode, not an insight file |
-| 73 | After-intermission scoring (first 5 minutes of the 2nd and 3rd) | `goals[].time` | Later | (template) Ramblers have scored N goals in the first 5 minutes of a period |
+| 73 | After-intermission scoring (first 5 minutes of the 2nd and 3rd) | `season_results[].goals` | Built [after-intermission-goals] | After intermission: 14 goals in the first 5 minutes. 5 early in the 2nd, 9 in the 3rd (14 of 102 reg. goals). |
 
 ## Data problems found while building
 
-1. `board.json` `recent[]` for 2026-09-16 at Valley says `ot_so: "OT"`; the box score status is **Final SO** (shootout win). Cause: the
-   schedule feed's `shootout` field is `"1"` or `"2"` (1 = home side won it, 2 = visiting side won it), and `build_board_data.mjs` tests `=== '1'`.
-   Any shootout won by the visitors shows as OT. The insights builder detects shootouts from the goal list instead and prints a data note.
-2. `skaters[].hometown` for Nathaniel Noah is truncated ("St-Augustin-de-Desmaures,", no province). The builder has a one-line fix table (`CITY_PROV`).
-3. `next_game.opponent.gf` is 33 while the standings row says 34 (preview lags one game). Use the standings row. Same lag for `ga` is absent today.
-4. The skater goal sum is 22 against a team GF of 23: the missing goal is the shootout winner (Sep 16), so "22" is the right denominator
-   for skater share stats and "23" for team totals.
+1. ~~`board.json` shootout bug (2026-10-07 snapshot):~~ **Fixed** in `bakeoff/build_board_data.mjs`, which now checks
+   `g.shootout !== '0' && g.shootout !== '' && g.shootout != null` so both `'1'` (home win) and `'2'` (visiting win) are recognized.
+   `build_insights.mjs` keeps its box-score goal-list shootout detection as a sanity check and emits a data note if labels ever disagree.
+2. `skaters[].hometown` for Nathaniel Noah is still truncated in the HockeyTech feed (`"St-Augustin-de-Desmaures,"`, no province).
+   `build_insights.mjs` maps it via `CITY_PROV` (`'St-Augustin-de-Desmaures': 'QC'`) for roster geography and strips trailing commas in
+   birthday details.
+3. `next_game.opponent.gf` lagged standings by one game on the 2026-10-07 snapshot (33 vs 34); matched at 31 GP (102 vs 102). Always
+   prefer the standings row.
+4. The skater goal sum can differ from standings `GF` because of shootout winners (and mid-season roster moves: 109 vs 107 at 31 GP;
+   22 vs 23 at 8 GP). Use the skater sum for skater share stats and standings `GF` for team totals.
 5. `streaks.*.note` says league top 8 but the lists hold 8 rows each; "longest active run" is only the longest among those rows.
+6. `next_game.h2h_records` has **overlapping columns**: `otw` and `sw` are subsets of `w`, not separate buckets (e.g. at 31 GP vs
+   Yarmouth, `this_season` shows `w: 1, l: 2, otl: 0, sl: 1, otw: 1, sw: 0` — 4 games total, where the OT win is already counted inside
+   `w`). Never add `otw`/`sw` on top of `w`. Use `w-l-otl-sl` (or compute from `h2h_this_season` game rows) instead.
 
 ## Review new storylines
 

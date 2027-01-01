@@ -26,12 +26,42 @@ const dayOf = ymd => DAYS[new Date(`${ymd}T12:00:00Z`).getUTCDay()];
 const mdOf = ymd => `${MONTHS[+ymd.slice(5, 7) - 1]} ${+ymd.slice(8, 10)}`;
 // A head-to-head list grows with every meeting; past the 140-char detail limit, say the record and the last meeting instead.
 const fitDetail = (full, summary) => full.length <= 140 ? full : summary();
+const h2hCounts = gs => {
+  let w = 0, l = 0, otl = 0, sol = 0;
+  for (const g of gs) {
+    if (g.result === 'W') w++;
+    else if (g.result === 'OTL' || (g.result !== 'L' && g.ot_so === 'OT')) otl++;
+    else if (g.result === 'SOL' || (g.result !== 'L' && g.ot_so === 'SO')) sol++;
+    else l++;
+  }
+  return { w, l, otl, sol };
+};
+const formatH2hRec = gs => {
+  const { w, l, otl, sol } = h2hCounts(gs);
+  return otl || sol ? `${w}-${l}-${otl}-${sol}` : `${w}-${l}`;
+};
+const h2hGameText = g => {
+  const score = `${g.score.for}-${g.score.against}`;
+  const label = g.result === 'W'
+    ? (g.ot_so ? `${score} ${g.ot_so} win` : `${score} win`)
+    : g.result === 'OTL'
+      ? `${score} OT loss`
+      : g.result === 'SOL'
+        ? `${score} SO loss`
+        : `${score} loss`;
+  return `${label} ${mdOf(g.date)}`;
+};
 const h2hSummary = (newestFirst, w) => {
   const home = newestFirst.filter(g => g.home), road = newestFirst.filter(g => !g.home);
-  const rec = gs => { const gw = gs.filter(g => g.result === 'W').length; return `${gw}-${gs.length - gw}`; };
   const last = newestFirst[0];
-  const verb = last.result === 'W' ? 'won' : last.result === 'L' ? 'lost' : `lost in ${last.ot_so}`;
-  return `Won ${w} of ${newestFirst.length}: ${rec(home)} at home, ${rec(road)} on the road. Last met ${mdOf(last.date)}: ${verb} ${last.score.for}-${last.score.against} ${last.home ? 'at home' : 'on the road'}.`;
+  const verb = last.result === 'W'
+    ? (last.ot_so ? `won in ${last.ot_so}` : 'won')
+    : last.result === 'OTL' || (last.result !== 'L' && last.ot_so === 'OT')
+      ? 'lost in OT'
+      : last.result === 'SOL' || (last.result !== 'L' && last.ot_so === 'SO')
+        ? 'lost in SO'
+        : 'lost';
+  return `Won ${w} of ${newestFirst.length}: ${formatH2hRec(home)} at home, ${formatH2hRec(road)} on the road. Last met ${mdOf(last.date)}: ${verb} ${last.score.for}-${last.score.against} ${last.home ? 'at home' : 'on the road'}.`;
 };
 const addDays = (ymd, n) => new Date(new Date(`${ymd}T12:00:00Z`).getTime() + n * 864e5).toISOString().slice(0, 10);
 const clock12 = iso => { let h = +iso.slice(11, 13); const m = iso.slice(14, 16); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m} ${ap}`; };
@@ -62,7 +92,7 @@ const halifaxDate = iso => new Intl.DateTimeFormat('en-CA', { timeZone: 'America
 const mdOfFeed = t => { const m = /^([A-Za-z]{3})\s+(\d{1,2}),/.exec(t ?? ''); return m ? `${m[1]} ${+m[2]}` : t; };
 const rank1 = (rows, key, who, desc = true) => 1 + rows.filter(r => (desc ? r[key] > who[key] : r[key] < who[key])).length;
 // Notability gate (Tom, #20): a rank is printed only when it is worth bragging about; a weaker rank is dropped, never softened.
-const NOTABLE_MAX = { player: 10, rookie: 5, team: 3, division: 2 };
+const NOTABLE_MAX = { player: 10, rookie: 5, goalie: 5, team: 3, division: 2 };
 const notable = (scope, rank) => Number.isFinite(rank) && rank >= 1 && rank <= NOTABLE_MAX[scope];
 
 // ------------------------------------------------------------------ goalie rule checker
@@ -80,7 +110,7 @@ export function goalieViolations(items, goalieNames) {
   }
   return bad;
 }
-function selfTest() {
+export function selfTest() {
   const probe = (headline, detail = '') => goalieViolations([{ id: 't', headline, detail }], ['Lavoie', 'Morgan', 'Will Cole', 'Cole']);
   const mustFail = [['Lavoie likely in net Friday'], ['Chaleur goalie expected to start'], ['Morgan gets the nod'], ['Starter projected: Cole'],
     ['Goalie news', 'Lavoie should start against Chaleur'], ['Will Cole will start Friday'], ['Fun fact', 'Likely a big night'], ['Netminder set to start tonight']];
@@ -189,10 +219,40 @@ export function buildItems(board, opts = {}) {
     }
     if ((ng.h2h_this_season ?? []).length) {
       const t = ng.h2h_this_season, w = t.filter(g => g.result === 'W').length;
+      const rec = formatH2hRec(t);
       add({ id: 'h2h-this-season', kind: 'matchup', priority: 2, team_id: opp.id, valid_until: gameEndIso,
-        headline: `Season series vs ${oTown}: ${w}-${t.length - w}`, detail: fitDetail(t.map(g => `${g.result} ${g.score.for}-${g.score.against} ${mdOf(g.date)}`).join(', ') + '.',
+        headline: `Season series vs ${oTown}: ${rec}`, detail: fitDetail(t.map(h2hGameText).join(', ') + '.',
           () => h2hSummary([...t].sort((a, b) => b.date.localeCompare(a.date)), w)),
-        stat: { value: `${w}-${t.length - w}`, label: 'this season' }, sources: [`${srcNg}.h2h_this_season`] });
+        stat: { value: rec, label: 'this season' }, sources: [`${srcNg}.h2h_this_season`] });
+    }
+    // #67 Last time we beat X
+    {
+      const wins = [];
+      const seenWin = new Set();
+      const pushWin = (g, src) => {
+        if (!g || g.result !== 'W' || !g.date || g.score?.for == null || g.score?.against == null) return;
+        const key = `${g.date}:${g.score.for}-${g.score.against}`;
+        if (seenWin.has(key)) return;
+        seenWin.add(key);
+        wins.push({ g, src });
+      };
+      for (const g of seasonOld) if (g.opp?.id === opp.id || g.opp?.abbr === opp.abbr) pushWin(g, resultSource);
+      for (const g of ng.h2h_this_season ?? []) pushWin(g, `${srcNg}.h2h_this_season`);
+      if (!wins.length) for (const g of ng.h2h_last_season ?? []) pushWin(g, `${srcNg}.h2h_last_season`);
+      wins.sort((a, b) => b.g.date.localeCompare(a.g.date));
+      const hit = wins[0];
+      if (hit && Date.parse(ng.start_iso) > Date.parse(board.generated_at)) {
+        const lw = hit.g;
+        const otTag = lw.ot_so ? ` ${lw.ot_so}` : '';
+        const otLong = lw.ot_so === 'SO' ? ' in a shootout' : lw.ot_so === 'OT' ? ' in OT' : '';
+        const whereBeat = lw.home ? 'at Amherst Stadium' : `in ${oTown}`;
+        const crowdTxt = lw.attendance ? ` Crowd: ${lw.attendance.toLocaleString('en-CA')}.` : '';
+        add({ id: 'last-win-opp', kind: 'history', priority: 3, team_id: opp.id, valid_until: ng.start_iso,
+          headline: `Last win over ${oTown}: ${lw.score.for}-${lw.score.against}${otTag} (${mdOf(lw.date)})`.slice(0, 60),
+          detail: `Beat ${oTown} ${lw.score.for}-${lw.score.against}${otLong} ${whereBeat} on ${mdOf(lw.date)}, ${lw.date.slice(0, 4)}.${crowdTxt}`.slice(0, 140),
+          stat: { value: `${lw.score.for}-${lw.score.against}`, label: `last win vs ${opp.abbr}` },
+          sources: [hit.src] });
+      }
     }
 
     // opponent form
@@ -233,9 +293,10 @@ export function buildItems(board, opts = {}) {
     const official = ['home', 'away'].map(side => os[side] ? { side, ...os[side] } : null).filter(Boolean);
     if (official.length) {
       for (const o of official) {
+        const srcText = o.source || 'MHL game sheet (HockeyTech)';
         add({ id: `starter-official-${o.side}`, kind: 'goalie', priority: 1, valid_until: gameEndIso, team_id: null,
           headline: `Official starter (${o.side}): ${o.name}`.slice(0, 60),
-          detail: `Listed as starting on the published game sheet. Source: MHL game sheet (HockeyTech).`, stat: null, player_id: o.id ?? null,
+          detail: `Listed as starting on the published game sheet. Source: ${srcText}.`.slice(0, 140), stat: null, player_id: o.id ?? null,
           sources: [`${srcNg}.official_starters.${o.side}`] });
       }
     } else {
@@ -318,10 +379,8 @@ export function buildItems(board, opts = {}) {
     // points from extra time
     const xt = seasonOld.filter(g => A.get(g.id).decided);
     const xtPts = xt.reduce((n, g) => n + ptsOf(g), 0);
-    const oneGoal = seasonOld.filter(g => Math.abs(g.score.for - g.score.against) === 1).length;
     if (completeSeason && xt.length >= 2 && xtPts >= 3) {
       const what = xt.map(g => `${g.result === 'W' ? 'won' : 'lost'} ${A.get(g.id).decided === 'SO' ? 'a shootout' : 'in OT'} ${g.home ? 'vs' : 'at'} ${town(g.opp.abbr)}`);
-      void oneGoal;
       add({ id: 'extra-time-points', kind: 'team', priority: 2, team_id: me.id, confidence: 'derived',
         headline: `${xtPts} of the Ramblers' ${ams.pts} points came in extra time`,
         detail: `${cap(word(xt.length))} of ${word(gp)} games went past regulation. Ramblers ${what[what.length - 1]} most recently.`,
@@ -359,6 +418,70 @@ export function buildItems(board, opts = {}) {
         headline: `Watch the clock: ${late} Ramblers goals in a period's last 2:00`,
         detail: `${late} of ${reg} regulation goals. Most recent: ${surname(latest.x.scorer)} at ${latest.x.time} of the ${latest.x.period}, ${mdOf(latest.g.date)}. Opponents have ${lateOpp}.`.slice(0, 140),
         stat: { value: String(late), label: 'goals in final 2 min of a period' }, sources: [`${resultSource}[].goals`] });
+    }
+
+    // #73 after-intermission scoring (first 5:00 of the 2nd and 3rd periods)
+    let inter2F = 0, inter3F = 0, lastInter = null;
+    for (const g of seasonOld) for (const x of A.get(g.id).goals) {
+      if ((x.period !== '2nd' && x.period !== '3rd') || !x.time || !x.mine || secs(x.time) >= 5 * 60) continue;
+      if (x.period === '2nd') inter2F++; else inter3F++;
+      lastInter = { g, x };
+    }
+    const interF = inter2F + inter3F;
+    if (completeSeason && reg >= 12 && interF >= 4 && lastInter) {
+      add({ id: 'after-intermission-goals', kind: 'gameday', priority: 3, team_id: me.id, confidence: 'derived',
+        headline: `After intermission: ${interF} goals in the first 5 minutes`.slice(0, 60),
+        detail: `${inter2F} early in the 2nd, ${inter3F} in the 3rd (${interF} of ${reg} reg. goals). Latest: ${surname(lastInter.x.scorer)} at ${lastInter.x.time} of the ${lastInter.x.period}, ${mdOf(lastInter.g.date)}.`.slice(0, 140),
+        stat: { value: String(interF), label: 'early 2nd/3rd goals' }, sources: [`${resultSource}[].goals`] });
+    }
+
+    // #69 single-game season highs (most team goals, most shots for)
+    if (completeSeason && gp >= 10) {
+      const maxG = seasonOld.reduce((a, g) => (!a || g.score.for > a.score.for || (g.score.for === a.score.for && g.date > a.date) ? g : a), null);
+      const withShots = seasonOld.filter(g => g.shots?.for > 0);
+      const maxS = withShots.reduce((a, g) => (!a || g.shots.for > a.shots.for || (g.shots.for === a.shots.for && g.date > a.date) ? g : a), null);
+      if (maxG && maxS) {
+        const gRes = maxG.result === 'W' ? ' win' : maxG.result === 'L' ? ' loss' : ` ${maxG.ot_so ?? ''} loss`.replace('  ', ' ');
+        const same = maxG.id === maxS.id;
+        add({ id: 'season-highs', kind: 'team', priority: 4, team_id: me.id, confidence: 'fact',
+          headline: `Season highs: ${maxG.score.for} goals and ${maxS.shots.for} shots in a game`.slice(0, 60),
+          detail: same
+            ? `Both came ${maxG.home ? 'vs' : 'at'} ${town(maxG.opp.abbr)} on ${mdOf(maxG.date)} (${maxG.score.for}-${maxG.score.against}${gRes}).`.slice(0, 140)
+            : `Most goals: ${maxG.score.for} ${maxG.home ? 'vs' : 'at'} ${town(maxG.opp.abbr)} (${mdOf(maxG.date)}, ${maxG.score.for}-${maxG.score.against}${gRes}). Most shots: ${maxS.shots.for} ${maxS.home ? 'vs' : 'at'} ${town(maxS.opp.abbr)} (${mdOf(maxS.date)}).`.slice(0, 140),
+          stat: { value: `${maxG.score.for} / ${maxS.shots.for}`, label: 'high goals / shots' },
+          sources: [`${resultSource}[id=${maxG.id}].score`, `${resultSource}[id=${maxS.id}].shots`] });
+      }
+    }
+
+    // #19 three-star season leaders (goalie rule: if a goalie leads or is named, kind MUST be 'goalie')
+    {
+      const starMap = new Map();
+      for (const g of seasonOld) for (const st of g.three_stars ?? []) {
+        if (st.team !== me.abbr && !byId.has(st.id) && !gById.has(st.id)) continue;
+        const cur = starMap.get(st.id) ?? { id: st.id, name: st.name, total: 0, s1: 0, s2: 0, s3: 0 };
+        cur.total++;
+        if (st.star === 1) cur.s1++; else if (st.star === 2) cur.s2++; else if (st.star === 3) cur.s3++;
+        starMap.set(st.id, cur);
+      }
+      const leaders = [...starMap.values()].sort((a, b) => b.total - a.total || b.s1 - a.s1 || b.s2 - a.s2 || a.name.localeCompare(b.name));
+      const top = leaders[0];
+      if (completeSeason && top && top.total >= 3 && leaders.length >= 2) {
+        const tiedTop = leaders.filter(x => x.total === top.total);
+        const named = [...tiedTop, ...leaders.filter(x => x.total < top.total).slice(0, tiedTop.length === 1 ? 2 : 1)];
+        const involvesGoalie = named.some(x => gById.has(x.id));
+        const nextList = leaders.filter(x => x.total < top.total).slice(0, tiedTop.length === 1 ? 2 : 1).map(x => `${surname(x.name)} ${x.total}`).join(', ');
+        const headline = tiedTop.length > 1
+          ? `${list(tiedTop.slice(0, 2).map(x => surname(x.name)))} share lead with ${top.total} three-star nods`.slice(0, 60)
+          : `${surname(top.name)} leads the Ramblers with ${top.total} three-star nods`.slice(0, 60);
+        const detail = tiedTop.length > 1
+          ? `${tiedTop.map(x => `${surname(x.name)} (${x.s1}/${x.s2}/${x.s3})`).join(', ')} across ${gp} games${nextList ? `. Next: ${nextList}` : ''}.`.slice(0, 140)
+          : `${top.s1} first ${plural(top.s1, 'star')}, ${top.s2} second, ${top.s3} third across ${gp} games${nextList ? `. Next: ${nextList}` : ''}.`.slice(0, 140);
+        const profile = gById.get(top.id) ?? byId.get(top.id);
+        add({ id: 'three-star-leaders', kind: involvesGoalie ? 'goalie' : 'player', priority: 3, team_id: me.id,
+          player_id: tiedTop.length === 1 ? top.id : null, headshot_url: tiedTop.length === 1 ? (profile?.headshot_url ?? null) : null,
+          headline, detail, stat: { value: String(top.total), label: tiedTop.length > 1 ? 'three-star nods each' : `${surname(top.name)} three-star nods` },
+          sources: [`${resultSource}[].three_stars`] });
+      }
     }
 
     // the Grand Falls rally
@@ -464,12 +587,10 @@ export function buildItems(board, opts = {}) {
     const rest = bypts.slice(1, 5);
     const grouped = [];
     for (const s of rest) { const last = grouped[grouped.length - 1]; if (last && last.pts === s.pts) last.names.push(surname(s.name)); else grouped.push({ pts: s.pts, names: [surname(s.name)] }); }
-    const goalLead = [...skaterOnly].sort((a, b) => b.g - a.g)[0];
     playerItem(w, { id: 'team-points-leader', kind: 'player', priority: 3,
       headline: `${surname(w.name)} leads the Ramblers with ${w.pts} points`,
       detail: `${w.g} goals, ${w.a} assists${notable('player', mhlRank) ? `; ${ord(mhlRank)} in MHL scoring` : ''}. Next: ${grouped.map(g => `${list(g.names)} ${g.pts}`).join(', ')}.`.slice(0, 140),
       stat: { value: String(w.pts), label: `${surname(w.name)} points` }, sources: [`board.json:skaters[id=${w.id}]`, 'board.json:league_leaders.ramblers_ranks'] });
-    void goalLead;
   }
   // opening point streak (season-best list) and active streaks from last5
   for (const st of (board.streaks.ramblers ?? []).filter(x => x.kind === 'points' && x.games >= 4)) {
@@ -519,9 +640,71 @@ export function buildItems(board, opts = {}) {
         stat: { value: String(s.career.gp), label: 'career MHL games' }, sources: [`board.json:skaters[id=${s.id}].career`] });
     }
   }
+  // #16 multi-point / hat-trick watch
+  {
+    const hts = [];
+    for (const g of seasonOld) {
+      const mineGoals = g.goals?.length ? g.goals.filter(x => x.mine) : (g.scorers ?? []).filter(x => x.mine !== false);
+      const counts = new Map();
+      for (const x of mineGoals) {
+        if (x.scorer_id == null || !x.scorer) continue;
+        const cur = counts.get(x.scorer_id) ?? { id: x.scorer_id, name: x.scorer, goals: 0 };
+        cur.goals++;
+        counts.set(x.scorer_id, cur);
+      }
+      for (const c of counts.values()) {
+        if (c.goals >= 3 && !gById.has(c.id)) hts.push({ g, ...c, s: byId.get(c.id) ?? null });
+      }
+    }
+    hts.sort((a, b) => a.g.date.localeCompare(b.g.date));
+    const latestHt = hts.at(-1);
+    if (latestHt) {
+      const byPlayer = new Map();
+      for (const h of hts) {
+        const cur = byPlayer.get(h.id) ?? { id: h.id, name: h.name, count: 0 };
+        cur.count++;
+        byPlayer.set(h.id, cur);
+      }
+      const tally = [...byPlayer.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+      const validUntil = isRecentEvent(latestHt.g) ? recentEvent(latestHt.g) : (gameEndIso ?? endOfDay(addDays(today, 7)));
+      if (isRecentEvent(latestHt.g)) {
+        add({ id: 'hat-trick-watch', kind: 'player', priority: 2, team_id: me.id,
+          player_id: latestHt.s?.id ?? null, headshot_url: latestHt.s?.headshot_url ?? null, valid_until: validUntil,
+          headline: `${surname(latestHt.name)} scored a hat trick ${latestHt.g.home ? 'vs' : 'at'} ${town(latestHt.g.opp.abbr)}`.slice(0, 60),
+          detail: `${latestHt.name} scored ${latestHt.goals} goals on ${mdOf(latestHt.g.date)}. ${hts.length > 1 ? `${cap(word(hts.length))} Ramblers hat tricks this season.` : 'First Ramblers hat trick this season.'}`.slice(0, 140),
+          stat: { value: String(latestHt.goals), label: `goals on ${mdOf(latestHt.g.date)}` },
+          sources: [`${resultSource}[id=${latestHt.g.id}].goals`] });
+      } else {
+        add({ id: 'hat-trick-watch', kind: 'player', priority: 3, team_id: me.id,
+          player_id: latestHt.s?.id ?? null, headshot_url: latestHt.s?.headshot_url ?? null, valid_until: validUntil,
+          headline: hts.length > 1
+            ? `Hat-trick watch: ${hts.length} by Ramblers this season`.slice(0, 60)
+            : `${surname(latestHt.name)} has a hat trick this season`.slice(0, 60),
+          detail: `${tally.map(p => `${surname(p.name)} (${p.count})`).join(', ')}. Most recent: ${surname(latestHt.name)} ${latestHt.g.home ? 'vs' : 'at'} ${town(latestHt.g.opp.abbr)} on ${mdOf(latestHt.g.date)}.`.slice(0, 140),
+          stat: { value: String(hts.length), label: plural(hts.length, 'hat trick') + ' this season' },
+          sources: [`${resultSource}[].goals`] });
+      }
+    } else {
+      const nights = [];
+      for (const s of skaterOnly) for (const x of s.last5 ?? []) {
+        if (x.pts >= 3 && x.date) nights.push({ s, x });
+      }
+      nights.sort((a, b) => b.x.date.localeCompare(a.x.date) || b.x.pts - a.x.pts || b.x.g - a.x.g || a.s.name.localeCompare(b.s.name));
+      const best = nights[0];
+      if (best) {
+        const exp = new Date(Date.parse(`${best.x.date}T23:59:59-04:00`) + 7 * 864e5).toISOString();
+        const validUntil = Date.parse(exp) > Date.parse(board.generated_at) ? exp : (gameEndIso ?? endOfDay(addDays(today, 7)));
+        playerItem(best.s, { id: 'multi-point-watch', kind: 'player', priority: 3, valid_until: validUntil,
+          headline: `${surname(best.s.name)} had ${best.x.pts} points on ${mdOf(best.x.date)}`.slice(0, 60),
+          detail: `${best.s.name} posted ${best.x.g} ${plural(best.x.g, 'goal')} and ${best.x.a} ${plural(best.x.a, 'assist')} ${best.x.home ? 'vs' : 'at'} ${town(best.x.opp)}.`.slice(0, 140),
+          stat: { value: String(best.x.pts), label: `points on ${mdOf(best.x.date)}` },
+          sources: [`board.json:skaters[id=${best.s.id}].last5`] });
+      }
+    }
+  }
   // birthdays
   if (showAges) {
-    const [ty, tm, td] = today.split('-').map(Number);
+    const [ty] = today.split('-').map(Number);
     const bd = [];
     for (const s of [...skaters, ...board.goalies.filter(g => !byId.has(g.id))]) {
       const b = parseBirth(s.birthdate); if (!b) continue;
@@ -529,7 +712,6 @@ export function buildItems(board, opts = {}) {
       const delta = Math.round((new Date(`${when}T12:00:00Z`) - new Date(`${today}T12:00:00Z`)) / 864e5);
       if (delta >= 0 && delta <= 6) bd.push({ s, when, delta, turning: ty - b.year });
     }
-    void tm; void td;
     if (bd.length) {
       bd.sort((a, b) => a.delta - b.delta || a.s.name.localeCompare(b.s.name));
       const first = bd[0];
@@ -627,9 +809,21 @@ export function buildItems(board, opts = {}) {
     if (scorers.length >= 8) {
       const ones = scorers.filter(s => s.g === 1).length;
       const top = scorers.filter(s => s.g > 1);
+      const entries = top.map(s => `${surname(s.name)} ${s.g}`);
+      const full = `${entries.join(', ')}${ones ? `, and ${word(ones)} with one each` : ''}.`;
+      let detail = full;
+      if (full.length > 140) {
+        detail = '';
+        for (let k = entries.length; k >= 1; k--) {
+          const extra = (entries.length - k) + ones;
+          const candidate = `${entries.slice(0, k).join(', ')}${extra ? `, +${extra} more` : ''}.`;
+          if (candidate.length <= 140) { detail = candidate; break; }
+        }
+        if (!detail) detail = `${entries[0]}.`;
+      }
       add({ id: 'ten-scorers', kind: 'team', priority: 3, team_id: me.id,
         headline: `${cap(word(scorers.length))} different Ramblers have scored this season`,
-        detail: `${top.map(s => `${surname(s.name)} ${s.g}`).join(', ')}${ones ? `, and ${word(ones)} with one each` : ''}.`.slice(0, 140),
+        detail,
         stat: { value: String(scorers.length), label: 'different goal scorers' }, sources: ['board.json:skaters'] });
     }
   }
@@ -650,12 +844,17 @@ export function buildItems(board, opts = {}) {
   {
     const g = board.goalies.slice().sort((a, b) => b.gp - a.gp)[0];
     const svBoard = board.league_leaders.goalies?.sv_pct ?? [];
-    const idx = svBoard.findIndex(x => x.id === g?.id);
-    if (g && idx >= 0 && notable('player', idx + 1)) {
-      add({ id: 'goalie-svpct-rank', kind: 'goalie', priority: 3, team_id: me.id, player_id: g.id, headshot_url: g.headshot_url,
-        headline: `${surname(g.name)} ranks ${ord(idx + 1)} in the MHL in save percentage`.slice(0, 60),
-        detail: `${String(g.sv_pct.toFixed(3)).slice(1)} over ${g.gp} games (${g.saves} saves on ${g.shots_against} shots), among goalies with ${board.league_leaders.goalies.min_gp}+ GP.`.slice(0, 140),
-        stat: { value: g.sv_pct.toFixed(3).slice(1), label: 'save percentage' }, sources: [`board.json:goalies[id=${g.id}]`, 'board.json:league_leaders.goalies.sv_pct'] });
+    const svRow = g && svBoard.find(x => x.id === g.id);
+    if (g && svRow) {
+      const rk = rank1(svBoard, 'sv_pct', svRow);
+      const tied = svBoard.filter(x => x.sv_pct === svRow.sv_pct).length > 1;
+      if (notable('goalie', rk)) {
+        const verb = tied ? `is tied for ${ord(rk)}` : `ranks ${ord(rk)}`;
+        add({ id: 'goalie-svpct-rank', kind: 'goalie', priority: 3, team_id: me.id, player_id: g.id, headshot_url: g.headshot_url,
+          headline: `${surname(g.name)} ${verb} in the MHL in save percentage`.slice(0, 60),
+          detail: `${String(g.sv_pct.toFixed(3)).slice(1)} over ${g.gp} games (${g.saves} saves on ${g.shots_against} shots), among goalies with ${board.league_leaders.goalies.min_gp}+ GP.`.slice(0, 140),
+          stat: { value: g.sv_pct.toFixed(3).slice(1), label: 'save percentage' }, sources: [`board.json:goalies[id=${g.id}]`, 'board.json:league_leaders.goalies.sv_pct'] });
+      }
     }
     const lg = raw.league_goalies;
     const gp0 = seasonOld.map(r => ({ r, sg: r.starting_goalie?.for })).filter(x => x.sg && x.sg.id === g?.id && isRecentEvent(x.r));
@@ -694,7 +893,8 @@ export function validate(items, board) {
     if (/undefined|\bnull\b|NaN|\[object/.test(text)) errs.push(`${it.id}: junk in text: ${text}`);
     if (/\b1-game\b|\b1 game streak\b/i.test(text)) errs.push(`${it.id}: trivial streak`);
     // negativity filter for anything that names a Ramblers player
-    if (ramblers.some(n => n.length > 3 && text.includes(n)) && NEGATIVE.test(text)) errs.push(`${it.id}: negative wording about a Ramblers player: ${text}`);
+    const textLower = text.toLowerCase();
+    if (ramblers.some(n => n.length > 3 && textLower.includes(n.toLowerCase())) && NEGATIVE.test(text)) errs.push(`${it.id}: negative wording about a Ramblers player: ${text}`);
   }
   errs.push(...goalieViolations(items, goalieNames));
   // any item naming a goalie of an upcoming-game opponent must be the plain history item or an official-starter item
@@ -714,7 +914,6 @@ export function loadRaw(rawDir = RAW) {
   const fromDir = name => { try { return readJson(path.join(rawDir, name)); } catch { return null; } };
   const raw = {};
   const sp = fromDir('schedule_prev.json'); if (sp?.SiteKit?.Schedule) raw.schedule_prev = sp.SiteKit.Schedule;
-  const sc = fromDir('schedule.json'); if (sc?.SiteKit?.Schedule) raw.schedule_total = sc.SiteKit.Schedule.length;
   const rows = j => j?.[0]?.sections?.[0]?.data?.map(x => x.row);
   const ls = rows(fromDir('league_skaters.json')); if (ls) raw.league_skaters = ls;
   const lg = rows(fromDir('league_goalies.json')); if (lg) raw.league_goalies = lg;
