@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { InvalidAgentPayload } from './cards.mjs';
 import {
   AGY_REVIEW_POLICY, assertAllowedAgyModel, assertAllowedAgyTools, parseAgyStream, runAgyReview,
@@ -17,6 +18,9 @@ export const STAGE_MODELS = Object.freeze({
 // inference receipt, so a longer high-effort call is cheaper than a premature SIGKILL.
 export const STANDARD_AGENT_TIMEOUT_MS = 10 * 60_000;
 
+// The CLI silently drops the end of an oversized prompt (seen near 187,000 bytes).
+export const MAX_PROMPT_BYTES = 170_000;
+
 const systemPrompts = {
   review: 'You are the independent MHL Game TV content reviewer. Do not call tools. Return only raw JSON matching the requested schema, with no markdown code fences or extra text.',
 };
@@ -24,7 +28,9 @@ const systemPrompts = {
 const prompts = {
   review: `You are the independent MHL Game TV content reviewer. The exact HockeyTech snapshot and the entire
 candidate pool follow as data. Fact-check each name, date, number, score, rank, streak and implied relationship
-against that snapshot. Assess the candidate's headline, detail and stat together. Reject missing, stale, misleading,
+against that snapshot. The snapshot is losslessly compacted: {"columns":[...],"rows":[[...]]} is a list of objects,
+each row's values in column order; a text value in place of "recent" or a game's "scorers" means the list is exactly
+the rows it names. Image links are omitted. Assess the candidate's headline, detail and stat together. Reject missing, stale, misleading,
 routine or weak claims, projected goalie starters, and any negative take about an individual Rambler.
 A recorded goalie performance from a completed official game is a fact. Use the precheck evidence and expiry,
 including the overall seven-day / next-game deadline. Decisions from the factual precheck marked "rejected"
@@ -35,6 +41,37 @@ Return exactly one decision and specific reason (8–350 chars) per candidate ID
 in the reason. Do not rewrite copy or add facts.
 Return ONLY a single raw JSON object with exact shape {"decisions":[{"id":"<candidate item.id>","score":<integer 0-100>,"decision":"kept"|"rejected","reason":"<specific reason>"}]} and no extra fields or markdown.`,
 };
+
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const IMAGE_KEYS = new Set(['logo_url', 'headshot_url']);
+
+// Lists of objects sharing one exact key set become tables, so absent and null stay distinct.
+function compact(value) {
+  if (Array.isArray(value)) {
+    const rows = value.map(compact);
+    if (rows.length < 2 || !rows.every(isObject)) return rows;
+    const columns = Object.keys(rows[0]);
+    const same = row => Object.keys(row).length === columns.length && columns.every(key => Object.hasOwn(row, key));
+    return rows.every(same) ? { columns, rows: rows.map(row => columns.map(key => row[key])) } : rows;
+  }
+  if (!isObject(value)) return value;
+  return Object.fromEntries(Object.entries(value)
+    .filter(([key]) => !IMAGE_KEYS.has(key)).map(([key, item]) => [key, compact(item)]));
+}
+
+// Prompt encoding only: repeated copies become references when they are exactly equal.
+function compactSnapshot(snapshot) {
+  const dedupe = game => game.goals && isDeepStrictEqual(game.scorers, game.goals.filter(goal => goal.mine === true))
+    ? { ...game, scorers: 'goals with mine=true' } : game;
+  const { recent, season_results: season } = snapshot;
+  const view = { ...snapshot };
+  if (season) view.season_results = season.map(dedupe);
+  if (recent) {
+    view.recent = season && isDeepStrictEqual(recent, season.slice(0, recent.length))
+      ? `first ${recent.length} rows of season_results` : recent.map(dedupe);
+  }
+  return compact(view);
+}
 
 export function stageModel(stage) {
   const spec = STAGE_MODELS[stage];
@@ -109,7 +146,11 @@ export function invalidateAgent(run, stage) {
 
 export function runAgent(run, stage, input) {
   const spec = stageModel(stage);
-  const prompt = [systemPrompts[stage], prompts[stage], JSON.stringify(input)].join('\n\n');
+  const data = input.snapshot ? { ...input, snapshot: compactSnapshot(input.snapshot) } : input;
+  const prompt = [systemPrompts[stage], prompts[stage], JSON.stringify(data)].join('\n\n');
+  const bytes = Buffer.byteLength(prompt);
+  assert.ok(bytes <= MAX_PROMPT_BYTES,
+    `${stage} prompt is ${bytes} bytes, over the ${MAX_PROMPT_BYTES}-byte limit; refusing to send a prompt that would be truncated`);
   for (let attempt = 1; ; attempt++) {
     const dir = path.join(run, `${stage}-${attempt}`);
     try {
