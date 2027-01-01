@@ -5,11 +5,14 @@ Nothing here reads a person, so no answer can name one.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 import time
 from pathlib import Path
 
-from hockey_db.logo_cleanup import ALLOWED_FORMATS, MIN_LOGO_LONG_SIDE
+from hockey_db.logo_cleanup import ALLOWED_FORMATS, MAX_ASPECT, MIN_LOGO_LONG_SIDE, MIN_SIDE
+
+AUTO_ORG_SLUG_RE = re.compile(r"-(?:gj|bn)\d+$")
 
 STADIUM = "Amherst Stadium"
 STILL_ON_S = 3 * 3600   # a game that started this recently may still be on the ice
@@ -216,6 +219,15 @@ def _logo_dimensions(path: Path) -> tuple[int, int] | None:
         return None
 
 
+def _safe_org_name(raw_name: str, org_slug: str, is_own_org: bool) -> str | None:
+    """Return a safe club label for missing_logos output, hiding auto-created or surname-bearing names."""
+    if is_own_org or ":" in org_slug or AUTO_ORG_SLUG_RE.search(org_slug):
+        return None
+    cleaned = re.sub(r"\(.*?\)", " ", raw_name.split(" - ")[0])
+    cleaned = " ".join(cleaned.split())
+    return cleaned or None
+
+
 def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None = None,
                   venue: str = STADIUM, days: int = 14) -> list[dict]:
     """Clubs with scheduled minor games at a rink missing a logo path, logo file, or resolution."""
@@ -251,8 +263,16 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
                     reason, reported_path = "file_missing", logo_path
                 else:
                     dims = _logo_dimensions(candidate)
-                    if dims is not None and max(dims) < MIN_LOGO_LONG_SIDE:
-                        reason, reported_path = "low_resolution", logo_path
+                    if dims is not None:
+                        w, h = dims
+                        if min(w, h) < MIN_SIDE:
+                            reason, reported_path = "too_small", logo_path
+                        elif max(w, h) / min(w, h) > MAX_ASPECT:
+                            reason, reported_path = "bad_aspect", logo_path
+                        elif max(w, h) < MIN_LOGO_LONG_SIDE:
+                            reason, reported_path = "low_resolution", logo_path
+                        else:
+                            continue
                     else:
                         continue
             else:
@@ -262,7 +282,7 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
                 or org == team_id
                 or g[f"{side}_org_name"] == g[f"{side}_name"]
             )
-            reported_name = None if is_own_org else g[f"{side}_org_name"]
+            reported_name = _safe_org_name(g[f"{side}_org_name"], org, is_own_org)
             entry = found.get(org)
             if entry is None:
                 record = {
@@ -273,12 +293,12 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
                     "logo_path": reported_path,
                     "reason": reason,
                 }
-                if dims is not None and reason == "low_resolution":
+                if dims is not None and reason in ("too_small", "bad_aspect", "low_resolution"):
                     record["width"], record["height"] = dims
                 found[org] = record
             else:
                 entry["games"].add(g["id"])
-                if is_own_org:
+                if reported_name is None:
                     entry["name"] = None
     result = [{**entry, "games": len(entry["games"])} for entry in found.values()]
     result.sort(key=lambda item: (item["next_starts_at"], item["organization"]))

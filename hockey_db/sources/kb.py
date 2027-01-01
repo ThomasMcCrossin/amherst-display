@@ -89,12 +89,12 @@ def _snapshot_image_ids(origins, external_teams: list[list]) -> dict[str, str]:
     return found
 
 
-def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[str, str], tuple[str | None, bool]]) -> tuple[int, list[dict], list[dict]]:
+def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[str, str], tuple[str | None, str | None, bool]]) -> tuple[int, list[dict], list[dict], list[dict]]:
     prev = archive.read_json(AUTO_LOGOS)
     logos_dir_raw = getattr(origins, "localgame_logos", None)
     logos_dir = Path(logos_dir_raw) if logos_dir_raw and Path(logos_dir_raw).is_dir() else None
     if logos_dir is None and not isinstance(prev, dict):
-        return 0, [], []
+        return 0, [], [], []
     assets_root = Path(origins.kb).resolve().parent / "assets"
     org_names = {slug: name for slug, name in value["organizations"]}
     org_brands = {row[0]: dict(zip(BRAND_FIELDS, row[1:])) for row in value.get("org_brands", [])}
@@ -119,6 +119,7 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
     org_auto_logos: dict[str, dict] = {}
     picked_up: list[dict] = []
     doubtful: list[dict] = []
+    skipped_raw: list[dict] = []
     seen_picked: set[tuple[str, str]] = set()
     seen_doubtful: set[tuple[str, str]] = set()
     run_results: dict[str, dict] = {}
@@ -169,8 +170,8 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
         org_logo_path = org_brand.get("logo_path")
         current_logo = team_logo_path if team_logo_path is not None else org_logo_path
 
-        team_img_id, team_is_temp = brand_meta.get(("team", team_id), (None, False))
-        _org_img_id, org_is_temp = brand_meta.get(("organization", org_slug), (None, False))
+        team_raw_url, team_img_id, team_is_temp = brand_meta.get(("team", team_id), (None, None, False))
+        org_raw_url, _org_img_id, org_is_temp = brand_meta.get(("organization", org_slug), (None, None, False))
         is_temp = team_is_temp or (team_logo_path is None and org_is_temp)
         image_id = team_img_id or snap_ids.get(team_id)
 
@@ -187,7 +188,15 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
             keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
             continue
         if not image_id or not DIGITS_RE.match(image_id):
-            keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
+            if not keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem):
+                raw_url = team_raw_url if team_raw_url is not None else org_raw_url
+                has_raw_url = isinstance(raw_url, str) and bool(raw_url.strip())
+                skipped_raw.append({
+                    "organization": org_slug,
+                    "name": org_names.get(org_slug, org_slug),
+                    "image_id": None,
+                    "reason": "invalid_image_id" if (image_id or has_raw_url) else "missing_image_id",
+                })
             continue
 
         src = (
@@ -196,7 +205,13 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
             if logos_dir is not None else None
         )
         if src is None:
-            keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
+            if not keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem):
+                skipped_raw.append({
+                    "organization": org_slug,
+                    "name": org_names.get(org_slug, org_slug),
+                    "image_id": image_id,
+                    "reason": "missing_local_file",
+                })
             continue
 
         src_sha256 = hashlib.sha256(src.read_bytes()).hexdigest()
@@ -258,15 +273,28 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
                     "reason": res["reason"],
                 })
 
-    if auto_teams or org_auto_logos or doubtful or prev is not None:
+    skipped: list[dict] = []
+    seen_skipped: set[tuple[str, str | None, str]] = set()
+    for item in skipped_raw:
+        org_slug = item["organization"]
+        # Do not report a club as skipped if it already holds a valid or newly resolved org logo.
+        if org_has_valid.get(org_slug) or org_slug in org_auto_logos:
+            continue
+        key = (org_slug, item["image_id"], item["reason"])
+        if key not in seen_skipped:
+            seen_skipped.add(key)
+            skipped.append(item)
+
+    if auto_teams or org_auto_logos or doubtful or skipped or prev is not None:
         saved = int(archive.put_json(AUTO_LOGOS, {
             "teams": auto_teams,
             "orgs": org_auto_logos,
             "picked_up": picked_up,
             "doubtful": doubtful,
+            "skipped": skipped,
         }))
-        return saved, picked_up, doubtful
-    return 0, picked_up, doubtful
+        return saved, picked_up, doubtful, skipped
+    return 0, picked_up, doubtful, skipped
 
 
 def collect(archive, origins) -> dict:
@@ -275,7 +303,7 @@ def collect(archive, origins) -> dict:
     with contextlib.closing(sqlite3.connect(uri, uri=True)) as source:
         value = {key: [list(row) for row in source.execute(sql)] for key, sql in QUERIES.items()}
         brand_meta = {
-            (kind, subject): (_extract_image_id(url), _is_temporary(prov))
+            (kind, subject): (url, _extract_image_id(url), _is_temporary(prov))
             for kind, subject, url, prov in source.execute(
                 "SELECT subject_kind, subject, logo_source_url, provenance FROM brands"
             )
@@ -284,12 +312,14 @@ def collect(archive, origins) -> dict:
     if len(value["teams"]) * 2 < before:   # an emptied or half-rebuilt knowledge base: keep the saved copy
         raise ValueError(f"the knowledge base has {len(value['teams'])} teams, the saved copy {before}")
     saved = int(archive.put_json(NAME, value))
-    auto_saved, picked_up, doubtful = _collect_auto_logos(archive, origins, value, brand_meta)
+    auto_saved, picked_up, doubtful, skipped = _collect_auto_logos(archive, origins, value, brand_meta)
     saved += auto_saved
     result = {"saved": saved, "teams": len(value["teams"])}
     if picked_up or doubtful:
         result["logos_picked_up"] = len(picked_up)
         result["logos_doubtful"] = len(doubtful)
+    if skipped:
+        result["logos_skipped"] = len(skipped)
     return result
 
 

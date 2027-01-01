@@ -494,3 +494,110 @@ def test_hand_picked_valid_non_temporary_kb_logo_is_never_overwritten(tmp_path):
     kb.load(out, archive)
     row = out.db.execute('SELECT "primary", logo_path FROM brands WHERE team = ?', ("bay-u11",)).fetchone()
     assert tuple(row) == ("#123456", "logos/hand.png")
+
+
+def test_collect_reports_skipped_logo_candidates_for_diagnostics(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+
+    db = _new_kb(kb_path)
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('northport', 'Northport Minor')")
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('southport', 'Southport Minor')")
+    db.execute("INSERT INTO organizations (slug, name) VALUES ('eastport', 'Eastport Minor')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('n-u13', '2026-27', 'U13-A', 'northport', 'Northport SecretOne')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('s-u13', '2026-27', 'U13-A', 'southport', 'Southport SecretTwo')")
+    db.execute("INSERT INTO teams (id, season, division, organization, name)"
+               " VALUES ('e-u13', '2026-27', 'U13-A', 'eastport', 'Eastport SecretThree')")
+    db.execute("INSERT INTO brands (subject_kind, subject, logo_source_url)"
+               " VALUES ('team', 's-u13', 'https://ccmha.grayjayleagues.com/img/not-a-number')")
+    db.execute("INSERT INTO brands (subject_kind, subject, logo_source_url)"
+               " VALUES ('team', 'e-u13', 'https://ccmha.grayjayleagues.com/img/98765')")
+    db.commit()
+    db.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res == {"saved": 2, "teams": 3, "logos_skipped": 3}
+
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    assert auto["skipped"] == [
+        {"organization": "eastport", "name": "Eastport Minor", "image_id": "98765", "reason": "missing_local_file"},
+        {"organization": "northport", "name": "Northport Minor", "image_id": None, "reason": "missing_image_id"},
+        {"organization": "southport", "name": "Southport Minor", "image_id": None, "reason": "invalid_image_id"},
+    ]
+    dumped = json.dumps(auto)
+    assert "SecretOne" not in dumped
+    assert "SecretTwo" not in dumped
+    assert "SecretThree" not in dumped
+    assert "not-a-number" not in dumped
+
+
+def test_missing_logos_aligns_dimension_checks_and_sanitizes_org_names(tmp_path):
+    from hockey_db import queries
+
+    assets = tmp_path / "assets"
+    (assets / "logos").mkdir(parents=True)
+    Image.new("RGBA", (20, 20), (10, 20, 30, 255)).save(assets / "logos/small.png", format="PNG")
+    Image.new("RGBA", (400, 40), (10, 20, 30, 255)).save(assets / "logos/wide.png", format="PNG")
+    Image.new("RGBA", (320, 320), (10, 20, 30, 255)).save(assets / "logos/good.png", format="PNG")
+
+    now = 2_000_000
+    b = Db(tmp_path / "hockey.sqlite")
+    for slug, name in (
+        ("smallclub", "Small Club - CoachSurname"),
+        ("wideclub", "Wide Club (ManagerName)"),
+        ("auto-u13-gj999", "Auto Raw Surname"),
+        ("goodclub", "Good Club"),
+    ):
+        b.put("organizations", slug=slug, name=name)
+        b.put("teams", id=f"{slug}-t", season="2026-27", division="U13-A", organization=slug, name=f"{slug} Team")
+    b.put("brands", team="smallclub-t", logo_path="logos/small.png")
+    b.put("brands", team="wideclub-t", logo_path="logos/wide.png")
+    b.put("brands", team="goodclub-t", logo_path="logos/good.png")
+    b.put("games", id="g1", season="2026-27", league="U13-A", **{"class": "regular"},
+          starts_at=now + 86400, venue="Amherst Stadium", home="smallclub-t", away="wideclub-t",
+          status="scheduled", period_s=600)
+    b.put("games", id="g2", season="2026-27", league="U13-A", **{"class": "regular"},
+          starts_at=now + 2 * 86400, venue="Amherst Stadium", home="auto-u13-gj999-t", away="goodclub-t",
+          status="scheduled", period_s=600)
+    b.db.commit()
+
+    got = queries._ask(tmp_path, lambda db: queries.missing_logos(db, now, assets_root=assets))
+    assert got == [
+        {
+            "organization": "smallclub",
+            "name": "Small Club",
+            "games": 1,
+            "next_starts_at": now + 86400,
+            "logo_path": "logos/small.png",
+            "reason": "too_small",
+            "width": 20,
+            "height": 20,
+        },
+        {
+            "organization": "wideclub",
+            "name": "Wide Club",
+            "games": 1,
+            "next_starts_at": now + 86400,
+            "logo_path": "logos/wide.png",
+            "reason": "bad_aspect",
+            "width": 400,
+            "height": 40,
+        },
+        {
+            "organization": "auto-u13-gj999",
+            "name": None,
+            "games": 1,
+            "next_starts_at": now + 2 * 86400,
+            "logo_path": None,
+            "reason": "no_logo_path",
+        },
+    ]
+    dumped = json.dumps(got)
+    assert "CoachSurname" not in dumped
+    assert "ManagerName" not in dumped
+    assert "Auto Raw Surname" not in dumped

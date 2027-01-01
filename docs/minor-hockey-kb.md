@@ -47,6 +47,10 @@ python -m minor_hockey_kb --db season.sqlite ingest ccmha_games.json \
 
 The seed covers the 21 squads and nine divisions in the Dec 1 CCMHA
 schedule ([3897145](https://github.com/ThomasMcCrossin/amherst-display/blob/3897145d00d5e151945918ba97b3520ec79eaebc/ccmha_games.json)).
+`minor_hockey_kb/catalog/2026-27.json` is the curated seed only: at runtime,
+`brand-seed` and KB imports auto-create additional GrayJay and Bluenose
+organizations and teams (`<org>-<division>-gj<id>` or `bn<id>`) as new
+schedules and tournaments appear.
 Cumberland's association name and overlapping division names are corroborated
 by the [Bluenose producer](https://github.com/ThomasMcCrossin/watch-rams/blob/f565e653da36b935d39e553c9a63a03462e4fbee/ops/pi-tv/bluenose/grayjay_bluenose.mjs).
 Opponent organizations use the club labels supported by the schedule, with
@@ -351,7 +355,8 @@ A candidate expires at the earliest of puck drop, 24 hours after the query,
 or evidence expiry. The target schedule must be under 7 days old.
 Rematch history uses a 120-day window and form uses a 21-day window for
 both games and captures. An even season series requires a complete
-verified record of the matchup in the KB. Extra-time and close-game
+verified record of the matchup in the KB and renders as `W–W` (or `W–W–T` when
+ties exist). Extra-time and close-game
 angles use the most recent confirmed meetings. An unresolved fixture or a shared puck-drop slot interrupts form. Scoring runs can be scoped to home ice, opponents in the catalogued
 division, or the same tournament workspace, URL and name. Unknown event
 membership interrupts a tournament run. Point streaks

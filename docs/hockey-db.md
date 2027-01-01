@@ -53,7 +53,7 @@ Run from the repository (or runtime clone) folder. `python3 -m hockey_db --help`
 | `export` | write the reader files |
 | `seed-har FILE` | save GrayJay replies from a browser capture, once |
 | `matchup GAME_ID`, `next-games` | ask the database about games |
-| `missing-logos [--venue NAME] [--days N] [--assets-root DIR] [--now TS]` | clubs with upcoming minor games missing a logo (also recorded as `logos.missing` in `last-run.json` without failing the run) |
+| `missing-logos [--venue NAME] [--days N] [--assets-root DIR] [--now TS]` | clubs with upcoming minor games missing a logo, wrong dimensions (`MIN_SIDE`, `MAX_ASPECT`, `MIN_LOGO_LONG_SIDE` from `hockey_db/logo_cleanup.py`), or missing file (org names sanitized; auto-created/own-team labels emit `null`; also recorded as `logos.missing` in `last-run.json` without failing the run) |
 | `minor-facts [--game ID]` | team-level positive pregame facts for minor hockey (#34; zero player names) |
 | `mhl-board [--team NAME]` | MHL board snapshot (standings, next matchup, recent games, leaders) (#20) |
 | `decide ...` | record a decision (below) |
@@ -206,12 +206,17 @@ known then.
 ## Reader contract: minor hockey facts (#34)
 
 `exports/minor-facts.json`, schema `hockey_minor_facts_feed/v1` (and CLI `python3 -m hockey_db minor-facts [--game GAME_ID]`),
-rewritten on each `export` / `run`. Emits grounded, positive-only team facts for upcoming Amherst Stadium minor-hockey games
-(rematch / season series, team record with explicit `"league table"` vs `"our games"` provenance, win/unbeaten streaks >= 2,
-scoring pace >= 3.0 GPG over >= 3 GP). Winless records are left out. A forfeit ends a streak. Exhibitions count in neither
-the series nor the last meeting. Teams are named by club and division, not by the source's team name, and `team` is an
-opaque id. A minor hockey league table more than 7 days old is not used. Never queries `people`, `rosters`, `appearances`, or `event_people` — zero player names
-or IDs can appear.
+rewritten on each `export` / `run`. Emits grounded, positive-only team facts for upcoming Amherst Stadium minor-hockey games:
+
+- `season-series`: neutral/factual rematch summary (`W-L` or `W-L-T` when ties exist) and last meeting result. Exhibitions count in neither the series nor the last meeting.
+- `team-record`: explicit `"league table"` vs `"our games"` provenance. **Positivity rule:** only non-losing records with at least one win emit (`w > 0` and `w >= l + otl`); winless and losing records (e.g., `1-10-1`) are suppressed.
+- `top-standing`: 1st or 2nd place in a fresh league table (within the 7-day minor-hockey staleness window) with at least 4 teams (`"league table"` provenance).
+- `hot-streak` / `unbeaten-run`: win streaks or unbeaten runs of length >= 2 (a forfeit ends a streak).
+- `scoring-pace`: `gf / gp >= 3.0` over `gp >= 3` (`"league table"` or `"our games"` provenance).
+- `defensive-pace`: `ga / gp <= 2.5` over `gp >= 3` (`"league table"` or `"our games"` provenance; zero goalie names).
+- `team-shutouts`: >= 1 final, non-forfeit, non-exhibition game in the same season and league where the team allowed 0 goals (`"our games"` provenance; zero goalie names).
+
+`home.last_five` and `away.last_five` come from `queries.matchup` (up to 5 recent final results, newest first, exhibitions excluded). Teams are named by club and division, not by the source's team name, and `team` is an opaque id; matchup home/away collisions append `(visitors)`. A minor hockey league table more than 7 days old is not used. Never queries `people`, `rosters`, `appearances`, or `event_people` — zero player names or IDs can appear.
 
 Each game object also includes additive fields:
 
@@ -223,26 +228,42 @@ Each game object also includes additive fields:
 - `league`: `{name, standings_as_of, standings}` with team-level standings rows
   `{team, name, rank, gp, w, l, t, otl, pts, gf, ga, primary, secondary, logo_path}` for the game's source and league
   (within the 7-day staleness window; empty `standings` and `standings_as_of: null` otherwise). Team IDs are opaque hashes
-  and names are club + division only.
+  and names are club + division only; when two squads share the same label, `(Squad N)` is appended deterministically by
+  team ID.
 - `goals`: for `status == "final"` games, `[{period, clock, clock_s, clock_dir, clock_kind, elapsed_s, side}]` sorted by
   period and elapsed time (`clock_kind` is `"remaining"` when `clock_dir == "down"`, `"elapsed"` when `"up"`), with no
   scorer or assist names. Empty list for non-final games.
 
+## Auto-logo diagnostics
+
+During `kb.collect()`, auto-logo candidates that cannot be processed (`missing_image_id`, `invalid_image_id`, or
+`missing_local_file`) and have no valid org/previous logo are recorded under `skipped` in `kb/auto_logos.json` and counted
+as `logos_skipped` in the collect summary instead of being dropped silently. Each entry carries `{organization, name,
+image_id, reason}` with the club's organization label only (no raw team names).
+
 ## Reader contract: MHL board data (#20)
 
 `exports/mhl-board.json`, schema `hockey_mhl_board/v1` (and CLI `python3 -m hockey_db mhl-board [--team NAME]`),
-rewritten on each `export` / `run`. Provides the focus team's record and form, full MHL standings (from the Game TV board's
-`board.json`), `next_game` matchup card, upcoming schedule, recent finals with period scores/shots/clip counts, and
-`team_leaders` read strictly through `shown_appearances` (never raw `people`, no birthdates or exact ages). A goalie's
-`gp` counts games they played in.
+rewritten on each `export` / `run`. This contract is a deliberate subset of `bakeoff/data/SCHEMA.md` (single-writer
+SQLite snapshot without API-only fields such as headshots, career totals, league-wide leaders, or birthdates). Provides
+the focus team's record and form, full MHL standings (strictly `source = 'mhl'`, sorted by `division` + `division_rank`
+when available else points/wins/diff/gf/name, with an additive `rank` field), `next_game` matchup card, upcoming
+schedule, recent finals with period scores/shots/clip counts, and `team_leaders` read strictly through
+`shown_appearances` (never raw `people`, no birthdates or exact ages).
+
+Goalie `gp` counts games where the goalie actually played (`seconds > 0`, `saves > 0`, or `goals_against > 0`), so
+dressed-but-unused backups are excluded while goalies with recorded saves or goals allowed are kept even when `seconds`
+is null or `0`. Rows with `position = 'G'`, `saves IS NOT NULL`, or `goals_against IS NOT NULL` are never classified as
+skaters.
 
 ### MHL league table
 
 `collect` takes it from the board file, dated by when the board fetched it, so it adds no request. A file with a bad
 row, fewer than 12 teams, or older than the saved copy or 36 hours is reported as a failed `mhl` feed, and the saved
-copy stays. `standings_status` gives its `state` (`current`, `stale` or `missing`), `as_of` and `age_s`. A table older
-than 36 hours is left out: `standings` is empty and records fall back to `our games`. `state` and `age_s` are as of the
-export, so a reader checks `as_of` against `stale_after_s` itself.
+copy stays. `standings_status` is evaluated coherently across all returned `source = 'mhl'` rows (`min(as_of)` /
+`max(as_of)`) so a single fresh row cannot mask stale rows. A table with any row older than 36 hours (or more than
+`AHEAD_S` in the future) is marked `stale`: `standings` is empty and records fall back to `our games`. `state` and
+`age_s` are as of the export, so a reader checks `as_of` against `stale_after_s` itself.
 
 ## Privacy rules
 
