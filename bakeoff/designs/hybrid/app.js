@@ -34,7 +34,7 @@ function trunc(s,max){s=String(s==null?'':s).trim();if(s.length<=max)return s;va
 function fetchJson(u){return fetch(u+'?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json();}).catch(function(){return null;});}
 function streak(s){var m=String(s||'').split('-').map(Number);if(m.length!==4||m.some(isNaN))return '';var l=m[1]+m[2]+m[3];if(m[0]>0&&!l)return 'W'+m[0];if(!m[0]&&l)return 'L'+l;return '';}
 function rcls(r){return r==='W'?'W':(r==='L'?'L':'O');}
-function rlab(r){return r==='W'?'W':(r==='L'?'L':'OT');}
+function rlab(r){return r==='W'?'W':(r==='L'?'L':(r==='SOL'||r==='SO'?'SO':'OT'));}
 function recStr(r){return r?r.w+'-'+r.l+'-'+(+r.otl||0)+'-'+(+r.sol||0):'';}
 
 /* ---------- schedule + calendar mode (from Gameday) ---------- */
@@ -96,9 +96,71 @@ function factItems(){
   if(has(ts.shots_for_pg))out.push({kind:'SHOTS',headline:'Ramblers averaged '+num(ts.shots_for_pg,1)+' shots in their last '+ts.shots_sample_games+' games',detail:'Opponents averaged '+num(ts.shots_against_pg,1)+' shots in the same games',stat:{value:num(ts.shots_for_pg,1),label:'SHOTS / GAME'}});
   return out;
 }
+function storySubject(item){
+  var id=String(item.id||'');
+  var m=id.match(/-(\d+)$/);
+  if(m)return 'p:'+m[1];
+  var hl=String(item.headline||'');
+  var roster=(B&&B.skaters||[]).concat(B&&B.goalies||[]);
+  for(var i=0;i<roster.length;i++){
+    var p=roster[i],nm=String(p&&p.name||'').trim();
+    if(!nm)continue;
+    var sn=surname(nm);
+    var re=new RegExp('\\b(?:'+nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'|'+sn.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')\\b','i');
+    if(re.test(hl))return p.id?'p:'+p.id:'n:'+sn.toLowerCase();
+  }
+  var lm=hl.match(/^([A-Z][A-Za-z'\-]+)\s+(?:has|leads|is|scored|posted|ranks|nets|extends|hits)\b/);
+  if(lm&&!/^(Amherst|Ramblers|Win|Watch|Last|Season|More|Home|The|Six|Ten|Five|Four|Three|Two|One|Penalty|Power|Starting|Truro|Yarmouth|Valley|Summerside|Pictou|MHL)$/i.test(lm[1]))return 'n:'+lm[1].toLowerCase();
+  return '';
+}
+function diverseOrder(items){
+  var rem=items.slice(),out=[];
+  while(rem.length){
+    var usedSub={},usedKind={};
+    for(var slot=0;slot<3&&rem.length;slot++){
+      var idx=-1,i;
+      for(i=0;i<rem.length;i++){
+        if((!rem[i].sub||!usedSub[rem[i].sub])&&!usedKind[rem[i].kind]){idx=i;break;}
+      }
+      if(idx<0){
+        for(i=0;i<rem.length;i++){
+          if(!rem[i].sub||!usedSub[rem[i].sub]){idx=i;break;}
+        }
+      }
+      if(idx<0)idx=0;
+      var pick=rem.splice(idx,1)[0];
+      if(pick.sub)usedSub[pick.sub]=1;
+      usedKind[pick.kind]=1;
+      out.push(pick);
+    }
+  }
+  return out;
+}
+function pickStoryPage(ordered,page){
+  var n=ordered.length,out=[];if(!n)return out;
+  var start=(page*3)%n,usedIdx={},usedSub={};
+  for(var slot=0;slot<Math.min(3,n);slot++){
+    var pick=-1,step,idx;
+    for(step=0;step<n;step++){
+      idx=(start+step)%n;
+      if(usedIdx[idx])continue;
+      if(!ordered[idx].sub||!usedSub[ordered[idx].sub]){pick=idx;break;}
+    }
+    if(pick<0){
+      for(step=0;step<n;step++){
+        idx=(start+step)%n;
+        if(!usedIdx[idx]){pick=idx;break;}
+      }
+    }
+    usedIdx[pick]=1;
+    if(ordered[pick].sub)usedSub[ordered[pick].sub]=1;
+    out.push(ordered[pick]);
+  }
+  return out;
+}
 function storyCards(page){
   var p=Math.max(0,Number(page)||0);
-  var all=realInsights().map(function(i){return {kind:String(i.kind||'STORYLINE').toUpperCase(),headline:i.headline,detail:i.detail,stat:i.stat&&has(i.stat.value)?i.stat:null};});
+  var all=realInsights().map(function(i){return {id:i.id||'',kind:String(i.kind||'STORYLINE').toUpperCase(),headline:i.headline,detail:i.detail,stat:i.stat&&has(i.stat.value)?i.stat:null};});
   var out=[];
   if(overnightFeed()&&all.length){
     var start=(p%Math.ceil(all.length/3))*3;
@@ -106,9 +168,9 @@ function storyCards(page){
     return out;
   }
   if(all.length<3)all=all.concat(factItems());
-  var n=all.length;if(!n)return out;
-  for(var k=0;k<Math.min(3,n);k++)out.push(all[(p*3+k)%n]);
-  return out;
+  if(!all.length)return out;
+  var tagged=all.map(function(x){return {id:x.id||'',kind:x.kind,headline:x.headline,detail:x.detail,stat:x.stat,sub:storySubject(x)};});
+  return pickStoryPage(diverseOrder(tagged),p);
 }
 
 /* ---------- shared pieces ---------- */
@@ -128,6 +190,16 @@ function teams(g){
 }
 
 /* ---------- panels ---------- */
+function h2hHtml(list,emptyMsg){
+  if(!list||!list.length)return '<div class="t">'+esc(emptyMsg)+'</div>';
+  var items=list.map(function(x){
+    var ot=x.ot_so||(x.result==='OTL'?'OT':(x.result==='SOL'?'SO':''));
+    var wl=x.result==='W'?'W':'L';
+    var txt=wl+' '+x.score['for']+'-'+x.score.against+(ot?' '+ot:'')+(x.home?' home':' away');
+    return '<span class="h2h-item '+rcls(x.result)+'">'+esc(txt)+'</span>';
+  }).join('');
+  return '<div class="h2h-list'+(list.length>4?' many':'')+'">'+items+'</div>';
+}
 function tapeHtml(g){
   if(!g||!B.team)return '';
   var T=teams(g),us=T.us,th=T.th,n=T.n,opp=g.opp||{};
@@ -147,12 +219,13 @@ function tapeHtml(g){
   if(n){
     var st=n.official_starters||{},sh=st.home&&st.home.name,sa=st.away&&st.away.name;
     if(sh||sa){var parts=[];if(sa)parts.push((n.home?opp.abbr:'AMH')+' '+sa);if(sh)parts.push((n.home?'AMH':opp.abbr)+' '+sh);gtxt=parts.join('  /  ');}
-    var hh=(n.h2h_this_season&&n.h2h_this_season.length)?n.h2h_this_season:(n.h2h_last_season||[]),hl=(n.h2h_this_season&&n.h2h_this_season.length)?'HEAD TO HEAD THIS SEASON':'HEAD TO HEAD LAST SEASON';
-    h2h=hh.length?hh.slice(0,3).map(function(x){return x.result+' '+x.score['for']+'-'+x.score.against+(x.home?' home':' away');}).join('   |   '):'First meeting of the season';
-    h2h='<div class="tf"><div class="k">'+hl+'</div><div class="t">'+esc(h2h)+'</div></div>';
+    var hasThis=!!(n.h2h_this_season&&n.h2h_this_season.length);
+    var hh=hasThis?n.h2h_this_season:(n.h2h_last_season||[]),hl=hasThis?'HEAD TO HEAD THIS SEASON':'HEAD TO HEAD LAST SEASON';
+    h2h='<div class="tf tf-h2h"><div class="k">'+hl+'</div>'+h2hHtml(hh,'First meeting of the season')+'</div>';
   }else{
-    var tr=(B.recent||[]).filter(function(r){return r.opp&&r.opp.id===opp.id;});
-    h2h='<div class="tf"><div class="k">HEAD TO HEAD THIS SEASON</div><div class="t">'+esc(tr.length?tr.slice(0,3).map(function(x){return x.result+' '+x.score['for']+'-'+x.score.against+(x.home?' home':' away');}).join('   |   '):'No games yet')+'</div></div>';
+    var pool=(B.season_results&&B.season_results.length)?B.season_results:(B.recent||[]);
+    var tr=pool.filter(function(r){return r.opp&&r.opp.id===opp.id;}).slice().reverse();
+    h2h='<div class="tf tf-h2h"><div class="k">HEAD TO HEAD THIS SEASON</div>'+h2hHtml(tr,'No games yet')+'</div>';
   }
   return hd('TALE OF THE TAPE',dnice(g.ms)+' · '+tnice(g.ms)+' · '+String(g.venue||'').toUpperCase())+
    '<div class="tape">'+side(L,'AWAY')+'<div class="mid">'+rows+'</div>'+side(R,'HOME')+'</div>'+
@@ -222,9 +295,9 @@ function lastHtml(m){
 function standingsHtml(){
   var d=myDiv();if(!d)return '';
   var rows=d.rows.slice(0,7);
-  var h=hd('STANDINGS',String(d.name||'').toUpperCase()+' DIVISION')+'<div class="tbl"><div class="tr0 rise"><span>RK</span><span></span><span>TEAM</span><span>GP</span><span>W</span><span>L</span><span>OTL</span><span>STREAK</span><span>PTS</span></div>';
-  rows.forEach(function(r,i){var ot=(+r.otl||0)+(+r.sol||0);
-    h+='<div class="tr1 rise'+(r.is_ramblers?' us':'')+'" style="--i:'+(i+1)+'"><span class="rk">'+esc(r.rank)+'</span>'+disc(r.logo_url)+'<span class="nm">'+esc(r.team)+'</span><span>'+esc(r.gp)+'</span><span>'+esc(r.w)+'</span><span>'+esc(r.l)+'</span><span>'+ot+'</span><span class="st">'+streak(r.streak)+'</span><span class="pt">'+esc(r.pts)+'</span></div>';});
+  var h=hd('STANDINGS',String(d.name||'').toUpperCase()+' DIVISION')+'<div class="tbl"><div class="tr0 rise"><span>RK</span><span></span><span>TEAM</span><span>GP</span><span>W</span><span>L</span><span>OT/SO</span><span>STREAK</span><span>PTS</span></div>';
+  rows.forEach(function(r,i){var ot=(+r.otl||0)+(+r.sol||0),st=streak(r.streak);
+    h+='<div class="tr1 rise'+(r.is_ramblers?' us':'')+'" style="--i:'+(i+1)+'"><span class="rk">'+esc(r.rank)+'</span>'+disc(r.logo_url)+'<span class="nm">'+esc(r.team)+'</span><span>'+esc(r.gp)+'</span><span>'+esc(r.w)+'</span><span>'+esc(r.l)+'</span><span>'+ot+'</span><span class="st'+(st?'':' empty')+'">'+(st?esc(st):'&mdash;')+'</span><span class="pt">'+esc(r.pts)+'</span></div>';});
   return h+'</div>';
 }
 function leadersHtml(){
@@ -238,14 +311,36 @@ function leadersHtml(){
   function grank(list,id){for(var i=0;i<(list||[]).length;i++)if(list[i].id===id)return i+1;return 0;}
   (B.goalies||[]).filter(function(g){return g.gp;}).slice(0,2).forEach(function(g,i){
     var rs=grank(lg.sv_pct,g.id),tag=notable('ind',rs)?' · '+ord(rs).toUpperCase()+' IN MHL SV%':'';
-    h+='<div class="gs rise" style="--i:'+(i+4)+'">'+img(g.headshot_url)+'<div><div class="k">GOALIE'+tag+'</div><div class="n">'+esc(g.name)+'</div></div><div class="nums"><div>'+(has(g.sv_pct)?pct3(g.sv_pct):'--')+'<small>SV%</small></div><div>'+(has(g.gaa)?num(g.gaa,2):'--')+'<small>GAA</small></div><div>'+esc(g.w||0)+'-'+esc(g.l||0)+'<small>W-L</small></div></div></div>';});
+    h+='<div class="gs rise" style="--i:'+(i+4)+'">'+img(g.headshot_url)+'<div class="gmeta"><div class="k">GOALIE'+tag+'</div><div class="n">'+esc(g.name)+'</div></div><div class="nums"><div>'+(has(g.sv_pct)?pct3(g.sv_pct):'--')+'<small>SV%</small></div><div>'+(has(g.gaa)?num(g.gaa,2):'--')+'<small>GAA</small></div><div>'+esc(g.w||0)+'-'+esc(g.l||0)+'<small>W-L</small></div></div></div>';});
   return h+'</div>';
 }
+function teamRuns(){
+  var out=[],seen={};
+  function mark(s){if(s.id)seen['id:'+s.id]=1;if(s.name)seen['nm:'+String(s.name).toLowerCase()]=1;}
+  function hasSeen(s){return (s.id&&seen['id:'+s.id])||(s.name&&seen['nm:'+String(s.name).toLowerCase()]);}
+  ((B.streaks&&B.streaks.ramblers)||[]).forEach(function(s){
+    if(!s||!s.name||!s.games||hasSeen(s))return;
+    mark(s);
+    out.push({id:s.id,name:s.name,kind:s.kind,games:+s.games,g:+s.g||0,pts:+s.pts||0,active:!!s.active});
+  });
+  var active=[];
+  (B.skaters||[]).forEach(function(p){
+    if(!p||!p.name||!p.last5||!p.last5.length||hasSeen(p))return;
+    var pg=0,ppts=0,gg=0,gsum=0,i;
+    for(i=0;i<p.last5.length;i++){if((+p.last5[i].pts||0)>0){pg++;ppts+=+p.last5[i].pts||0;}else break;}
+    for(i=0;i<p.last5.length;i++){if((+p.last5[i].g||0)>0){gg++;gsum+=+p.last5[i].g||0;}else break;}
+    if(pg>=3)active.push({id:p.id,name:p.name,kind:'points',games:pg,g:gsum,pts:ppts,active:true});
+    else if(gg>=2)active.push({id:p.id,name:p.name,kind:'goals',games:gg,g:gsum,pts:ppts,active:true});
+  });
+  active.sort(function(a,b){return (b.games-a.games)||((b.kind==='goals'?b.g:b.pts)-(a.kind==='goals'?a.g:a.pts))||(b.pts-a.pts)||a.name.localeCompare(b.name);});
+  active.forEach(function(s){if(out.length<4&&!hasSeen(s)){mark(s);out.push(s);}});
+  return out.slice(0,4);
+}
 function streaksHtml(){
-  var sk=((B.streaks&&B.streaks.ramblers)||[]).slice(0,4).map(function(s){var k=s.kind==='goals'?'goal streak':s.kind==='points'?'point streak':String(s.kind)+' streak';
+  var sk=teamRuns().map(function(s){var k=s.kind==='goals'?'goal streak':s.kind==='points'?'point streak':String(s.kind)+' streak';
     return '<div class="ln2"><div class="gw">'+esc(s.name)+'<small>'+esc(s.games)+'-game '+esc(k)+(s.active?' (active)':'')+'</small></div><div class="gv">'+(s.kind==='goals'?esc(s.g)+'G':esc(s.pts)+'P')+'</div></div>';}).join('')||'<div class="none">No streaks to report</div>';
   var ms=(B.milestones_near||[]).slice(0,4).map(function(x){
-    return '<div class="ln2"><div class="gw">'+esc(x.name)+'<small>'+esc(x.needs)+' '+(x.needs===1?'away from':'to')+' '+esc(x.milestone)+' '+esc(String(x.stat||'').replace('career MHL ','career '))+'</small></div><div class="gv">'+esc(x.current)+'</div></div>';}).join('')||'<div class="none">No milestones this close</div>';
+    return '<div class="ln2"><div class="gw">'+esc(x.name)+'<small>'+esc(x.needs)+' away from '+esc(x.milestone)+' '+esc(String(x.stat||'').replace('career MHL ','career '))+'</small></div><div class="gv">'+esc(x.current)+'</div></div>';}).join('')||'<div class="none">No milestones this close</div>';
   return hd('RUNS & MILESTONES','WHO IS HOT, WHO IS CLOSE')+'<div class="two rise" style="--i:1"><div class="cd2"><h3>RUNS THIS SEASON</h3>'+sk+'</div><div class="cd2"><h3>MILESTONES WITHIN REACH</h3>'+ms+'</div></div>';
 }
 function schedHtml(){
