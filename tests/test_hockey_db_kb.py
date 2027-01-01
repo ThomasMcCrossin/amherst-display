@@ -760,3 +760,47 @@ def test_skipped_logo_diagnostics_exclude_team_with_valid_logo_path(tmp_path):
     res = kb.collect(archive, origins)
     assert "logos_skipped" not in res
     assert archive.read_json(kb.AUTO_LOGOS) is None
+
+
+def test_curated_club_with_auto_team_remains_identifiable(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+
+    source = _new_kb(kb_path)
+    source.execute("INSERT INTO organizations (slug, name) VALUES ('harbor', 'Harbor Minor')")
+    source.execute("INSERT INTO teams (id, season, division, organization, name)"
+                   " VALUES ('harbor-u11-a-2026', '2026-27', 'U11-A', 'harbor', 'Harbor U11A')")
+    source.execute("INSERT INTO teams (id, season, division, organization, name)"
+                   " VALUES ('harbor-u13-a-gj777', '2026-27', 'U13-A', 'harbor', 'Harbor U13A')")
+    source.commit()
+    source.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res["logos_skipped"] == 1
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    assert auto["skipped"] == [{
+        "organization": "harbor",
+        "name": "Harbor Minor",
+        "image_id": None,
+        "reason": "missing_image_id",
+    }]
+
+    db_path = tmp_path / "hockey.sqlite"
+    db = Db(db_path)
+    kb.load(db, archive)
+    now = 1798800000
+    db.db.execute(
+        "INSERT INTO games (id, season, league, class, starts_at, venue, status, home, away)"
+        " VALUES ('g1', '2026-27', 'U13-A', 'regular', ?, 'Amherst Stadium', 'scheduled',"
+        "         'harbor-u13-a-gj777', 'harbor-u11-a-2026')",
+        (now + 3600,),
+    )
+    db.db.commit()
+    from hockey_db import queries
+    missing = queries.missing_logos(db.db, now=now, assets_root=tmp_path / "assets")
+    db.db.close()
+    assert missing[0]["organization"] == "harbor"
+    assert missing[0]["name"] == "Harbor Minor"

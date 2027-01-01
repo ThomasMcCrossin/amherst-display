@@ -511,11 +511,10 @@ def _top_standing_fact(
     entry = next((row for row in standings if row["team"] == opaque_team), None)
     if entry is None or entry["gp"] <= 0 or entry["w"] <= 0:
         return None
-    rank = _competition_rank(entry, standings)
-    if rank > MAX_TOP_RANK:
+    rank = entry["rank"]
+    if not rank or rank > MAX_TOP_RANK:
         return None
-    key = _standing_key(entry)
-    tied_count = sum(1 for row in standings if _standing_key(row) == key)
+    tied_count = sum(1 for row in standings if row["rank"] == rank)
     if tied_count > 2:
         return None
     tied = tied_count == 2

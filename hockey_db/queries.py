@@ -267,12 +267,17 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
           AND g.starts_at >= ? AND g.starts_at <= ?
           AND instr(lower(g.venue), lower(?))
         ORDER BY g.starts_at, g.id""", (now - STILL_ON_S, now + days * 86400, venue)).fetchall()
-    auto_team_orgs: set[str] = set()
+    org_team_ids: dict[str, list[str]] = {}
     org_team_names: dict[str, set[str]] = {}
     for row in db.execute("SELECT id, organization, name FROM teams"):
         org_team_names.setdefault(row["organization"], set()).add(row["name"])
-        if _is_auto_team_id(row["id"]):
-            auto_team_orgs.add(row["organization"])
+        org_team_ids.setdefault(row["organization"], []).append(row["id"])
+    # Only treat an org as auto-created when ALL of its teams carry -gj/-bn suffixes;
+    # curated clubs also acquire -gj/-bn teams via place_team and must stay identifiable.
+    auto_team_orgs: set[str] = {
+        org_slug for org_slug, tids in org_team_ids.items()
+        if tids and all(_is_auto_team_id(tid) for tid in tids)
+    }
     root_resolved = Path(assets_root).resolve() if assets_root is not None else None
     found: dict[str, dict] = {}
     for g in games:
