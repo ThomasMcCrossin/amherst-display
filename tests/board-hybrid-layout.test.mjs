@@ -684,17 +684,30 @@ test('long goalie name truncates instead of overlapping stat numbers', async () 
         const nums = gs.querySelector('.nums');
         const nr = name.getBoundingClientRect();
         const ur = nums.getBoundingClientRect();
+        const cs = getComputedStyle(name);
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        const rr = range.getBoundingClientRect();
         return {
           name: name.textContent.trim(),
           nameRight: nr.right,
+          textRight: rr.right,
           numsLeft: ur.left,
           parentRight: gs.getBoundingClientRect().right,
+          overflow: cs.overflow,
+          overflowX: cs.overflowX,
+          textOverflow: cs.textOverflow,
+          scrollW: name.scrollWidth,
+          clientW: name.clientWidth,
         };
       });
     });
     assert.ok(rows.length >= 1, 'expected goalie rows');
     const longRow = rows.find(r => r.name.length > 25);
     assert.ok(longRow, `expected a goalie name longer than 25 chars, got ${JSON.stringify(rows.map(r => r.name))}`);
+    assert.ok(longRow.overflowX === 'hidden' || longRow.overflowX === 'clip', `expected hidden/clip overflow on long goalie name, got ${longRow.overflowX}`);
+    assert.equal(longRow.textOverflow, 'ellipsis', `expected ellipsis on long goalie name, got ${longRow.textOverflow}`);
+    assert.ok(longRow.scrollW > longRow.clientW, `expected long goalie name to trigger ellipsis (${longRow.scrollW} <= ${longRow.clientW})`);
     for (const r of rows) {
       assert.ok(r.nameRight <= r.numsLeft + 1, `${r.name}: name right ${r.nameRight} overlaps nums left ${r.numsLeft}`);
       assert.ok(r.numsLeft <= r.parentRight, `${r.name}: nums overflow row`);
