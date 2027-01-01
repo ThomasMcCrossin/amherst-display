@@ -36,7 +36,7 @@ IDs: Amherst `team_id=1`, `season_id=46` (2026-27 RS), `41` (2025-26 RS), `45` (
 
 | View | Extra params | Fields | Fresh | Works | Board use |
 |---|---|---|---|---|---|
-| `gameSummary` | `game_id=5033` | Full box score: details (attendance, start/end time, duration), referees, coaches, `mostValuablePlayers` (**three stars**, ordered), per-team shots / PP opps+goals / PIM / hits, per-period goals+shots, goals with scorer, assists, PP/SH/EN/GWG flags, penalties, skaters and goalies lists with **`starting` flag**, goalieLog (period/time in and out) | live during game; final after | yes | Recent results, scorers, stars, shots, goalie of record |
+| `gameSummary` | `game_id=5033` | Full box score: details (attendance, start/end time, duration), referees, coaches, `mostValuablePlayers` (**three stars**, ordered), per-team shots / PP opps+goals / PIM / hits, per-period goals+shots, goals with scorer, assists, PP/SH/EN/GWG flags, penalties, skaters and goalies lists with **`starting` flag**, goalieLog (period/time in and out) | live during game; final after | yes | `season_results` (all completed games), `recent` (last 8), scorers, stars, full-season shots (`shots_for_pg`/`shots_against_pg`/`shots_sample_games`), goalie of record |
 | `gameCenterPreview` | `game_id=5042` | Both teams: record (overall/home/away/L10/streak), GF/GA, PP and PK (overall/home/away), PIM, leadingScorers (5), leadingRookie, leadingPIM, longestStreaks, previousGames (last 5 with scores), `headToHeadRecords` (previousYear/currentYear/previousFiveYears), `previousMeetings`, `lineup.goalies` / `lineup.skaters`, `lineupPairingReport` | updates after each game (stale by one game for GF/GA vs standings) | yes | Pre-game opponent card. `previousMeetings` is `[]` and `lineup` is empty for every game probed (upcoming and finished) |
 | `players` | `team=all|<id>&position=skaters|goalies&rookies=0&statsType=standard&rosterstatus=undefined&league_id=1&division=-1&sort=points&order_direction=DESC&limit=100&qualified=all` | Season lines for the whole league or one team, incl. rookie flag and birthdate | after each game | yes | League leaders, opponent goalies. `rookies=1` filters to rookies |
 | `player` | `player_id=3756&season_id=46&statsType=standard` | Bio (birthdate, birthplace, height, weight, bio text), **career stats by season** (regular season + playoffs, total row), **`gameByGame`** (every game: date, opponent, G, A, PTS, PIM, PP, SH, GWG; goalies: W/L/OTL/SOL, minutes, GA, SA, saves, SV%), season totals, playerShots (empty), draft info | after each game | yes | Last-5 games, career milestones, **goalie game log** |
@@ -94,7 +94,7 @@ What the board can show meanwhile (all observed, none a prediction): each goalie
 | Three stars | Yes: `mostValuablePlayers` (ordered 1-3) in `gameSummary`, `mvps` in gc. Blank for unplayed games. |
 | Shot totals | Team level only: per team per game and per period (`gameSummary`). Per-player shots are 0 for everyone. |
 | Special teams | Yes at team level: PP/PK %, opportunities, goals, SH goals for/against (`teams` powerplay context, `gameCenterPreview`). Per game PP opps and goals in `gameSummary`. Per-player PP/SH goals and points are in the skater lines. |
-| Birthdates / hometowns | Yes for skaters and goalies (`statviewtype`, `roster`, `player`): birthdate, hometown, birthplace. Hometown strings are free text ("Amherst, NS"; some are truncated, e.g. "St-Augustin-de-Desmaures,"). |
+| Birthdates / hometowns | Yes for skaters and goalies (`statviewtype`, `roster`, `player`): birthdate, hometown, birthplace. Hometown strings are free text ("Amherst, NS"; some are truncated, e.g. "St-Augustin-de-Desmaures,"). `build_board_data.mjs` fixes known truncations via `CITY_PROV` and strips unknown trailing commas. |
 | Player milestones | No milestone feed. The builder derives them from career totals in `player` (MHL regular season only; sums across MHL teams). |
 | Plus/minus, hits, blocks, TOI, faceoffs | Fields exist, always 0 or null this season. Do not display. |
 | Team colors, news | Not in the API. |
@@ -110,7 +110,10 @@ What the board can show meanwhile (all observed, none a prediction): each goalie
 
 ## Gotchas
 
-* `gameCenterPreview` GF/GA lags the standings by one game (22/30 versus 23/31 after game 8); the builder takes totals from `teams` standings.
+* `gameCenterPreview` GF/GA lags the standings by one game (22/30 versus 23/31 after game 8); `build_board_data.mjs` takes `team_stats` totals and `next_game.opponent.gf`/`ga` from the `teams` standings row (falling back to `gameCenterPreview` only if standings lacks them).
+* `team_stats.home`/`away` come from `gameCenterPreview` when `next_game` exists and fall back to `season_results` when there is no upcoming game.
+* `board.json` records `source_fetched_at` (raw cache key → ISO fetch timestamp) alongside `season_results` and `league_scores`. At 30–31 GP the pretty-printed snapshot is ~270–275 KB (~180 KB compact) and a cold run makes ~81–82 sequential requests (up to ~86 with no opponent last-5 overlap).
+* When `scorebar` flips an un-finalized schedule row to final in a shootout, `build_board_data.mjs` infers `shootout` as `'1'` (`HomeGoals > VisitorGoals`) or `'2'` (`VisitorGoals > HomeGoals`), preserving the existing value otherwise instead of fabricating `'1'`.
 * `statviewfeed` responses are either an array of `{sections}` or an object; use `statSections()`.
 * `teams` standings rank is the division rank; division names come as "EastLink South" and are normalised to "Eastlink South".
 * `streaks_player.goal_streak` is goals inside the streak, not its length (see above).
