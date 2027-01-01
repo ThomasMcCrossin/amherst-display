@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "built_at": "2027-01-01T15:19:06.181Z",
-  "source_generated_at": "2027-01-01T15:19:06.106Z",
+  "built_at": "2027-01-01T23:54:43.973Z",
+  "source_generated_at": "2027-01-01T23:54:43.930Z",
   "edition": {
     "number": 31,
     "season": "2026-27",
@@ -588,7 +588,7 @@
       "kind": "matchup",
       "priority": 2,
       "headline": "Last year vs Yarmouth: 5-3",
-      "detail": "Won 5 of 8: 3-1 at home, 2-2 on the road. Last met Mar 8: won 5-4 on the road.",
+      "detail": "Won 5 of 8: 3-1 at home, 2-2 on the road. Last met Mar 8: won in OT 5-4 on the road.",
       "stat": {
         "value": "5-3",
         "label": "last season vs YAR"
@@ -607,10 +607,10 @@
       "id": "h2h-this-season",
       "kind": "matchup",
       "priority": 2,
-      "headline": "Season series vs Yarmouth: 1-3",
-      "detail": "L 0-4 Oct 18, SOL 5-6 Nov 11, L 1-3 Dec 4, W 7-6 Dec 18.",
+      "headline": "Season series vs Yarmouth: 1-2-0-1",
+      "detail": "0-4 loss Oct 18, 5-6 SO loss Nov 11, 1-3 loss Dec 4, 7-6 OT win Dec 18.",
       "stat": {
-        "value": "1-3",
+        "value": "1-2-0-1",
         "label": "this season"
       },
       "player_id": null,
@@ -770,6 +770,26 @@
       "category": "matchup"
     },
     {
+      "id": "after-intermission-goals",
+      "kind": "gameday",
+      "priority": 3,
+      "headline": "After intermission: 14 goals in the first 5 minutes",
+      "detail": "5 early in the 2nd, 9 in the 3rd (14 of 102 reg. goals). Latest: Dyke at 0:59 of the 3rd, Dec 19.",
+      "stat": {
+        "value": "14",
+        "label": "early 2nd/3rd goals"
+      },
+      "player_id": null,
+      "team_id": 1,
+      "headshot_url": null,
+      "valid_until": null,
+      "confidence": "derived",
+      "sources": [
+        "board.json:season_results[].goals"
+      ],
+      "category": "matchup"
+    },
+    {
       "id": "comebacks-after-two",
       "kind": "gameday",
       "priority": 3,
@@ -813,7 +833,7 @@
       "id": "goalie-svpct-rank",
       "kind": "goalie",
       "priority": 3,
-      "headline": "Lavoie ranks 5th in the MHL in save percentage",
+      "headline": "Lavoie is tied for 4th in the MHL in save percentage",
       "detail": ".907 over 23 games (775 saves on 854 shots), among goalies with 3+ GP.",
       "stat": {
         "value": ".907",
@@ -829,6 +849,46 @@
         "board.json:league_leaders.goalies.sv_pct"
       ],
       "category": "matchup"
+    },
+    {
+      "id": "hat-trick-watch",
+      "kind": "player",
+      "priority": 3,
+      "headline": "Hat-trick watch: 3 by Ramblers this season",
+      "detail": "Lyons (2), Wheeler (1). Most recent: Lyons vs Yarmouth on Dec 18.",
+      "stat": {
+        "value": "3",
+        "label": "hat tricks this season"
+      },
+      "player_id": 3867,
+      "team_id": 1,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3867.jpg",
+      "valid_until": "2027-01-03T02:00:00.000Z",
+      "confidence": "fact",
+      "sources": [
+        "board.json:season_results[].goals"
+      ],
+      "category": "team"
+    },
+    {
+      "id": "last-win-opp",
+      "kind": "history",
+      "priority": 3,
+      "headline": "Last win over Yarmouth: 7-6 OT (Dec 18)",
+      "detail": "Beat Yarmouth 7-6 in OT at Amherst Stadium on Dec 18, 2026. Crowd: 535.",
+      "stat": {
+        "value": "7-6",
+        "label": "last win vs YAR"
+      },
+      "player_id": null,
+      "team_id": 5,
+      "headshot_url": null,
+      "valid_until": "2027-01-02T19:00:00-04:00",
+      "confidence": "fact",
+      "sources": [
+        "board.json:season_results"
+      ],
+      "category": "league"
     },
     {
       "id": "late-period-goals",
@@ -916,7 +976,7 @@
       "kind": "team",
       "priority": 3,
       "headline": "17 different Ramblers have scored this season",
-      "detail": "Miller 21, Lyons 16, Wheeler 14, Wright 14, Peddigrew 7, Duval 6, Ginnish 5, Dyke 4, Baxter 4, Reynolds 4, Fraser 4, Lau 3, Weber 2, McNeil ",
+      "detail": "Miller 21, Lyons 16, Wheeler 14, Wright 14, Peddigrew 7, Duval 6, Ginnish 5, Dyke 4, Baxter 4, Reynolds 4, Fraser 4, Lau 3, +5 more.",
       "stat": {
         "value": "17",
         "label": "different goal scorers"
@@ -930,6 +990,26 @@
         "board.json:skaters"
       ],
       "category": "team"
+    },
+    {
+      "id": "three-star-leaders",
+      "kind": "goalie",
+      "priority": 3,
+      "headline": "Lavoie leads the Ramblers with 9 three-star nods",
+      "detail": "3 first stars, 5 second, 1 third across 31 games. Next: Miller 8, Lyons 4.",
+      "stat": {
+        "value": "9",
+        "label": "Lavoie three-star nods"
+      },
+      "player_id": 3766,
+      "team_id": 1,
+      "headshot_url": "https://assets.leaguestat.com/mhl/240x240/3766.jpg",
+      "valid_until": null,
+      "confidence": "fact",
+      "sources": [
+        "board.json:season_results[].three_stars"
+      ],
+      "category": "matchup"
     },
     {
       "id": "milestones-more",
@@ -1009,6 +1089,27 @@
       "confidence": "fact",
       "sources": [
         "board.json:skaters[].hometown"
+      ],
+      "category": "team"
+    },
+    {
+      "id": "season-highs",
+      "kind": "team",
+      "priority": 4,
+      "headline": "Season highs: 9 goals, 51 shots",
+      "detail": "Most goals: 9 vs Valley (Nov 21, 9-6 win). Most shots: 51 vs Truro (Nov 7).",
+      "stat": {
+        "value": "9 / 51",
+        "label": "high goals / shots"
+      },
+      "player_id": null,
+      "team_id": 1,
+      "headshot_url": null,
+      "valid_until": null,
+      "confidence": "fact",
+      "sources": [
+        "board.json:season_results[id=5122].score",
+        "board.json:season_results[id=5098].shots"
       ],
       "category": "team"
     },
@@ -1810,5 +1911,5 @@
     }
   ],
   "copyright": "Official statistics provided by Maritime Hockey League. Powered by HockeyTech.com",
-  "content_hash": "7f9432df4752b3049257ddaef9e46d6c40937861a9584f5eb6d4e669f689a119"
+  "content_hash": "90672c65abdb4ca52f81e770253d9bbb32dd5ffdc9e6f5079a217f8e45704cc2"
 }
