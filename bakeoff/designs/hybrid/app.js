@@ -93,7 +93,7 @@ function factItems(){
   if(has(ts.pp_pct)&&notable('team',lr.pp_pct))out.push({kind:'SPECIAL TEAMS',headline:'Power play ranks '+ord(lr.pp_pct)+(n?' of '+n:''),detail:'Scoring on '+num(ts.pp_pct,1)+'% of chances',stat:{value:num(ts.pp_pct,1)+'%',label:'POWER PLAY'}});
   var m=(B.milestones_near||[])[0];
   if(m)out.push({kind:'MILESTONE WATCH',headline:m.name+' is '+m.needs+' away from '+m.milestone,detail:String(m.stat||'').replace(/^career /,'Career ')+': '+m.current+' so far, '+m.milestone+' is next',stat:{value:String(m.needs),label:'TO GO'}});
-  if(has(ts.shots_for_pg))out.push({kind:'SHOTS',headline:'Ramblers averaged '+num(ts.shots_for_pg,1)+' shots in their last '+ts.shots_sample_games+' games',detail:'Opponents averaged '+num(ts.shots_against_pg,1)+' shots in the same games',stat:{value:num(ts.shots_for_pg,1),label:'SHOTS / GAME'}});
+  if(has(ts.shots_for_pg)){var shotsScope=ts.gp&&ts.shots_sample_games>=ts.gp?'over '+ts.shots_sample_games+' games':'in their last '+ts.shots_sample_games+' games';out.push({kind:'SHOTS',headline:'Ramblers averaged '+num(ts.shots_for_pg,1)+' shots '+shotsScope,detail:'Opponents averaged '+num(ts.shots_against_pg,1)+' shots in the same games',stat:{value:num(ts.shots_for_pg,1),label:'SHOTS / GAME'}});}
   return out;
 }
 function storySubject(item){
