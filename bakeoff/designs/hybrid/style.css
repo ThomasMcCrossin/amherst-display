@@ -117,8 +117,8 @@ img{display:block}
 .gstrip{display:flex;gap:22px;margin-block-start:20px;block-size:132px}
 .gs{flex:1 1 0;min-inline-size:0;background:var(--card);border-inline-start:8px solid var(--gold);display:flex;align-items:center;gap:18px;padding-inline:22px}
 .gs img{flex:none;inline-size:104px;block-size:104px;object-fit:cover;object-position:top;border-radius:50%;background:#43286e}
-.gs .gmeta{flex:1 1 auto;min-inline-size:0}
-.gs .n{font:800 42px/1.05 var(--disp);white-space:nowrap}.gs .k{font:700 26px/1.05 var(--disp);color:var(--gold);letter-spacing:.12em;margin-block-end:6px;white-space:nowrap}
+.gs .gmeta{flex:1 1 auto;min-inline-size:0;min-width:0}
+.gs .n{font:800 42px/1.05 var(--disp);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gs .k{font:700 26px/1.05 var(--disp);color:var(--gold);letter-spacing:.12em;margin-block-end:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gs .nums{margin-inline-start:auto;flex:none;display:flex;align-items:baseline;gap:24px}
 .gs .nums div{font:800 60px/1 var(--disp);text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums;flex:none}.gs .nums small{display:block;font:700 26px/1 var(--disp);color:var(--dim);letter-spacing:.1em;margin-block-start:4px;white-space:nowrap}
 /* last game */

@@ -473,3 +473,235 @@ test('Hybrid 1920x1080 mid-season layout has zero overflow, full H2H, single-lin
     await fs.rm(rootDir, { recursive: true, force: true });
   }
 });
+
+async function createHarness() {
+  const rootDir = await fs.mkdtemp(path.join(os.tmpdir(), 'amherst-hybrid-review-'));
+  const hybridSrc = path.join(REPO_ROOT, 'bakeoff', 'designs', 'hybrid');
+  const hybridDst = path.join(rootDir, 'designs', 'hybrid');
+  await fs.mkdir(hybridDst, { recursive: true });
+  await fs.mkdir(path.join(rootDir, 'data'), { recursive: true });
+  for (const name of await fs.readdir(hybridSrc)) {
+    await fs.copyFile(path.join(hybridSrc, name), path.join(hybridDst, name));
+  }
+  const started = await startServePy(rootDir);
+  const browser = await chromium.launch({ executablePath: process.env.BOARD_BROWSER || undefined });
+  const baseUrl = started.baseUrl;
+  return {
+    rootDir,
+    baseUrl,
+    browser,
+    async writeData(board, insights) {
+      await fs.writeFile(path.join(rootDir, 'data', 'board.json'), JSON.stringify(board));
+      await fs.writeFile(path.join(rootDir, 'data', 'insights.json'), JSON.stringify(insights));
+    },
+    async openPage(nowIso) {
+      const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
+      const errors = [];
+      page.on('pageerror', err => errors.push(err.message));
+      await page.route('https://**/*', route => route.abort());
+      await page.clock.install({ time: new Date(nowIso) });
+      await page.goto(`${baseUrl}/designs/hybrid/index.html`);
+      await page.waitForSelector('#stage .panel.active');
+      page.__errors = errors;
+      return page;
+    },
+    async close() {
+      try {
+        await browser.close();
+      } finally {
+        started.proc.kill('SIGTERM');
+        await fs.rm(rootDir, { recursive: true, force: true });
+      }
+    },
+  };
+}
+
+async function advancePanel(page) {
+  const before = await page.evaluate(() => document.querySelector('#stage .panel.active')?.dataset.key || null);
+  for (let tries = 0; tries < 5; tries++) {
+    await page.clock.runFor(10_500);
+    const m = await settleActivePanel(page);
+    if (m.key !== before) return m;
+  }
+  throw new Error(`panel did not advance from ${before}`);
+}
+
+async function advanceToKey(page, targetKey) {
+  const seq = await page.evaluate(() => [...document.querySelectorAll('#stage .panel')].map(p => p.dataset.key).filter(Boolean));
+  assert.ok(seq.includes(targetKey), `expected ${targetKey} panel in sequence: ${seq.join(',')}`);
+  let active = await page.evaluate(() => document.querySelector('#stage .panel.active')?.dataset.key || null);
+  let guard = 0;
+  while (active !== targetKey) {
+    assert.ok(guard++ < seq.length + 2, `did not reach ${targetKey} panel`);
+    const m = await advancePanel(page);
+    active = m.key;
+  }
+  return settleActivePanel(page);
+}
+
+function makeOffDayFixture(nowIso) {
+  const { board, insights } = makeMidSeasonFixture(nowIso);
+  board.upcoming = board.upcoming.slice(1);
+  board.next_game = {
+    ...board.upcoming[0],
+    opponent: { record: { overall: '20-7-2-1' }, standings: board.standings.divisions[0].rows[1] },
+    opponent_form: { last5: [{ result: 'W' }, { result: 'W' }, { result: 'W' }, { result: 'W' }, { result: 'L' }] },
+    h2h_this_season: [],
+    h2h_last_season: [],
+  };
+  return { board, insights };
+}
+
+test('teamRuns keeps the longest streak per player and marks 5+ capped active streaks', async () => {
+  const harness = await createHarness();
+  try {
+    const offNow = '2027-01-04T14:00:00-04:00';
+    const { board, insights } = makeOffDayFixture(offNow);
+    board.streaks = {
+      ramblers: [
+        { id: 2794, name: 'Coen Miller', kind: 'goals', games: 3, g: 3, pts: 3, active: true },
+        { id: 2794, name: 'Coen Miller', kind: 'points', games: 9, g: 7, pts: 18, active: false },
+      ],
+    };
+    const wheeler = board.skaters.find(s => s.id === 3756);
+    wheeler.last5 = wheeler.last5.map(x => ({ ...x, pts: Math.max(1, x.pts || 1) }));
+    await harness.writeData(board, insights);
+    const page = await harness.openPage(offNow);
+    await advanceToKey(page, 'streaks');
+    const runs = await page.evaluate(() => {
+      const p = document.querySelector('#stage .panel.active');
+      return [...p.querySelectorAll('.cd2:first-child .ln2 .gw')].map(el => el.textContent.trim().replace(/\s+/g, ' '));
+    });
+    assert.ok(runs.some(r => r.includes('Coen Miller') && r.includes('9-game point streak')), `expected Coen Miller 9-game point streak, got ${JSON.stringify(runs)}`);
+    assert.ok(!runs.some(r => r.includes('3-game goal streak')), `dropped longer point streak for goal streak: ${JSON.stringify(runs)}`);
+    assert.ok(runs.some(r => r.includes('Zach Wheeler') && r.includes('5+ game point streak (active)')), `expected Wheeler 5+ capped active streak, got ${JSON.stringify(runs)}`);
+    assert.deepEqual(page.__errors, []);
+    await page.close();
+  } finally {
+    await harness.close();
+  }
+});
+
+test('story pages cover every card across a cycle and prioritize distinct subjects', async () => {
+  const harness = await createHarness();
+  try {
+    const nowIso = '2027-01-02T14:00:00-04:00';
+    const { board, insights } = makeMidSeasonFixture(nowIso);
+    insights.items = [
+      { id: 'story-a1-1', kind: 'streak', priority: 1, headline: 'Alpha one', detail: 'a1', stat: { value: '1', label: 'x' }, valid_until: null },
+      { id: 'story-a2-1', kind: 'streak', priority: 1, headline: 'Alpha two', detail: 'a2', stat: { value: '2', label: 'x' }, valid_until: null },
+      { id: 'story-a3-1', kind: 'streak', priority: 1, headline: 'Alpha three', detail: 'a3', stat: { value: '3', label: 'x' }, valid_until: null },
+      { id: 'story-b-2', kind: 'streak', priority: 1, headline: 'Bravo one', detail: 'b', stat: { value: '4', label: 'x' }, valid_until: null },
+      { id: 'story-c-3', kind: 'streak', priority: 1, headline: 'Charlie one', detail: 'c', stat: { value: '5', label: 'x' }, valid_until: null },
+      { id: 'story-d-4', kind: 'streak', priority: 1, headline: 'Delta one', detail: 'd', stat: { value: '6', label: 'x' }, valid_until: null },
+    ];
+    await harness.writeData(board, insights);
+    const page = await harness.openPage(nowIso);
+    const readStories = () => page.evaluate(() =>
+      [...document.querySelectorAll('#stage .panel.active .ic .hl')].map(el => el.textContent.trim())
+    );
+    await advanceToKey(page, 'stories');
+    const pages = [await readStories()];
+    const seqLen = await page.evaluate(() => [...document.querySelectorAll('#stage .panel')].map(p => p.dataset.key).filter(Boolean).length);
+    let guard = 0;
+    while (pages.length < 2) {
+      assert.ok(guard++ < seqLen + 2, 'did not return to stories panel');
+      const m = await advancePanel(page);
+      if (m.key === 'stories') pages.push(await readStories());
+    }
+    const subjectOf = h => h.startsWith('Alpha') ? 'A' : h.startsWith('Bravo') ? 'B' : h.startsWith('Charlie') ? 'C' : h.startsWith('Delta') ? 'D' : '?';
+    assert.equal(pages[0].length, 3, `expected 3 cards on first story page, got ${JSON.stringify(pages[0])}`);
+    assert.equal(new Set(pages[0].map(subjectOf)).size, 3, `expected 3 distinct subjects on first page, got ${JSON.stringify(pages[0])}`);
+    const all = new Set(pages.flat());
+    assert.equal(all.size, 6, `expected all 6 cards across a cycle, got ${JSON.stringify([...all])}`);
+    assert.deepEqual(page.__errors, []);
+    await page.close();
+  } finally {
+    await harness.close();
+  }
+});
+
+test('H2H handles 0, 1, and 6+ meetings with fallback copy and no overflow', async () => {
+  const harness = await createHarness();
+  try {
+    const nowIso = '2027-01-02T14:00:00-04:00';
+    for (const variant of [{ meetings: 0 }, { meetings: 1 }, { meetings: 8 }]) {
+      const { board, insights } = makeMidSeasonFixture(nowIso);
+      const meetings = [];
+      for (let i = 0; i < variant.meetings; i++) {
+        meetings.push({
+          id: 5300 + i,
+          date: `2026-${i < 3 ? '10' : '11'}-${String(10 + i).padStart(2, '0')}`,
+          home: i % 2 === 0,
+          score: { for: i % 2 === 0 ? 4 : 2, against: i % 2 === 0 ? 1 : 3 },
+          result: i % 2 === 0 ? 'W' : 'L',
+          ot_so: i % 3 === 0 ? 'OT' : null,
+        });
+      }
+      board.next_game.h2h_this_season = meetings;
+      board.next_game.h2h_last_season = [];
+      await harness.writeData(board, insights);
+      const page = await harness.openPage(nowIso);
+      await advanceToKey(page, 'tape');
+      const m = await settleActivePanel(page);
+      assert.equal(m.key, 'tape', `${variant.meetings} meetings`);
+      assert.ok(m.docSW <= m.docCW, `${variant.meetings} meetings: document overflow ${m.docSW} > ${m.docCW}`);
+      assert.ok(m.panelSW <= m.panelCW, `${variant.meetings} meetings: panel horizontal overflow ${m.panelSW} > ${m.panelCW}`);
+      assert.ok(m.panelSH <= m.panelCH, `${variant.meetings} meetings: panel vertical overflow ${m.panelSH} > ${m.panelCH}`);
+      const info = await page.evaluate(() => {
+        const p = document.querySelector('#stage .panel.active');
+        const tf = p.querySelector('.tf-h2h');
+        return {
+          items: [...p.querySelectorAll('.h2h-item')].map(el => el.textContent.trim()),
+          text: tf ? tf.textContent.replace(/\s+/g, ' ').trim() : '',
+        };
+      });
+      assert.equal(info.items.length, variant.meetings, `${variant.meetings} meetings: expected ${variant.meetings} H2H items, got ${info.items.length}`);
+      if (variant.meetings === 0) assert.ok(info.text.includes('First meeting of the season'), `0 meetings fallback copy missing: ${info.text}`);
+      if (variant.meetings === 1) assert.ok(info.items[0].includes('4-1'), `1 meeting item wrong: ${JSON.stringify(info.items)}`);
+      assert.deepEqual(page.__errors, []);
+      await page.close();
+    }
+  } finally {
+    await harness.close();
+  }
+});
+
+test('long goalie name truncates instead of overlapping stat numbers', async () => {
+  const harness = await createHarness();
+  try {
+    const nowIso = '2027-01-02T14:00:00-04:00';
+    const { board, insights } = makeMidSeasonFixture(nowIso);
+    board.goalies[0].name = 'Christopher Alexander-Rousseau';
+    board.goalies[1].name = 'Hudson Maximilian Bradley';
+    await harness.writeData(board, insights);
+    const page = await harness.openPage(nowIso);
+    await advanceToKey(page, 'leaders');
+    const rows = await page.evaluate(() => {
+      const p = document.querySelector('#stage .panel.active');
+      return [...p.querySelectorAll('.gs')].map(gs => {
+        const name = gs.querySelector('.n');
+        const nums = gs.querySelector('.nums');
+        const nr = name.getBoundingClientRect();
+        const ur = nums.getBoundingClientRect();
+        return {
+          name: name.textContent.trim(),
+          nameRight: nr.right,
+          numsLeft: ur.left,
+          parentRight: gs.getBoundingClientRect().right,
+        };
+      });
+    });
+    assert.ok(rows.length >= 1, 'expected goalie rows');
+    const longRow = rows.find(r => r.name.length > 25);
+    assert.ok(longRow, `expected a goalie name longer than 25 chars, got ${JSON.stringify(rows.map(r => r.name))}`);
+    for (const r of rows) {
+      assert.ok(r.nameRight <= r.numsLeft + 1, `${r.name}: name right ${r.nameRight} overlaps nums left ${r.numsLeft}`);
+      assert.ok(r.numsLeft <= r.parentRight, `${r.name}: nums overflow row`);
+    }
+    assert.deepEqual(page.__errors, []);
+    await page.close();
+  } finally {
+    await harness.close();
+  }
+});

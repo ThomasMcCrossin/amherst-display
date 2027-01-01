@@ -113,11 +113,11 @@ function storySubject(item){
   if(lm&&!/^(Amherst|Ramblers|Win|Watch|Last|Season|More|Home|The|Six|Ten|Five|Four|Three|Two|One|Penalty|Power|Starting|Truro|Yarmouth|Valley|Summerside|Pictou|MHL)$/i.test(lm[1]))return 'n:'+lm[1].toLowerCase();
   return '';
 }
-function diverseOrder(items){
-  var rem=items.slice(),out=[];
+function buildStoryPages(items){
+  var rem=items.slice(),pages=[];
   while(rem.length){
-    var usedSub={},usedKind={};
-    for(var slot=0;slot<3&&rem.length;slot++){
+    var page=[],usedSub={},usedKind={};
+    while(page.length<3&&rem.length){
       var idx=-1,i;
       for(i=0;i<rem.length;i++){
         if((!rem[i].sub||!usedSub[rem[i].sub])&&!usedKind[rem[i].kind]){idx=i;break;}
@@ -131,32 +131,11 @@ function diverseOrder(items){
       var pick=rem.splice(idx,1)[0];
       if(pick.sub)usedSub[pick.sub]=1;
       usedKind[pick.kind]=1;
-      out.push(pick);
+      page.push(pick);
     }
+    pages.push(page);
   }
-  return out;
-}
-function pickStoryPage(ordered,page){
-  var n=ordered.length,out=[];if(!n)return out;
-  var start=(page*3)%n,usedIdx={},usedSub={};
-  for(var slot=0;slot<Math.min(3,n);slot++){
-    var pick=-1,step,idx;
-    for(step=0;step<n;step++){
-      idx=(start+step)%n;
-      if(usedIdx[idx])continue;
-      if(!ordered[idx].sub||!usedSub[ordered[idx].sub]){pick=idx;break;}
-    }
-    if(pick<0){
-      for(step=0;step<n;step++){
-        idx=(start+step)%n;
-        if(!usedIdx[idx]){pick=idx;break;}
-      }
-    }
-    usedIdx[pick]=1;
-    if(ordered[pick].sub)usedSub[ordered[pick].sub]=1;
-    out.push(ordered[pick]);
-  }
-  return out;
+  return pages;
 }
 function storyCards(page){
   var p=Math.max(0,Number(page)||0);
@@ -170,7 +149,8 @@ function storyCards(page){
   if(all.length<3)all=all.concat(factItems());
   if(!all.length)return out;
   var tagged=all.map(function(x){return {id:x.id||'',kind:x.kind,headline:x.headline,detail:x.detail,stat:x.stat,sub:storySubject(x)};});
-  return pickStoryPage(diverseOrder(tagged),p);
+  var pages=buildStoryPages(tagged);
+  return pages.length?pages[p%pages.length]:out;
 }
 
 /* ---------- shared pieces ---------- */
@@ -317,11 +297,21 @@ function leadersHtml(){
 function teamRuns(){
   var out=[],seen={};
   function mark(s){if(s.id)seen['id:'+s.id]=1;if(s.name)seen['nm:'+String(s.name).toLowerCase()]=1;}
-  function hasSeen(s){return (s.id&&seen['id:'+s.id])||(s.name&&seen['nm:'+String(s.name).toLowerCase()]);}
+  function hasSeen(s){return !!((s.id&&seen['id:'+s.id])||(s.name&&seen['nm:'+String(s.name).toLowerCase()]));}
+  function pkey(s){return s.id?'id:'+s.id:(s.name?'nm:'+String(s.name).toLowerCase():'');}
+  var curated=[];
   ((B.streaks&&B.streaks.ramblers)||[]).forEach(function(s){
-    if(!s||!s.name||!s.games||hasSeen(s))return;
-    mark(s);
-    out.push({id:s.id,name:s.name,kind:s.kind,games:+s.games,g:+s.g||0,pts:+s.pts||0,active:!!s.active});
+    if(!s||!s.name||!s.games)return;
+    var item={id:s.id,name:s.name,kind:s.kind,games:+s.games,g:+s.g||0,pts:+s.pts||0,active:!!s.active},k=pkey(item);
+    if(!k)return;
+    var at=-1,i;
+    for(i=0;i<curated.length;i++)if(pkey(curated[i])===k){at=i;break;}
+    if(at<0){curated.push(item);return;}
+    var prev=curated[at];
+    if(item.games>prev.games||(item.games===prev.games&&item.active&&!prev.active))curated[at]=item;
+  });
+  curated.sort(function(a,b){return b.games-a.games;}).forEach(function(s){
+    if(out.length<4&&!hasSeen(s)){mark(s);out.push(s);}
   });
   var active=[];
   (B.skaters||[]).forEach(function(p){
@@ -329,8 +319,9 @@ function teamRuns(){
     var pg=0,ppts=0,gg=0,gsum=0,i;
     for(i=0;i<p.last5.length;i++){if((+p.last5[i].pts||0)>0){pg++;ppts+=+p.last5[i].pts||0;}else break;}
     for(i=0;i<p.last5.length;i++){if((+p.last5[i].g||0)>0){gg++;gsum+=+p.last5[i].g||0;}else break;}
-    if(pg>=3)active.push({id:p.id,name:p.name,kind:'points',games:pg,g:gsum,pts:ppts,active:true});
-    else if(gg>=2)active.push({id:p.id,name:p.name,kind:'goals',games:gg,g:gsum,pts:ppts,active:true});
+    var full=p.last5.length>=5;
+    if(pg>=3)active.push({id:p.id,name:p.name,kind:'points',games:pg,g:gsum,pts:ppts,active:true,capped:full&&pg===p.last5.length});
+    else if(gg>=2)active.push({id:p.id,name:p.name,kind:'goals',games:gg,g:gsum,pts:ppts,active:true,capped:full&&gg===p.last5.length});
   });
   active.sort(function(a,b){return (b.games-a.games)||((b.kind==='goals'?b.g:b.pts)-(a.kind==='goals'?a.g:a.pts))||(b.pts-a.pts)||a.name.localeCompare(b.name);});
   active.forEach(function(s){if(out.length<4&&!hasSeen(s)){mark(s);out.push(s);}});
@@ -338,7 +329,7 @@ function teamRuns(){
 }
 function streaksHtml(){
   var sk=teamRuns().map(function(s){var k=s.kind==='goals'?'goal streak':s.kind==='points'?'point streak':String(s.kind)+' streak';
-    return '<div class="ln2"><div class="gw">'+esc(s.name)+'<small>'+esc(s.games)+'-game '+esc(k)+(s.active?' (active)':'')+'</small></div><div class="gv">'+(s.kind==='goals'?esc(s.g)+'G':esc(s.pts)+'P')+'</div></div>';}).join('')||'<div class="none">No streaks to report</div>';
+    return '<div class="ln2"><div class="gw">'+esc(s.name)+'<small>'+(s.capped?esc(s.games)+'+ ':esc(s.games)+'-')+'game '+esc(k)+(s.active?' (active)':'')+'</small></div><div class="gv">'+(s.kind==='goals'?esc(s.g)+'G':esc(s.pts)+'P')+'</div></div>';}).join('')||'<div class="none">No streaks to report</div>';
   var ms=(B.milestones_near||[]).slice(0,4).map(function(x){
     return '<div class="ln2"><div class="gw">'+esc(x.name)+'<small>'+esc(x.needs)+' away from '+esc(x.milestone)+' '+esc(String(x.stat||'').replace('career MHL ','career '))+'</small></div><div class="gv">'+esc(x.current)+'</div></div>';}).join('')||'<div class="none">No milestones this close</div>';
   return hd('RUNS & MILESTONES','WHO IS HOT, WHO IS CLOSE')+'<div class="two rise" style="--i:1"><div class="cd2"><h3>RUNS THIS SEASON</h3>'+sk+'</div><div class="cd2"><h3>MILESTONES WITHIN REACH</h3>'+ms+'</div></div>';
