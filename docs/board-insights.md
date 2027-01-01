@@ -119,7 +119,7 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 | 66 | Biggest crowd last year came against tonight's opponent | `schedule_prev` | Attendance visual | |
 | 67 | "Last time we beat X" | `season_results`, `h2h_this_season`, `h2h_last_season` | Built (expires at `next_game.start_iso`) [last-win-opp] | Last win over Yarmouth: 7-6 OT (Dec 18). Beat Yarmouth 7-6 in OT at Amherst Stadium on Dec 18, 2026. Crowd: 535. |
 | 68 | Next home dates | `upcoming` | Later (cut for the 40-item cap; code removed, trivial to restore from `upcoming`) | Next three home games at Amherst Stadium |
-| 69 | Single-game records (most goals, most shots) | `season_results[].score`, `season_results[].shots` | Built [season-highs] | Season highs: 9 goals and 57 shots in a game. Most goals: 9 vs Valley (Nov 21, 9-6 win). Most shots: 57 vs Truro (Nov 7). |
+| 69 | Single-game records (most goals, most shots) | `season_results[].score`, `season_results[].shots` | Built [season-highs] | Season highs: 9 goals, 57 shots. Most goals: 9 vs Valley (Nov 21, 9-6 win). Most shots: 57 vs Truro (Nov 7). |
 | 70 | Ramblers all-time vs opponent | | **Blocked**: only 5 seasons of series data | |
 
 ## 6. Game night (intermission is the canteen's busiest moment)

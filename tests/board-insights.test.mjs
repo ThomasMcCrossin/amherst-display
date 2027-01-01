@@ -220,11 +220,17 @@ test('validate rejects bad goalie predictions and case-insensitive negativity', 
       headline: 'Update on miller',
       detail: 'The forward has been cold lately.',
     },
+    {
+      id: 'ok-substring', kind: 'team', priority: 3, confidence: 'fact', sources: ['test'],
+      headline: 'Cold night at the whiteboard for the millers',
+      detail: 'Holding back the dykes on a bad bounce.',
+    },
   ];
   const errs = validate(badItems, board);
   assert.ok(errs.some(e => e.includes('bad-goalie') && e.includes('forecast')));
   assert.ok(errs.some(e => e.includes('bad-neg-upper') && e.includes('negative wording')));
   assert.ok(errs.some(e => e.includes('bad-neg-lower') && e.includes('negative wording')));
+  assert.ok(!errs.some(e => e.includes('ok-substring')), `unexpected substring false positive: ${errs.join('; ')}`);
 });
 
 test('h2h-this-season formats 1-2-0-1 and avoids raw SOL jargon', () => {
@@ -250,9 +256,72 @@ test('h2h-this-season formats 1-2-0-1 and avoids raw SOL jargon', () => {
   ];
   const longH2h = buildItems(longBoard).items.find(i => i.id === 'h2h-this-season');
   assert.equal(longH2h.headline, 'Season series vs Yarmouth: 2-2-1-3');
-  assert.match(longH2h.detail, /1-0-0-2 at home|2-0-0-2 at home/);
-  assert.match(longH2h.detail, /lost in SO 3-4 at home/);
+  assert.equal(longH2h.stat.value, '2-2-1-3');
+  assert.equal(longH2h.detail, 'Won 2 of 8: 2-0-0-2 at home, 0-2-1-1 on the road. Last met Dec 29: lost in SO 3-4 at home.');
   assert.doesNotMatch(longH2h.detail, /\bSOL\b/);
+});
+
+test('h2h-last-season and rematch-* use consistent W-L-OTL-SOL records', () => {
+  const board = makeMidSeasonFixture();
+  // Short h2h_last_season with an OT loss and a win (both one-goal).
+  board.next_game.h2h_last_season = [
+    { date: '2025-10-05', home: false, score: { for: 4, against: 5 }, result: 'OTL', ot_so: 'OT', attendance: 980 },
+    { date: '2025-10-13', home: true, score: { for: 3, against: 2 }, result: 'W', ot_so: null, attendance: 649 },
+  ];
+  const shortLast = buildItems(board).items.find(i => i.id === 'h2h-last-season');
+  assert.ok(shortLast);
+  assert.equal(shortLast.headline, 'Last year vs Yarmouth: 1-0-1-0');
+  assert.equal(shortLast.stat.value, '1-0-1-0');
+  assert.doesNotMatch(shortLast.headline, /\b1-1\b/);
+  assert.match(shortLast.detail, /Lost in OT 4-5 on the road Oct 5/);
+  assert.doesNotMatch(shortLast.detail, /Lost in null/);
+
+  // Long h2h_last_season overflowing to h2hSummary with OTL and SOL (4-2-1-1).
+  const longLastBoard = structuredClone(board);
+  longLastBoard.next_game.h2h_last_season = [
+    { date: '2025-10-05', home: false, score: { for: 4, against: 5 }, result: 'L', ot_so: null, attendance: 980 },
+    { date: '2025-10-13', home: true, score: { for: 3, against: 1 }, result: 'W', ot_so: null, attendance: 649 },
+    { date: '2025-11-02', home: true, score: { for: 2, against: 3 }, result: 'OTL', ot_so: 'OT', attendance: 710 },
+    { date: '2025-11-20', home: false, score: { for: 5, against: 2 }, result: 'W', ot_so: null, attendance: 890 },
+    { date: '2025-12-10', home: true, score: { for: 4, against: 2 }, result: 'W', ot_so: null, attendance: 750 },
+    { date: '2026-01-12', home: false, score: { for: 1, against: 4 }, result: 'L', ot_so: null, attendance: 900 },
+    { date: '2026-02-05', home: true, score: { for: 3, against: 2 }, result: 'W', ot_so: 'OT', attendance: 800 },
+    { date: '2026-03-01', home: false, score: { for: 2, against: 3 }, result: 'SOL', ot_so: 'SO', attendance: 1000 },
+  ];
+  const longLast = buildItems(longLastBoard).items.find(i => i.id === 'h2h-last-season');
+  assert.ok(longLast);
+  assert.equal(longLast.headline, 'Last year vs Yarmouth: 4-2-1-1');
+  assert.equal(longLast.stat.value, '4-2-1-1');
+  assert.doesNotMatch(longLast.headline, /\b4-4\b/);
+  assert.equal(longLast.detail, 'Won 4 of 8: 3-0-1-0 at home, 1-2-0-1 on the road. Last met Mar 1: lost in SO 2-3 on the road.');
+
+  // rematch-tru with 1 W, 1 L, 1 OTL, 1 SOL -> 1-1-1-1 (never 1-3).
+  const rematchBoard = structuredClone(board);
+  rematchBoard.upcoming = [
+    { start_iso: '2027-01-02T19:00:00-04:00', home: true, opp: { id: 9, abbr: 'YAR' } },
+    { start_iso: '2027-01-08T19:00:00-04:00', home: false, opp: { id: 11, abbr: 'TRU' } },
+    { start_iso: '2027-01-10T19:00:00-04:00', home: true, opp: { id: 20, abbr: 'VAL' } },
+  ];
+  const truGames = [
+    { result: 'W', ot_so: null, score: { for: 4, against: 2 } },
+    { result: 'L', ot_so: null, score: { for: 1, against: 3 } },
+    { result: 'OTL', ot_so: 'OT', score: { for: 2, against: 3 } },
+    { result: 'SOL', ot_so: 'SO', score: { for: 3, against: 4 } },
+  ];
+  let truIdx = 0;
+  for (const g of rematchBoard.season_results) {
+    if (g.opp.abbr === 'VAL' && truIdx < truGames.length) {
+      g.opp = { id: 11, abbr: 'TRU' };
+      Object.assign(g, truGames[truIdx++]);
+    } else if (g.opp.abbr === 'TRU') {
+      g.opp = { id: 20, abbr: 'VAL' };
+    }
+  }
+  const rematchTru = buildItems(rematchBoard).items.find(i => i.id === 'rematch-tru');
+  assert.ok(rematchTru);
+  assert.equal(rematchTru.stat.value, '1-1-1-1');
+  assert.match(rematchTru.detail, /Ramblers are 1-1-1-1 against Truro this season/);
+  assert.doesNotMatch(rematchTru.detail, /\b1-3\b/);
 });
 
 test('goalie-svpct-rank is tie-aware and uses top-5 goalie scope', () => {
@@ -274,7 +343,7 @@ test('goalie-svpct-rank is tie-aware and uses top-5 goalie scope', () => {
   assert.equal(buildItems(sixth).items.some(i => i.id === 'goalie-svpct-rank'), false);
 });
 
-test('ten-scorers never truncates mid-name', () => {
+test('ten-scorers truncates on whole entries with exact +N more and avoids leading comma', () => {
   const board = makeMidSeasonFixture();
   const item = buildItems(board).items.find(i => i.id === 'ten-scorers');
   assert.ok(item);
@@ -285,6 +354,38 @@ test('ten-scorers never truncates mid-name', () => {
   for (const part of body.split(/,\s*/)) {
     assert.match(part, /^([A-Z][A-Za-z'-]+ \d+|\+\d+ more|and [a-z]+ with one each)$/, `unexpected truncated token: "${part}"`);
   }
+
+  // Force actual truncation with extra long-named scorers and verify exact +N more count.
+  const truncBoard = structuredClone(board);
+  const extraScorers = [
+    'Alex Montgomery-Clarke', 'Ben Henderson-Wells', 'Chris MacPherson-Reid',
+    'Dan Carmichael-Boyd', 'Eric Desjardins-Roy', 'Frank Boudreau-LeBlanc',
+  ];
+  extraScorers.forEach((name, idx) => {
+    truncBoard.skaters.push({
+      id: 300 + idx, name, number: 50 + idx, pos: 'F', age: 19, birthdate: 'Jan  1, 2008',
+      hometown: 'Amherst, NS', rookie: false, gp: 12, g: 2, a: 1, pts: 3, career: { gp: 20, g: 2, a: 1, pts: 3 }, last5: [],
+    });
+  });
+  const totalScorers = truncBoard.skaters.filter(s => s.pos !== 'G' && s.g > 0).length;
+  const truncItem = buildItems(truncBoard).items.find(i => i.id === 'ten-scorers');
+  assert.ok(truncItem);
+  assert.ok(truncItem.detail.length <= 140);
+  const moreMatch = /,\s*\+(\d+) more\.$/.exec(truncItem.detail);
+  assert.ok(moreMatch, `expected truncation with +N more, got: ${truncItem.detail}`);
+  const parts = truncItem.detail.slice(0, -1).split(/,\s*/);
+  const kept = parts.slice(0, -1);
+  for (const part of kept) {
+    assert.match(part, /^[A-Z][A-Za-z'-]+ \d+$/, `unexpected truncated token: "${part}"`);
+  }
+  assert.equal(kept.length + Number(moreMatch[1]), totalScorers);
+
+  // When every scorer has exactly 1 goal (no >1 goal scorers), avoid leading comma.
+  const allOnesBoard = structuredClone(board);
+  allOnesBoard.skaters = allOnesBoard.skaters.slice(0, 8).map(s => ({ ...s, g: 1, pts: s.a + 1 }));
+  const allOnesItem = buildItems(allOnesBoard).items.find(i => i.id === 'ten-scorers');
+  assert.ok(allOnesItem);
+  assert.equal(allOnesItem.detail, 'Eight players with one goal each.');
 });
 
 test('official-starter item cites official_starters source string', () => {
@@ -323,13 +424,21 @@ test('mid-season insights #16, #19, #67, #69, #73 emit cleanly and respect rules
   const inter = items.find(i => i.id === 'after-intermission-goals');
   assert.ok(inter);
   assert.equal(inter.kind, 'gameday');
-  assert.match(inter.headline, /After intermission:/);
+  assert.equal(inter.headline, 'After intermission: 21 goals in the first 5 minutes');
+  assert.equal(inter.stat.value, '21');
+  assert.match(inter.detail, /^11 early in the 2nd, 10 in the 3rd \(21 of 49 reg\. goals\)\./);
 
-  // #69 single-game season highs
+  // #69 single-game season highs (different games clarify separately; same game says both)
   const highs = items.find(i => i.id === 'season-highs');
   assert.ok(highs);
   assert.equal(highs.kind, 'team');
-  assert.match(highs.headline, /9 goals and 57 shots/);
+  assert.equal(highs.headline, 'Season highs: 9 goals, 57 shots');
+  assert.doesNotMatch(highs.headline, /in a game/);
+
+  const sameGameBoard = structuredClone(board);
+  sameGameBoard.season_results.find(g => g.score.for === 9).shots.for = 58;
+  const sameHighs = buildItems(sameGameBoard).items.find(i => i.id === 'season-highs');
+  assert.equal(sameHighs.headline, 'Season highs: 9 goals and 58 shots in a game');
 
   // #67 last time we beat next opponent (expires at next_game.start_iso)
   const lastWin = items.find(i => i.id === 'last-win-opp');
@@ -338,6 +447,11 @@ test('mid-season insights #16, #19, #67, #69, #73 emit cleanly and respect rules
   assert.equal(lastWin.valid_until, board.next_game.start_iso);
   assert.match(lastWin.headline, /Last win over Yarmouth:/);
   assert.match(lastWin.headline, /7-6 OT/);
+
+  // #16 partial season suppresses hat-trick-watch
+  const partialBoard = structuredClone(board);
+  partialBoard.standings.divisions[0].rows.find(r => r.is_ramblers).gp = 13;
+  assert.equal(buildItems(partialBoard).items.some(i => i.id === 'hat-trick-watch'), false);
 
   // #16 fallback to 3+ point watch when there are no hat tricks
   const noHt = structuredClone(board);
@@ -348,12 +462,19 @@ test('mid-season insights #16, #19, #67, #69, #73 emit cleanly and respect rules
   const mpItems = buildItems(noHt).items;
   const mp = mpItems.find(i => i.id === 'multi-point-watch');
   assert.ok(mp);
-  assert.equal(mp.valid_until !== null, true);
+  assert.equal(mp.valid_until, new Date(Date.parse('2026-12-30T23:59:59-04:00') + 7 * 864e5).toISOString());
   assert.match(mp.headline, /3 points|4 points/);
   assert.deepEqual(validate(mpItems, noHt), []);
+
+  // #16 multi-point-watch is suppressed when the game is >7 days old relative to generated_at
+  const staleMp = structuredClone(noHt);
+  for (const s of staleMp.skaters) {
+    s.last5 = (s.last5 ?? []).map(x => ({ ...x, date: '2026-12-20' }));
+  }
+  assert.equal(buildItems(staleMp).items.some(i => i.id === 'multi-point-watch'), false);
 });
 
-test('three-star-leaders uses kind player when no goalie is named and goalie when runner-up is a goalie', () => {
+test('three-star-leaders handles 3-way+ ties without truncation and detects departed goalies', () => {
   const board = makeMidSeasonFixture();
   board.season_results.forEach((g, idx) => {
     g.three_stars = [
@@ -379,4 +500,59 @@ test('three-star-leaders uses kind player when no goalie is named and goalie whe
   assert.ok(goalieRunnerUp);
   assert.equal(goalieRunnerUp.kind, 'goalie');
   assert.match(goalieRunnerUp.detail, /Lavoie/);
+
+  // 3-way tie at top: headline names count of tied players and detail lists all 3 cleanly.
+  const threeWay = structuredClone(board);
+  threeWay.season_results.forEach((g, idx) => {
+    const first = idx < 4 ? { id: 101, name: 'Coen Miller' } : idx < 8 ? { id: 102, name: 'Brock Lyons' } : { id: 103, name: 'Zach Wheeler' };
+    g.three_stars = [
+      { star: 1, ...first, team: 'AMH', line: '1G 1A' },
+      { star: 2, id: idx < 2 ? 104 : 901, name: idx < 2 ? 'Elliot Wright' : 'Opp Skater', team: idx < 2 ? 'AMH' : 'VAL' },
+    ];
+  });
+  const threeWayItem = buildItems(threeWay).items.find(i => i.id === 'three-star-leaders');
+  assert.ok(threeWayItem);
+  assert.equal(threeWayItem.kind, 'player');
+  assert.equal(threeWayItem.headline, '3 Ramblers share lead with 4 three-star nods');
+  assert.match(threeWayItem.detail, /Lyons \(4\/0\/0\), Miller \(4\/0\/0\), Wheeler \(4\/0\/0\) across 12 games\. Next: Wright 2\./);
+
+  // Large tie with long surnames: must not truncate mid-word and must end cleanly with +N more.
+  const bigTie = structuredClone(board);
+  const longNames = [
+    'Alex Montgomery-Clarke', 'Ben Henderson-Wells', 'Chris MacPherson-Reid',
+    'Dan Carmichael-Boyd', 'Eric Desjardins-Roy', 'Frank Boudreau-LeBlanc',
+    'Greg Richardson-Hall', 'Hank Fitzsimmons-Gray',
+  ];
+  bigTie.season_results.forEach((g, idx) => {
+    const a = (idx * 2) % 8;
+    const b = (idx * 2 + 1) % 8;
+    g.three_stars = [
+      { star: 1, id: 700 + a, name: longNames[a], team: 'AMH', line: '1G 1A' },
+      { star: 2, id: 700 + b, name: longNames[b], team: 'AMH', line: '1G 1A' },
+    ];
+  });
+  const bigTieItem = buildItems(bigTie).items.find(i => i.id === 'three-star-leaders');
+  assert.ok(bigTieItem);
+  assert.equal(bigTieItem.headline, '8 Ramblers share lead with 3 three-star nods');
+  assert.ok(bigTieItem.detail.length <= 140);
+  const tieMore = /,\s*\+(\d+) more\.$/.exec(bigTieItem.detail);
+  assert.ok(tieMore, `expected clean +N more ending, got: ${bigTieItem.detail}`);
+  const listed = bigTieItem.detail.replace(/^Across 12 games:\s*/, '').replace(/,\s*\+\d+ more\.$/, '').split(/,\s*/);
+  for (const entry of listed) {
+    assert.match(entry, /^[A-Z][A-Za-z'-]+ \(\d+\/\d+\/\d+\)$/, `unexpected truncated entry: "${entry}"`);
+  }
+  assert.equal(listed.length + Number(tieMore[1]), 8);
+
+  // Departed goalie not in board.goalies whose star line says "38 saves" must force kind: 'goalie'.
+  const departed = structuredClone(board);
+  departed.season_results.forEach((g, idx) => {
+    g.three_stars = [
+      { star: 1, id: idx < 7 ? 9999 : 101, name: idx < 7 ? 'Ghost Keeper' : 'Coen Miller', team: 'AMH', line: idx < 7 ? '38 saves' : '1G 0A' },
+      { star: 2, id: idx < 3 ? 102 : 901, name: idx < 3 ? 'Brock Lyons' : 'Opp Skater', team: idx < 3 ? 'AMH' : 'VAL' },
+    ];
+  });
+  const departedItem = buildItems(departed).items.find(i => i.id === 'three-star-leaders');
+  assert.ok(departedItem);
+  assert.equal(departedItem.kind, 'goalie');
+  assert.match(departedItem.headline, /Keeper leads/);
 });
