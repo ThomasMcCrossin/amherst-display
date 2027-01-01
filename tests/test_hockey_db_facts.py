@@ -470,6 +470,95 @@ def test_top_standing_requires_four_teams_and_fresh_table(store, tmp_path):
     assert by_topic(stale, "top-standing") == []
 
 
+def test_top_standing_requires_played_wins_and_reports_ties(store, tmp_path):
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 100,
+              gp=0, w=0, l=0, t=0, otl=0, pts=0, gf=0, ga=0)
+    for t in ("owls", "foxes", "lynx"):
+        store.put("standings", source="ccmha", league="U11-C", team=t, as_of=NOW - 100,
+                  gp=0, w=0, l=0, t=0, otl=0, pts=0, gf=0, ga=0)
+    game(store, "ccmha:zero", NOW + DAY, home="hawks", away="owls")
+    card = ask_game(store, tmp_path, "ccmha:zero")
+    assert by_topic(card, "top-standing") == []
+
+    store.db.execute("DELETE FROM standings")
+    for t in ("hawks", "owls", "foxes", "lynx"):
+        store.put("standings", source="ccmha", league="U11-C", team=t, as_of=NOW - 100,
+                  gp=3, w=0, l=0, t=3, otl=0, pts=3, gf=3, ga=3)
+    game(store, "ccmha:nowins", NOW + 2 * DAY, home="hawks", away="owls")
+    card = ask_game(store, tmp_path, "ccmha:nowins")
+    assert by_topic(card, "top-standing") == []
+
+    store.db.execute("DELETE FROM standings")
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 100,
+              gp=4, w=4, l=0, t=0, otl=0, pts=8, gf=16, ga=8)
+    store.put("standings", source="ccmha", league="U11-C", team="owls", as_of=NOW - 100,
+              gp=4, w=4, l=0, t=0, otl=0, pts=8, gf=16, ga=8)
+    store.put("standings", source="ccmha", league="U11-C", team="foxes", as_of=NOW - 100,
+              gp=4, w=2, l=2, t=0, otl=0, pts=4, gf=10, ga=10)
+    store.put("standings", source="ccmha", league="U11-C", team="lynx", as_of=NOW - 100,
+              gp=4, w=0, l=4, t=0, otl=0, pts=0, gf=4, ga=16)
+    game(store, "ccmha:tie", NOW + 3 * DAY, home="hawks", away="owls")
+    card = ask_game(store, tmp_path, "ccmha:tie")
+    [h_top] = by_topic(card, "top-standing", "home")
+    [a_top] = by_topic(card, "top-standing", "away")
+    assert "tied for 1st" in h_top["headline"]
+    assert h_top["stat"]["value"] == "tied for 1st"
+    assert h_top["evidence"]["rank"] == 1
+    assert h_top["evidence"]["tied"] is True
+    assert "tied for 1st" in a_top["headline"]
+    ranks = {row["name"]: row["rank"] for row in card["league"]["standings"]}
+    assert ranks["Hawks U11-C"] == 1
+    assert ranks["Owls U11-C"] == 1
+    assert ranks["Foxes U11-C"] == 3
+
+    # Two teams tied for 2nd behind a clear leader.
+    store.db.execute("DELETE FROM standings")
+    store.put("standings", source="ccmha", league="U11-C", team="foxes", as_of=NOW - 100,
+              gp=5, w=5, l=0, t=0, otl=0, pts=10, gf=20, ga=5)
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 100,
+              gp=4, w=4, l=0, t=0, otl=0, pts=8, gf=16, ga=8)
+    store.put("standings", source="ccmha", league="U11-C", team="owls", as_of=NOW - 100,
+              gp=4, w=4, l=0, t=0, otl=0, pts=8, gf=16, ga=8)
+    store.put("standings", source="ccmha", league="U11-C", team="lynx", as_of=NOW - 100,
+              gp=4, w=0, l=4, t=0, otl=0, pts=0, gf=4, ga=16)
+    game(store, "ccmha:tie2", NOW + 4 * DAY, home="hawks", away="owls")
+    card = ask_game(store, tmp_path, "ccmha:tie2")
+    [h_top] = by_topic(card, "top-standing", "home")
+    assert "tied for 2nd" in h_top["headline"]
+    assert h_top["stat"]["value"] == "tied for 2nd"
+    assert h_top["evidence"]["rank"] == 2
+
+
+def test_duplicate_squad_labels_are_used_in_fact_headlines(store, tmp_path):
+    store.put("teams", id="hawks-b", season="2026-27", division="U11-C", organization="hawks",
+              name="Hawks - CoachSurname")
+    store.put("standings", source="ccmha", league="U11-C", team="hawks", as_of=NOW - 100,
+              gp=4, w=3, l=1, t=0, otl=0, pts=6, gf=14, ga=6)
+    store.put("standings", source="ccmha", league="U11-C", team="hawks-b", as_of=NOW - 100,
+              gp=4, w=2, l=2, t=0, otl=0, pts=4, gf=10, ga=10)
+    store.put("standings", source="ccmha", league="U11-C", team="owls", as_of=NOW - 100,
+              gp=4, w=1, l=3, t=0, otl=0, pts=2, gf=6, ga=14)
+    store.put("standings", source="ccmha", league="U11-C", team="foxes", as_of=NOW - 100,
+              gp=4, w=0, l=4, t=0, otl=0, pts=0, gf=4, ga=16)
+    game(store, "ccmha:dup", NOW + DAY, home="hawks", away="owls")
+
+    card = ask_game(store, tmp_path, "ccmha:dup")
+    names = [row["name"] for row in card["league"]["standings"]]
+    assert names == ["Hawks U11-C (Squad 1)", "Hawks U11-C (Squad 2)", "Owls U11-C", "Foxes U11-C"]
+    assert card["home"]["name"] == "Hawks U11-C (Squad 1)"
+    assert card["away"]["name"] == "Owls U11-C"
+    home_facts = [f for f in card["facts"] if f["side"] == "home"]
+    assert {f["topic"] for f in home_facts} >= {"team-record", "top-standing", "defensive-pace", "scoring-pace"}
+    for fact in home_facts:
+        assert "Hawks U11-C (Squad 1)" in fact["headline"]
+        assert "Hawks U11-C (Squad 1)" in fact["detail"]
+    for fact in card["facts"]:
+        if fact["side"] == "away":
+            assert "Owls U11-C" in fact["headline"]
+            assert "CoachSurname" not in fact["headline"]
+    assert "CoachSurname" not in json.dumps(card)
+
+
 def test_a_forfeit_with_no_score_ends_a_streak(store, tmp_path):
     game(store, "ccmha:a", NOW - 4 * DAY, away="foxes", score=(5, 2))
     game(store, "ccmha:b", NOW - 3 * DAY, away="foxes", score=(5, 2))

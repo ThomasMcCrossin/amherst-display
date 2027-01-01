@@ -53,7 +53,7 @@ Run from the repository (or runtime clone) folder. `python3 -m hockey_db --help`
 | `export` | write the reader files |
 | `seed-har FILE` | save GrayJay replies from a browser capture, once |
 | `matchup GAME_ID`, `next-games` | ask the database about games |
-| `missing-logos [--venue NAME] [--days N] [--assets-root DIR] [--now TS]` | clubs with upcoming minor games missing a logo, wrong dimensions (`MIN_SIDE`, `MAX_ASPECT`, `MIN_LOGO_LONG_SIDE` from `hockey_db/logo_cleanup.py`), or missing file (org names sanitized; auto-created/own-team labels emit `null`; also recorded as `logos.missing` in `last-run.json` without failing the run) |
+| `missing-logos [--venue NAME] [--days N] [--assets-root DIR] [--now TS]` | clubs with upcoming minor games missing a logo, wrong dimensions (`MIN_SIDE`, `MAX_ASPECT`, `MIN_LOGO_LONG_SIDE` from `hockey_db/logo_cleanup.py`), or missing file (club names sanitized; auto-created orgs use an opaque `org-<hash>` id and all auto-created/own-team labels emit `null`; also recorded as `logos.missing` in `last-run.json` without failing the run) |
 | `minor-facts [--game ID]` | team-level positive pregame facts for minor hockey (#34; zero player names) |
 | `mhl-board [--team NAME]` | MHL board snapshot (standings, next matchup, recent games, leaders) (#20) |
 | `decide ...` | record a decision (below) |
@@ -210,7 +210,7 @@ rewritten on each `export` / `run`. Emits grounded, positive-only team facts for
 
 - `season-series`: neutral/factual rematch summary (`W-L` or `W-L-T` when ties exist) and last meeting result. Exhibitions count in neither the series nor the last meeting.
 - `team-record`: explicit `"league table"` vs `"our games"` provenance. **Positivity rule:** only non-losing records with at least one win emit (`w > 0` and `w >= l + otl`); winless and losing records (e.g., `1-10-1`) are suppressed.
-- `top-standing`: 1st or 2nd place in a fresh league table (within the 7-day minor-hockey staleness window) with at least 4 teams (`"league table"` provenance).
+- `top-standing`: 1st or 2nd place in a fresh league table (within the 7-day minor-hockey staleness window) with at least 4 teams (`"league table"` provenance). Only emitted when the team has `gp > 0` and `w > 0`. Rank is standard competition ranking on `(pts, w, gf - ga, gf)` (team name is never a tie-breaker); a two-way tie emits `"tied for 1st"` / `"tied for 2nd"` and 3+-way ties are suppressed.
 - `hot-streak` / `unbeaten-run`: win streaks or unbeaten runs of length >= 2 (a forfeit ends a streak).
 - `scoring-pace`: `gf / gp >= 3.0` over `gp >= 3` (`"league table"` or `"our games"` provenance).
 - `defensive-pace`: `ga / gp <= 2.5` over `gp >= 3` (`"league table"` or `"our games"` provenance; zero goalie names).
@@ -229,17 +229,34 @@ Each game object also includes additive fields:
   `{team, name, rank, gp, w, l, t, otl, pts, gf, ga, primary, secondary, logo_path}` for the game's source and league
   (within the 7-day staleness window; empty `standings` and `standings_as_of: null` otherwise). Team IDs are opaque hashes
   and names are club + division only; when two squads share the same label, `(Squad N)` is appended deterministically by
-  team ID.
+  team ID and that same disambiguated label is used in the game's fact headlines/details/stats for those teams. Standings
+  `rank` uses source `division_rank` only when every row has a distinct non-null value; otherwise it is standard
+  competition ranking on `(pts, w, gf - ga, gf)` (ties share the higher rank, name is only a display tie-breaker).
 - `goals`: for `status == "final"` games, `[{period, clock, clock_s, clock_dir, clock_kind, elapsed_s, side}]` sorted by
   period and elapsed time (`clock_kind` is `"remaining"` when `clock_dir == "down"`, `"elapsed"` when `"up"`), with no
   scorer or assist names. Empty list for non-final games.
 
 ## Auto-logo diagnostics
 
+An organization is treated as **auto-created** when any team under it has an id ending `-(?:gj|bn)\d+$` (the suffix
+written by `minor_hockey_kb.brands.place_team` for created teams), or its slug has the legacy auto suffix / contains `:`.
+
 During `kb.collect()`, auto-logo candidates that cannot be processed (`missing_image_id`, `invalid_image_id`, or
-`missing_local_file`) and have no valid org/previous logo are recorded under `skipped` in `kb/auto_logos.json` and counted
-as `logos_skipped` in the collect summary instead of being dropped silently. Each entry carries `{organization, name,
-image_id, reason}` with the club's organization label only (no raw team names).
+`missing_local_file`) are recorded under `skipped` in `kb/auto_logos.json` and counted as `logos_skipped` in the collect
+summary instead of being dropped silently, unless the team or org already holds a valid logo path (from the KB brand,
+org brand, or a newly resolved auto logo). Org-level `logo_source_url` image IDs are used when a team has no team-brand or snapshot
+image ID, so a valid org image is not reported as `invalid_image_id`.
+
+`picked_up`, `doubtful`, and `skipped` entries carry `{organization, name, image_id, ...}`: `name` is the safe club label
+(stripping ` - ...` and parenthetical qualifiers) and is `null` for auto-created orgs or orgs named after their own team;
+never a raw auto-created name. `organization` is the DB slug for curated orgs, but an opaque `org-<12 hex>` id for
+auto-created orgs so personal-name qualifiers cannot leak through the slug. The internal `teams`/`orgs` maps in
+`kb/auto_logos.json` likewise hash auto-created team/org keys (`team-<12 hex>` / `org-<12 hex>`); `kb.load` maps them
+back to the saved team/org rows, while curated keys stay unchanged.
+
+`missing-logos` uses the same rules: auto-created orgs (team-id suffix or legacy slug) emit an opaque `org-<12 hex>`
+organization id and `name: null`; orgs whose name matches one of their teams or whose org id is a team id also emit
+`name: null` while keeping their slug, and other org names are stripped of ` - ...`/parenthetical qualifiers.
 
 ## Reader contract: MHL board data (#20)
 

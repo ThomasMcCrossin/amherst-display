@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw
 from hockey_db.archive import Archive
 from hockey_db.sources import kb
 from hockey_db.store import Db
+from minor_hockey_kb.brands import place_team
 
 SCHEMA = Path(__file__).resolve().parents[1] / "minor_hockey_kb"
 
@@ -117,9 +118,19 @@ def test_legacy_saved_kb_without_org_brands_loads_cleanly(tmp_path):
 
 def _new_kb(path):
     db = sqlite3.connect(path)
+    db.row_factory = sqlite3.Row
     for name in ("schema.sql", "migration_v2.sql", "migration_v3.sql"):
         db.executescript((SCHEMA / name).read_text())
     return db
+
+
+def _place_auto_team(db, *, ext_id, name="Northport - Zzsurname", division="U13-A",
+                     association=None, tag="gj"):
+    team, how = place_team(db, source="ccmha.grayjayleagues.com", season="2026-27",
+                           ext_id=ext_id, name=name, division=division,
+                           association=association, tag=tag)
+    assert how == "created"
+    return team
 
 
 def _write_white_bg_emblem(path, *, primary=(200, 30, 30), secondary=(20, 80, 180), fmt="JPEG"):
@@ -546,11 +557,24 @@ def test_missing_logos_aligns_dimension_checks_and_sanitizes_org_names(tmp_path)
     Image.new("RGBA", (320, 320), (10, 20, 30, 255)).save(assets / "logos/good.png", format="PNG")
 
     now = 2_000_000
+    kb_path = tmp_path / "kb.sqlite"
+    source = _new_kb(kb_path)
+    auto_one = _place_auto_team(source, ext_id="1001")
+    auto_two = _place_auto_team(source, ext_id="1002", name="Northport Valley - Yycousin",
+                                division="U15-A", association="Northport - Zzsurname")
+    org_slug = source.execute("SELECT organization FROM teams WHERE id = ?", (auto_one,)).fetchone()[0]
+    assert source.execute("SELECT organization FROM teams WHERE id = ?", (auto_two,)).fetchone()[0] == org_slug
+    source.commit()
+    source.close()
+
+    archive = Archive(tmp_path / "sources")
+    kb.collect(archive, SimpleNamespace(kb=kb_path, localgame_logos=None, grayjay_snapshot=None))
+
     b = Db(tmp_path / "hockey.sqlite")
+    kb.load(b, archive)
     for slug, name in (
         ("smallclub", "Small Club - CoachSurname"),
         ("wideclub", "Wide Club (ManagerName)"),
-        ("auto-u13-gj999", "Auto Raw Surname"),
         ("goodclub", "Good Club"),
     ):
         b.put("organizations", slug=slug, name=name)
@@ -562,7 +586,10 @@ def test_missing_logos_aligns_dimension_checks_and_sanitizes_org_names(tmp_path)
           starts_at=now + 86400, venue="Amherst Stadium", home="smallclub-t", away="wideclub-t",
           status="scheduled", period_s=600)
     b.put("games", id="g2", season="2026-27", league="U13-A", **{"class": "regular"},
-          starts_at=now + 2 * 86400, venue="Amherst Stadium", home="auto-u13-gj999-t", away="goodclub-t",
+          starts_at=now + 2 * 86400, venue="Amherst Stadium", home=auto_one, away="goodclub-t",
+          status="scheduled", period_s=600)
+    b.put("games", id="g3", season="2026-27", league="U13-A", **{"class": "regular"},
+          starts_at=now + 2 * 86400, venue="Amherst Stadium", home=auto_two, away="goodclub-t",
           status="scheduled", period_s=600)
     b.db.commit()
 
@@ -589,9 +616,9 @@ def test_missing_logos_aligns_dimension_checks_and_sanitizes_org_names(tmp_path)
             "height": 40,
         },
         {
-            "organization": "auto-u13-gj999",
+            "organization": queries._safe_org_ref(org_slug, opaque=True),
             "name": None,
-            "games": 1,
+            "games": 2,
             "next_starts_at": now + 2 * 86400,
             "logo_path": None,
             "reason": "no_logo_path",
@@ -600,4 +627,136 @@ def test_missing_logos_aligns_dimension_checks_and_sanitizes_org_names(tmp_path)
     dumped = json.dumps(got)
     assert "CoachSurname" not in dumped
     assert "ManagerName" not in dumped
-    assert "Auto Raw Surname" not in dumped
+    assert "Northport" not in dumped
+    assert "Zzsurname" not in dumped
+    assert "Yycousin" not in dumped
+
+
+@pytest.mark.parametrize("two_teams", [False, True])
+def test_auto_created_org_logo_diagnostics_hide_raw_club_names(tmp_path, two_teams):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    source = _new_kb(kb_path)
+    _place_auto_team(source, ext_id="1001")
+    if two_teams:
+        _place_auto_team(source, ext_id="1002", name="Northport Valley - Yycousin",
+                         division="U15-A", association="Northport - Zzsurname")
+    source.commit()
+    source.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res["logos_skipped"] == 1
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    [skipped] = auto["skipped"]
+    assert skipped["name"] is None
+    assert skipped["organization"].startswith("org-")
+    assert skipped["image_id"] is None
+    assert skipped["reason"] == "missing_image_id"
+    assert auto["teams"] == {}
+    assert auto["orgs"] == {}
+    dumped = json.dumps(auto)
+    assert "Northport" not in dumped
+    assert "Zzsurname" not in dumped
+    assert "Yycousin" not in dumped
+
+
+def test_auto_created_org_picked_up_and_doubtful_hide_raw_names(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "555.png", fmt="PNG")
+    bad = Image.new("RGB", (320, 320), (20, 60, 140))
+    ImageDraw.Draw(bad).ellipse((80, 80, 240, 240), fill=(255, 255, 255))
+    bad.save(logos_dir / "888.png", format="PNG")
+
+    source = _new_kb(kb_path)
+    team_ok = _place_auto_team(source, ext_id="1001")
+    team_bad = _place_auto_team(source, ext_id="1002", name="Southport - Yycousin", division="U15-A")
+    for team, image, short in ((team_ok, "555", "OK"), (team_bad, "888", "BAD")):
+        source.execute(
+            "INSERT INTO brands (subject_kind, subject, logo_source_url, short_name)"
+            " VALUES ('team', ?, ?, ?)",
+            (team, f"https://ccmha.grayjayleagues.com/img/{image}", short),
+        )
+    source.commit()
+    source.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res["logos_picked_up"] == 1
+    assert res["logos_doubtful"] == 1
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    assert auto["picked_up"][0]["name"] is None
+    assert auto["picked_up"][0]["organization"].startswith("org-")
+    assert auto["doubtful"][0]["name"] is None
+    assert auto["doubtful"][0]["organization"].startswith("org-")
+    dumped = json.dumps(auto)
+    assert "Northport" not in dumped
+    assert "Southport" not in dumped
+    assert "Zzsurname" not in dumped
+    assert "Yycousin" not in dumped
+
+    out = Db(tmp_path / "x.sqlite")
+    kb.load(out, archive)
+    rows = {r[0]: r[1] for r in out.db.execute("SELECT team, logo_path FROM brands")}
+    assert rows[team_ok] == "logos/ccmha.grayjayleagues.com/555.png"
+    assert rows[team_bad] is None
+
+
+def test_org_level_logo_url_is_resolved_not_reported_invalid(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    _write_white_bg_emblem(logos_dir / "555.jpg", fmt="JPEG")
+
+    source = _new_kb(kb_path)
+    source.execute("INSERT INTO organizations (slug, name) VALUES ('eastside', 'Eastside Minor')")
+    source.execute("INSERT INTO teams (id, season, division, organization, name)"
+                   " VALUES ('e-u11', '2026-27', 'U11-C', 'eastside', 'Eastside Alpha')")
+    source.execute("INSERT INTO brands (subject_kind, subject, logo_source_url, short_name)"
+                   " VALUES ('organization', 'eastside', 'https://ccmha.grayjayleagues.com/img/555', 'ES')")
+    source.commit()
+    source.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert res == {"saved": 2, "teams": 1, "logos_picked_up": 1, "logos_doubtful": 0}
+    auto = archive.read_json(kb.AUTO_LOGOS)
+    assert auto["skipped"] == []
+    assert auto["picked_up"] == [{
+        "organization": "eastside", "name": "Eastside Minor", "image_id": "555",
+        "logo_path": "logos/ccmha.grayjayleagues.com/555.png", "mode": "white_removed",
+    }]
+    assert (tmp_path / "assets/logos/ccmha.grayjayleagues.com/555.png").is_file()
+
+
+def test_skipped_logo_diagnostics_exclude_team_with_valid_logo_path(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+    temp_logo = tmp_path / "assets/logos/ccmha.grayjayleagues.com/999.png"
+    temp_logo.parent.mkdir(parents=True)
+    temp_logo.write_bytes(b"temporary-logo")
+
+    source = _new_kb(kb_path)
+    source.execute("INSERT INTO organizations (slug, name) VALUES ('midport', 'Midport Minor')")
+    source.execute("INSERT INTO teams (id, season, division, organization, name)"
+                   " VALUES ('m-u11', '2026-27', 'U11-C', 'midport', 'Midport Alpha')")
+    source.execute("""INSERT INTO brands (subject_kind, subject, short_name, logo_path,
+                      logo_source_url, provenance)
+                      VALUES ('team', 'm-u11', 'MP', 'logos/ccmha.grayjayleagues.com/999.png',
+                              'https://ccmha.grayjayleagues.com/img/777',
+                              '{"temporary_logo": true}')""")
+    source.commit()
+    source.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    res = kb.collect(archive, origins)
+    assert "logos_skipped" not in res
+    assert archive.read_json(kb.AUTO_LOGOS) is None

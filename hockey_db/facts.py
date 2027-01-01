@@ -42,17 +42,20 @@ def game_facts(db: sqlite3.Connection, game_id: str, *, now: int | None = None) 
         db.execute("SELECT organization FROM teams WHERE id = ?", (team,)).fetchone()[0]
         for team in (home_raw, away_raw)
     )
-    home["name"], away["name"] = _label(db, home_raw), _label(db, away_raw)
-    if home["name"] == away["name"]:
-        away["name"] += " (visitors)"
-    for side in (home, away):   # a source's short name can end ' - Surname' too
-        side["short_name"] = side["short_name"] and side["short_name"].split(" - ")[0]
     valid_until = game["starts_at"]
     facts: list[dict] = []
 
     game_raw = db.execute("SELECT season FROM games WHERE id = ?", (game_id,)).fetchone()
     game_season = game_raw["season"] if game_raw else None
     league = _league_standings(db, game, now=now)
+    standings_names = {row["team"]: row["name"] for row in league["standings"]}
+    home["name"], away["name"] = _label(db, home_raw), _label(db, away_raw)
+    home["name"] = standings_names.get(_opaque(home_raw), home["name"])
+    away["name"] = standings_names.get(_opaque(away_raw), away["name"])
+    if home["name"] == away["name"]:
+        away["name"] += " (visitors)"
+    for side in (home, away):   # a source's short name can end ' - Surname' too
+        side["short_name"] = side["short_name"] and side["short_name"].split(" - ")[0]
     goals = _game_goals(db, game_id, game["status"], home_raw, away_raw)
 
     series_fact = _season_series_fact(game_id, card, valid_until)
@@ -230,6 +233,17 @@ def _video_leads(db: sqlite3.Connection, game_id: str, home_org: str, away_org: 
     return [item[3] for item in kept], checked_at
 
 
+def _standing_key(row) -> tuple[int, int, int, int]:
+    """Ranking values that decide position; team name is never a tie-breaker."""
+    return (row["pts"], row["w"], row["gf"] - row["ga"], row["gf"])
+
+
+def _competition_rank(row, standings: list[dict]) -> int:
+    """Standard competition rank: 1 + the number of rows ranked strictly higher."""
+    key = _standing_key(row)
+    return 1 + sum(1 for other in standings if _standing_key(other) > key)
+
+
 def _league_standings(db: sqlite3.Connection, game: dict, *, now: int | None = None) -> dict:
     """Latest current team-level standings table for the game's source and league."""
     league = game["league"]
@@ -281,11 +295,11 @@ def _league_standings(db: sqlite3.Connection, game: dict, *, now: int | None = N
         items.sort(key=lambda item: (-item[0]["pts"], -item[0]["w"], -(item[0]["gf"] - item[0]["ga"]),
                                      -item[0]["gf"], item[1]))
     standings = []
-    for idx, (row, name, brand) in enumerate(items, 1):
-        standings.append({
+    for row, name, brand in items:
+        entry = {
             "team": _opaque(row["team"]),
             "name": name,
-            "rank": row["division_rank"] if use_source_rank else idx,
+            "rank": row["division_rank"] if use_source_rank else 0,
             "gp": row["gp"],
             "w": row["w"],
             "l": row["l"],
@@ -297,7 +311,11 @@ def _league_standings(db: sqlite3.Connection, game: dict, *, now: int | None = N
             "primary": brand["primary"],
             "secondary": brand["secondary"],
             "logo_path": brand["logo_path"],
-        })
+        }
+        standings.append(entry)
+    if not use_source_rank:
+        for entry in standings:
+            entry["rank"] = _competition_rank(entry, standings)
     return {"name": league, "standings_as_of": as_of, "standings": standings}
 
 
@@ -491,11 +509,20 @@ def _top_standing_fact(
     if as_of is None or len(standings) < MIN_STANDING_TEAMS or opaque_team is None:
         return None
     entry = next((row for row in standings if row["team"] == opaque_team), None)
-    if entry is None or entry["rank"] > MAX_TOP_RANK:
+    if entry is None or entry["gp"] <= 0 or entry["w"] <= 0:
         return None
-    rank = entry["rank"]
+    rank = _competition_rank(entry, standings)
+    if rank > MAX_TOP_RANK:
+        return None
+    key = _standing_key(entry)
+    tied_count = sum(1 for row in standings if _standing_key(row) == key)
+    if tied_count > 2:
+        return None
+    tied = tied_count == 2
     team_count = len(standings)
     ordinal = "1st" if rank == 1 else "2nd"
+    if tied:
+        ordinal = f"tied for {ordinal}"
     pts = f"{entry['pts']} pts"
     return {
         "id": f"{game_id}:{side}:top-standing",
@@ -511,6 +538,7 @@ def _top_standing_fact(
             "games_counted": entry["gp"],
             "teams_in_table": team_count,
             "rank": rank,
+            "tied": tied,
         },
     }
 

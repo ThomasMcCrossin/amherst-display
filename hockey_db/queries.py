@@ -5,6 +5,7 @@ Nothing here reads a person, so no answer can name one.
 
 from __future__ import annotations
 
+import hashlib
 import re
 import sqlite3
 import time
@@ -12,7 +13,9 @@ from pathlib import Path
 
 from hockey_db.logo_cleanup import ALLOWED_FORMATS, MAX_ASPECT, MIN_LOGO_LONG_SIDE, MIN_SIDE
 
-AUTO_ORG_SLUG_RE = re.compile(r"-(?:gj|bn)\d+$")
+AUTO_TEAM_ID_RE = re.compile(r"-(?:gj|bn)\d+$")
+# Kept for older auto-created organization slugs; new KB writers put the tag on the team id.
+AUTO_ORG_SLUG_RE = AUTO_TEAM_ID_RE
 
 STADIUM = "Amherst Stadium"
 STILL_ON_S = 3 * 3600   # a game that started this recently may still be on the ice
@@ -219,13 +222,31 @@ def _logo_dimensions(path: Path) -> tuple[int, int] | None:
         return None
 
 
-def _safe_org_name(raw_name: str, org_slug: str, is_own_org: bool) -> str | None:
-    """Return a safe club label for missing_logos output, hiding auto-created or surname-bearing names."""
-    if is_own_org or ":" in org_slug or AUTO_ORG_SLUG_RE.search(org_slug):
+def _is_auto_team_id(team_id: str | None) -> bool:
+    return bool(team_id and AUTO_TEAM_ID_RE.search(str(team_id)))
+
+
+def _is_auto_org_slug(org_slug: str | None) -> bool:
+    return ":" in str(org_slug or "") or bool(AUTO_ORG_SLUG_RE.search(str(org_slug or "")))
+
+
+def _safe_org_name(raw_name: str | None, org_slug: str, is_own_org: bool, *,
+                   auto_created: bool = False) -> str | None:
+    """Return a safe club label for diagnostics, hiding auto-created or surname-bearing names."""
+    if auto_created or is_own_org or _is_auto_org_slug(org_slug):
         return None
-    cleaned = re.sub(r"\(.*?\)", " ", raw_name.split(" - ")[0])
+    cleaned = re.sub(r"\(.*?\)", " ", (raw_name or "").split(" - ")[0])
     cleaned = " ".join(cleaned.split())
     return cleaned or None
+
+
+def _opaque_id(prefix: str, value: str) -> str:
+    return f"{prefix}-" + hashlib.sha256(value.encode()).hexdigest()[:12]
+
+
+def _safe_org_ref(org_slug: str, *, opaque: bool = False) -> str:
+    """A diagnostic organization identifier; auto-created slugs become an opaque hash."""
+    return _opaque_id("org", org_slug) if opaque else org_slug
 
 
 def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None = None,
@@ -246,6 +267,12 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
           AND g.starts_at >= ? AND g.starts_at <= ?
           AND instr(lower(g.venue), lower(?))
         ORDER BY g.starts_at, g.id""", (now - STILL_ON_S, now + days * 86400, venue)).fetchall()
+    auto_team_orgs: set[str] = set()
+    org_team_names: dict[str, set[str]] = {}
+    for row in db.execute("SELECT id, organization, name FROM teams"):
+        org_team_names.setdefault(row["organization"], set()).add(row["name"])
+        if _is_auto_team_id(row["id"]):
+            auto_team_orgs.add(row["organization"])
     root_resolved = Path(assets_root).resolve() if assets_root is not None else None
     found: dict[str, dict] = {}
     for g in games:
@@ -277,16 +304,19 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
                         continue
             else:
                 continue
+            auto_created = org in auto_team_orgs or _is_auto_org_slug(org)
             is_own_org = (
                 bool(g[f"{side}_org_is_team"])
                 or org == team_id
                 or g[f"{side}_org_name"] == g[f"{side}_name"]
+                or g[f"{side}_org_name"] in org_team_names.get(org, set())
             )
-            reported_name = _safe_org_name(g[f"{side}_org_name"], org, is_own_org)
+            reported_name = _safe_org_name(g[f"{side}_org_name"], org, is_own_org,
+                                           auto_created=auto_created)
             entry = found.get(org)
             if entry is None:
                 record = {
-                    "organization": org,
+                    "organization": _safe_org_ref(org, opaque=auto_created),
                     "name": reported_name,
                     "games": {g["id"]},
                     "next_starts_at": g["starts_at"],
