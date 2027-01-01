@@ -91,7 +91,7 @@ or it needs a trivial extra fetch. **Blocked** = needs data the API does not giv
 | 48 | Division rival twice in a weekend, special teams | `upcoming`, standings | Built [swc-pp] | Summerside's PP is No. 1 in the MHL; we see them twice |
 | 49 | Rematch with a team already met this season | `recent`, `upcoming` | Built [rematch-pcc] | Pictou County rematch is Thursday, Oct 15. Ramblers are 0-2 against Pictou County this season. |
 | 50 | Last-5-year series record | `h2h_records.last_5_years` | Later (identical to last season for Chaleur today; useful from year two of the data) | |
-| 51 | Last season's series vs every upcoming opponent | `raw/schedule_prev.json` | Built for the weekend opponent only [swc-series-last-year]; other opponents Later | Ramblers went 6-2 against Summerside last season |
+| 51 | Last season's series vs every upcoming opponent | `raw/schedule_prev.json` | Built for the weekend opponent only [swc-series-last-year]; other opponents Later | Ramblers went 6-1-1-0 against Summerside last season |
 | 52 | Opponent goalie history (last 5 starts, season SV%) | `opponent.goalie_starts_last5` | Built as plain history [opp-goalie-history] | History only. Last 5 starts: Morgan 3, Cole 2. |
 | 53 | Official starters | `official_starters` | Built, fires only when non-null, cites source [starter-official-*]; otherwise [starters-tba] | Starting goalies: not official yet |
 | 54 | Opponent birthdays, hometown ties to Amherst | opponent roster (`roster` for team 21) | Later: one extra fetch per opponent | |

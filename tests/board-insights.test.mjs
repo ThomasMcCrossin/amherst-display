@@ -556,3 +556,90 @@ test('three-star-leaders handles 3-way+ ties without truncation and detects depa
   assert.equal(departedItem.kind, 'goalie');
   assert.match(departedItem.headline, /Keeper leads/);
 });
+
+test('handles 2-0 one-goal H2H, swc-series OTL/SOL, uniform splits, accented negativity, and departed runner-up goalie', () => {
+  const board = makeMidSeasonFixture();
+  board.skaters.push(
+    { ...board.skaters[0], id: 199, name: 'Luc Côté' },
+    { ...board.skaters[0], id: 198, name: 'Marc Émond' },
+  );
+  // Accented surnames must still trip the negativity filter (Unicode letter boundaries).
+  const accErrs = validate([
+    { id: 'acc-1', kind: 'player', priority: 3, headline: 'Côté is in a slump', detail: 'Rough stretch.', confidence: 'fact', sources: ['test'] },
+    { id: 'acc-2', kind: 'player', priority: 3, headline: 'Émond is in a slump', detail: 'Rough stretch.', confidence: 'fact', sources: ['test'] },
+  ], board);
+  assert.equal(accErrs.length, 2);
+
+  // 2-0 one-goal series last season must NOT say "two win, zero loss".
+  const twoZero = makeMidSeasonFixture();
+  twoZero.next_game.h2h_last_season = [
+    { date: '2026-01-10', home: true, score: { for: 3, against: 2 }, result: 'W', ot_so: null, attendance: 700 },
+    { date: '2026-02-10', home: false, score: { for: 2, against: 1 }, result: 'W', ot_so: null, attendance: 600 },
+  ];
+  const tzItem = buildItems(twoZero).items.find(i => i.id === 'h2h-last-season');
+  assert.ok(tzItem);
+  assert.equal(tzItem.headline, 'Last year vs Yarmouth: 2-0');
+
+  // Uniform home/road split formatting when series has OTL/SOL (overflow summary).
+  const splitBoard = makeMidSeasonFixture();
+  splitBoard.next_game.h2h_last_season = [
+    { date: '2025-10-01', home: true, score: { for: 4, against: 2 }, result: 'W', ot_so: null, attendance: 700 },
+    { date: '2025-10-15', home: true, score: { for: 3, against: 2 }, result: 'W', ot_so: null, attendance: 700 },
+    { date: '2025-11-01', home: true, score: { for: 5, against: 1 }, result: 'W', ot_so: null, attendance: 700 },
+    { date: '2025-11-15', home: true, score: { for: 2, against: 1 }, result: 'W', ot_so: null, attendance: 700 },
+    { date: '2025-12-01', home: false, score: { for: 3, against: 2 }, result: 'W', ot_so: null, attendance: 600 },
+    { date: '2025-12-15', home: false, score: { for: 4, against: 3 }, result: 'W', ot_so: null, attendance: 600 },
+    { date: '2026-01-15', home: false, score: { for: 1, against: 3 }, result: 'L', ot_so: null, attendance: 600 },
+    { date: '2026-02-15', home: false, score: { for: 2, against: 3 }, result: 'OTL', ot_so: 'OT', attendance: 600 },
+  ];
+  const splitItem = buildItems(splitBoard).items.find(i => i.id === 'h2h-last-season');
+  assert.ok(splitItem);
+  assert.equal(splitItem.headline, 'Last year vs Yarmouth: 6-1-1-0');
+  assert.match(splitItem.detail, /4-0-0-0 at home, 2-1-1-0 on the road/);
+
+  // swc-series-last-year must also preserve OTL/SOL instead of collapsing to 6-2.
+  const swcBoard = makeMidSeasonFixture();
+  swcBoard.upcoming = [
+    { id: 7001, start_iso: '2027-01-08T19:00:00-04:00', home: false, opp: { id: 3, name: 'Summerside Western Capitals', abbr: 'SWC' }, venue: 'Credit Union Place' },
+    { id: 7002, start_iso: '2027-01-09T19:00:00-04:00', home: true, opp: { id: 3, name: 'Summerside Western Capitals', abbr: 'SWC' }, venue: 'Amherst Stadium' },
+    { id: 7003, start_iso: '2027-01-15T19:00:00-04:00', home: true, opp: { id: 2, name: 'Valley Wildcats', abbr: 'VAL' }, venue: 'Amherst Stadium' },
+  ];
+  const rawPrev = [
+    ...Array.from({ length: 6 }, (_, i) => ({ GameDateISO8601: `2025-11-0${i + 1}T19:00:00-04:00`, final: '1', home_team: '1', visiting_team: '3', home_goal_count: '4', visiting_goal_count: '2', overtime: '0', shootout: '0' })),
+    { GameDateISO8601: '2025-12-01T19:00:00-04:00', final: '1', home_team: '1', visiting_team: '3', home_goal_count: '1', visiting_goal_count: '3', overtime: '0', shootout: '0' },
+    { GameDateISO8601: '2025-12-10T19:00:00-04:00', final: '1', home_team: '1', visiting_team: '3', home_goal_count: '2', visiting_goal_count: '3', overtime: '1', shootout: '0' },
+  ];
+  const swcItem = buildItems(swcBoard, { raw: { schedule_prev: rawPrev } }).items.find(i => i.id === 'swc-series-last-year');
+  assert.ok(swcItem);
+  assert.equal(swcItem.headline, 'Ramblers went 6-1-1-0 against Summerside last season');
+  assert.equal(swcItem.stat.value, '6-1-1-0');
+
+  // Departed goalie as runner-up detected via pos field forces kind: 'goalie'.
+  const depRunner = makeMidSeasonFixture();
+  depRunner.season_results = Array.from({ length: 12 }, (_, idx) => ({
+    id: 6200 + idx,
+    date: `2026-12-${String(idx + 1).padStart(2, '0')}`,
+    start_iso: `2026-12-${String(idx + 1).padStart(2, '0')}T19:00:00-04:00`,
+    home: idx % 2 === 0,
+    opp: { id: 2, name: 'Valley Wildcats', abbr: 'VAL' },
+    venue: 'Amherst Stadium',
+    status: 'Final',
+    final: true,
+    score: { for: 3, against: 2 },
+    result: 'W',
+    ot_so: null,
+    attendance: 700,
+    shots: { for: 30, against: 28 },
+    pp: { for: '0/2', against: '0/2' },
+    goals: [],
+    scorers: [],
+    three_stars: [
+      { star: 1, id: 101, name: 'Coen Miller', team: 'AMH', line: '1G 1A' },
+      { star: 2, id: idx < 6 ? 8888 : 102, name: idx < 6 ? 'Former Netminder' : 'Brock Lyons', team: 'AMH', pos: idx < 6 ? 'G' : 'F' },
+    ],
+  }));
+  const depRunnerItem = buildItems(depRunner).items.find(i => i.id === 'three-star-leaders');
+  assert.ok(depRunnerItem);
+  assert.equal(depRunnerItem.kind, 'goalie');
+  assert.match(depRunnerItem.detail, /Netminder/);
+});

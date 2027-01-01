@@ -36,9 +36,9 @@ const h2hCounts = gs => {
   }
   return { w, l, otl, sol };
 };
-const formatH2hRec = gs => {
+const formatH2hRec = (gs, forceFull = false) => {
   const { w, l, otl, sol } = h2hCounts(gs);
-  return otl || sol ? `${w}-${l}-${otl}-${sol}` : `${w}-${l}`;
+  return forceFull || otl || sol ? `${w}-${l}-${otl}-${sol}` : `${w}-${l}`;
 };
 const h2hGameText = g => {
   const score = `${g.score.for}-${g.score.against}`;
@@ -61,7 +61,8 @@ const h2hSummary = (newestFirst, w) => {
       : last.result === 'SOL' || (last.result !== 'L' && last.ot_so === 'SO')
         ? 'lost in SO'
         : 'lost';
-  return `Won ${w} of ${newestFirst.length}: ${formatH2hRec(home)} at home, ${formatH2hRec(road)} on the road. Last met ${mdOf(last.date)}: ${verb} ${last.score.for}-${last.score.against} ${last.home ? 'at home' : 'on the road'}.`;
+  const all = h2hCounts(newestFirst), full = all.otl > 0 || all.sol > 0;
+  return `Won ${w} of ${newestFirst.length}: ${formatH2hRec(home, full)} at home, ${formatH2hRec(road, full)} on the road. Last met ${mdOf(last.date)}: ${verb} ${last.score.for}-${last.score.against} ${last.home ? 'at home' : 'on the road'}.`;
 };
 const addDays = (ymd, n) => new Date(new Date(`${ymd}T12:00:00Z`).getTime() + n * 864e5).toISOString().slice(0, 10);
 const clock12 = iso => { let h = +iso.slice(11, 13); const m = iso.slice(14, 16); const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12; return `${h}:${m} ${ap}`; };
@@ -225,8 +226,8 @@ export function buildItems(board, opts = {}) {
         return `${resVerb} ${g.score.for}-${g.score.against} ${g.home ? 'at home' : 'on the road'} ${mdOf(g.date)}${g === crowd ? ` in front of ${g.attendance.toLocaleString('en-CA')}` : ''}`;
       });
       add({ id: 'h2h-last-season', kind: 'matchup', priority: 2, team_id: opp.id, valid_until: gameEndIso,
-        headline: oneGoal && sorted.length === 2 && !hasOtSo
-          ? `Last year vs ${oTown}: ${word(w)} win, ${word(l)} loss, both by one goal`.replace('one win, one loss', 'a win and a loss')
+        headline: oneGoal && sorted.length === 2 && !hasOtSo && w === 1 && l === 1
+          ? `Last year vs ${oTown}: a win and a loss, both by one goal`
           : `Last year vs ${oTown}: ${rec}`,
         detail: fitDetail(`${lines.join('. ')}.`, () => h2hSummary(sorted, w)),
         stat: { value: rec, label: `last season vs ${opp.abbr}` }, sources: [`${srcNg}.h2h_last_season`] });
@@ -363,13 +364,22 @@ export function buildItems(board, opts = {}) {
     // last season's series with the weekend opponent (cached 2025-26 schedule)
     if (swcGames.length >= 2 && raw.schedule_prev) {
       const swcId = String(swcGames[0].opp.id);
-      const gs = raw.schedule_prev.filter(g => g.final === '1' && (g.home_team === swcId || g.visiting_team === swcId));
-      const wins = gs.filter(g => { const home = g.home_team === String(me.id); return +(home ? g.home_goal_count : g.visiting_goal_count) > +(home ? g.visiting_goal_count : g.home_goal_count); }).length;
+      const gs = raw.schedule_prev.filter(g => g.final === '1' && (g.home_team === swcId || g.visiting_team === swcId)).map(g => {
+        const home = g.home_team === String(me.id);
+        const mine = +(home ? g.home_goal_count : g.visiting_goal_count);
+        const theirs = +(home ? g.visiting_goal_count : g.home_goal_count);
+        const so = g.shootout !== '0' && g.shootout !== '' && g.shootout != null;
+        const ot = g.overtime === '1';
+        const result = mine > theirs ? 'W' : so ? 'SOL' : ot ? 'OTL' : 'L';
+        return { result, ot_so: so ? 'SO' : ot ? 'OT' : null };
+      });
+      const { w: wins } = h2hCounts(gs);
       if (gs.length >= 6 && wins / gs.length >= 0.5) {
+        const swcRec = formatH2hRec(gs);
         add({ id: 'swc-series-last-year', kind: 'history', priority: 3, team_id: swcGames[0].opp.id, valid_until: endOfDay(swcGames[swcGames.length - 1].start_iso.slice(0, 10)), confidence: 'derived',
-          headline: `Ramblers went ${wins}-${gs.length - wins} against Summerside last season`,
+          headline: `Ramblers went ${swcRec} against Summerside last season`,
           detail: `${cap(word(gs.length))} meetings in 2025-26. Round one is ${dayOf(swcGames[0].start_iso.slice(0, 10))} in Summerside, then ${dayOf(swcGames[1].start_iso.slice(0, 10))} in Amherst.`,
-          stat: { value: `${wins}-${gs.length - wins}`, label: 'vs SWC in 2025-26' }, sources: ['raw/schedule_prev.json', 'board.json:upcoming'] });
+          stat: { value: swcRec, label: 'vs SWC in 2025-26' }, sources: ['raw/schedule_prev.json', 'board.json:upcoming'] });
       }
     }
     // rematch with a team already met this season (not the very next game)
@@ -959,7 +969,7 @@ export function validate(items, board) {
     ...board.recent.flatMap(r => [r.starting_goalie?.for?.name, r.starting_goalie?.against?.name].filter(Boolean))].flatMap(n => [n, surname(n)]);
   const ramblers = [...board.skaters, ...board.goalies].map(p => surname(p.name)).filter(n => n.length > 3);
   const ramblerRe = ramblers.length
-    ? new RegExp(`\\b(?:${ramblers.map(escapeRe).join('|')})\\b`, 'i')
+    ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${ramblers.map(escapeRe).join('|')})(?![\\p{L}\\p{N}])`, 'iu')
     : null;
   for (const it of items) {
     if (ids.has(it.id)) errs.push(`duplicate id ${it.id}`); ids.add(it.id);
