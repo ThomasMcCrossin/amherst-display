@@ -718,3 +718,197 @@ test('long goalie name truncates instead of overlapping stat numbers', async () 
     await harness.close();
   }
 });
+
+test('3-Stars headshots render in circular frames with portrait focus and clean fallback on missing images', async () => {
+  const harness = await createHarness();
+  try {
+    const nowIso = '2027-02-14T15:00:00-04:00';
+    const { board, insights } = makeMidSeasonFixture(nowIso);
+    const svgPortrait = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240"><rect width="240" height="240" fill="#e6edf5"/><circle cx="120" cy="88" r="46" fill="#4b2a7b"/></svg>');
+    board.generated_at = nowIso;
+    insights.generated_at = nowIso;
+    insights.source_generated_at = nowIso;
+    board.recent = [{
+      id: 9401,
+      date: '2027-02-13',
+      start_iso: '2027-02-13T19:00:00-04:00',
+      home: true,
+      final: true,
+      venue: 'Harbor Civic Arena',
+      attendance: 640,
+      opp: { id: 42, name: 'Northshore Pines', abbr: 'NSP' },
+      score: { for: 5, against: 2 },
+      result: 'W',
+      ot_so: null,
+      goals: [{ mine: true, team: 'AMH', period: '1st', time: '07:14', scorer: 'Kieran Holt', assists: ['Devon Park'] }],
+      three_stars: [
+        { star: 1, name: 'Kieran Holt', team: 'AMH', id: 9001, headshot_url: svgPortrait, line: '2G 1A' },
+        { star: 2, name: 'Devon Park', team: 'NSP', id: 9002, line: '34 saves' },
+        { star: 3, name: 'Toby Mercer', team: 'AMH', id: null, line: '1G 2A' },
+      ],
+    }];
+    board.season_results = board.recent;
+    board.upcoming = [{ id: 9410, start_iso: '2027-02-18T19:00:00-04:00', home: true, venue: 'Harbor Civic Arena', opp: { id: 42, name: 'Northshore Pines', abbr: 'NSP', division: 'Eastlink South' } }];
+    await harness.writeData(board, insights);
+
+    const page = await harness.openPage(nowIso);
+    await advanceToKey(page, 'last');
+    const stars = await page.evaluate(() => {
+      const p = document.querySelector('#stage .panel.active');
+      return [...p.querySelectorAll('.star')].map(card => {
+        const ph = card.querySelector('.ph');
+        const av = card.querySelector('.av');
+        const img = card.querySelector('.ph img');
+        const fb = card.querySelector('.av-fb');
+        const sn = card.querySelector('.sn');
+        const phR = ph.getBoundingClientRect();
+        const avR = av.getBoundingClientRect();
+        const snR = sn.getBoundingClientRect();
+        const avCS = getComputedStyle(av);
+        const imgCS = img ? getComputedStyle(img) : null;
+        const fbCS = fb ? getComputedStyle(fb) : null;
+        return {
+          fallback: av.classList.contains('fallback'),
+          avRadius: avCS.borderRadius,
+          avW: Math.round(avR.width),
+          avH: Math.round(avR.height),
+          insidePh: avR.top >= phR.top - 1 && avR.bottom <= phR.bottom + 1 && avR.left >= phR.left - 1 && avR.right <= phR.right + 1,
+          clearOfBadge: avR.left >= snR.right - 1,
+          hasImg: !!img,
+          imgFit: imgCS?.objectFit ?? null,
+          imgPos: imgCS?.objectPosition ?? null,
+          imgDisplay: imgCS?.display ?? null,
+          fbDisplay: fbCS?.display ?? null,
+          fbText: fb?.textContent?.trim() ?? '',
+        };
+      });
+    });
+
+    assert.equal(stars.length, 3, 'expected 3 star cards');
+    for (const st of stars) {
+      assert.equal(st.avRadius, '50%', 'star portrait frame must be circular');
+      assert.equal(st.avW, st.avH, `star portrait frame must stay 1:1 (${st.avW}x${st.avH})`);
+      assert.ok(st.insidePh, 'star portrait frame must fit cleanly inside .star .ph');
+      assert.ok(st.clearOfBadge, 'star portrait frame must not overlap the star rank badge');
+    }
+    assert.equal(stars[0].fallback, false, 'loaded star headshot must not be in fallback mode');
+    assert.equal(stars[0].imgFit, 'cover');
+    assert.equal(stars[0].imgPos, '50% 18%');
+    assert.equal(stars[1].fallback, true, 'aborted remote headshot must trigger clean fallback');
+    assert.equal(stars[1].fbDisplay, 'flex');
+    assert.equal(stars[1].fbText, 'DP');
+    assert.equal(stars[2].hasImg, false, 'missing star id must not emit an <img> tag');
+    assert.equal(stars[2].fallback, true);
+    assert.equal(stars[2].fbDisplay, 'flex');
+    assert.equal(stars[2].fbText, 'TM');
+    assert.deepEqual(page.__errors, []);
+    await page.close();
+  } finally {
+    await harness.close();
+  }
+});
+
+test('bottom ticker and footer fit cleanly inside #foot at 1920x1080 across all four board modes', async () => {
+  const harness = await createHarness();
+  try {
+    const scenarios = [
+      { mode: 'home', nowIso: '2027-02-18T14:00:00-04:00', home: true, recentDate: '2027-02-10' },
+      { mode: 'away', nowIso: '2027-02-18T14:00:00-04:00', home: false, recentDate: '2027-02-10' },
+      { mode: 'recap', nowIso: '2027-02-14T14:00:00-04:00', home: true, recentDate: '2027-02-13' },
+      { mode: 'off', nowIso: '2027-02-16T14:00:00-04:00', home: true, recentDate: '2027-02-10' },
+    ];
+    for (const sc of scenarios) {
+      const { board, insights } = makeMidSeasonFixture(sc.nowIso);
+      board.copyright = 'Official statistics provided by Synthetic Hockey League. Powered by SyntheticStats International Broadcasting Services Group Limited Worldwide Distribution Network 2027 Extra Long Attribution Line.';
+      const longOpp = { id: 43, name: 'Cedar Valley Regional Metropolitan Icebreakers Hockey Club', abbr: 'CVR', division: 'Eastlink South' };
+      board.recent = [{
+        id: 9501,
+        date: sc.recentDate,
+        start_iso: `${sc.recentDate}T19:00:00-04:00`,
+        home: true,
+        final: true,
+        venue: 'Harbor Civic Arena',
+        opp: longOpp,
+        score: { for: 6, against: 4 },
+        result: 'W',
+        ot_so: null,
+        goals: [{ mine: true, team: 'AMH', period: '1st', time: '05:00', scorer: 'Kieran Holt', assists: [] }],
+        three_stars: [],
+      }];
+      board.season_results = board.recent;
+      board.upcoming = [{ id: 9510, start_iso: '2027-02-18T19:00:00-04:00', home: sc.home, venue: 'Harbor Civic Arena', opp: longOpp }];
+      board.next_game = { ...board.upcoming[0], opponent: { record: { overall: '20-9-1-1' } }, opponent_form: { last5: [] }, h2h_this_season: [], h2h_last_season: [] };
+      insights.items = [
+        {
+          id: 'syn-ticker-long',
+          kind: 'headline',
+          priority: 1,
+          headline: 'Synthetic super-long breaking headline covering multi-overtime championship implications across the entire regional conference division standings table',
+          detail: 'Synthetic detail copy.',
+          stat: { value: '46', label: 'points' },
+          valid_until: null,
+        },
+      ];
+      await harness.writeData(board, insights);
+
+      const page = await harness.openPage(sc.nowIso);
+      await settleActivePanel(page);
+      const metrics = await page.evaluate(() => {
+        const foot = document.getElementById('foot');
+        const tick = foot.querySelector('.tick');
+        const tag = foot.querySelector('.tick-tag');
+        const win = document.getElementById('tickWin');
+        const run = document.getElementById('tickRun');
+        const credit = document.getElementById('credit');
+        const items = [...run.querySelectorAll('.tick-item')];
+        const fR = foot.getBoundingClientRect();
+        const tR = tick.getBoundingClientRect();
+        const wR = win.getBoundingClientRect();
+        const cR = credit.getBoundingClientRect();
+        const clippedItems = items.filter(el => {
+          const r = el.getBoundingClientRect();
+          return r.top < wR.top - 0.5 || r.bottom > wR.bottom + 0.5;
+        }).map(el => el.textContent.trim());
+        return {
+          footTop: Math.round(fR.top),
+          footBottom: Math.round(fR.bottom),
+          footRight: Math.round(fR.right),
+          footSW: foot.scrollWidth,
+          footCW: foot.clientWidth,
+          footSH: foot.scrollHeight,
+          footCH: foot.clientHeight,
+          tickBottom: Math.round(tR.bottom),
+          winMinInline: getComputedStyle(win).minInlineSize,
+          tagClipped: tag.scrollWidth > tag.clientWidth || tag.scrollHeight > tag.clientHeight,
+          itemCount: items.length,
+          clippedItems,
+          creditTop: Math.round(cR.top),
+          creditBottom: Math.round(cR.bottom),
+          creditSH: credit.scrollHeight,
+          creditCH: credit.clientHeight,
+          creditOverflow: getComputedStyle(credit).overflowX,
+          creditEllipsis: getComputedStyle(credit).textOverflow,
+          docSW: document.documentElement.scrollWidth,
+          docCW: document.documentElement.clientWidth,
+        };
+      });
+
+      assert.equal(metrics.footBottom, 1080, `${sc.mode}: #foot bottom must sit at 1080`);
+      assert.equal(metrics.footRight, 1920, `${sc.mode}: #foot right must sit at 1920`);
+      assert.ok(metrics.footSW <= metrics.footCW, `${sc.mode}: #foot horizontal overflow ${metrics.footSW} > ${metrics.footCW}`);
+      assert.ok(metrics.footSH <= metrics.footCH, `${sc.mode}: #foot vertical overflow ${metrics.footSH} > ${metrics.footCH}`);
+      assert.ok(metrics.docSW <= metrics.docCW, `${sc.mode}: document horizontal overflow ${metrics.docSW} > ${metrics.docCW}`);
+      assert.equal(metrics.winMinInline, '0px', `${sc.mode}: .tick-win must have min-inline-size: 0`);
+      assert.equal(metrics.tagClipped, false, `${sc.mode}: .tick-tag text clipped`);
+      assert.ok(metrics.itemCount >= 4, `${sc.mode}: expected rendered .tick-item elements`);
+      assert.deepEqual(metrics.clippedItems, [], `${sc.mode}: vertically clipped ticker items`);
+      assert.ok(metrics.creditTop >= metrics.tickBottom - 1 && metrics.creditBottom <= 1080, `${sc.mode}: #credit outside #foot bounds`);
+      assert.ok(metrics.creditSH <= metrics.creditCH, `${sc.mode}: #credit wrapped or overflowed vertically (${metrics.creditSH} > ${metrics.creditCH})`);
+      assert.equal(metrics.creditEllipsis, 'ellipsis', `${sc.mode}: #credit must truncate long copyright with ellipsis`);
+      assert.deepEqual(page.__errors, []);
+      await page.close();
+    }
+  } finally {
+    await harness.close();
+  }
+});
