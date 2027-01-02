@@ -152,7 +152,7 @@ GOAL_CLOCK_STOP_BEFORE_SECONDS = 32.0
 # follows at about +10..+19 s). The old 3 s tail cut the celebration on 81% of clips.
 GOAL_CLOCK_STOP_AFTER_SECONDS = 16.0
 # Goals the clock can't time (frozen Flo bug) are placed from the broadcast's celebration by a
-# vision model (goal_locator.py; needs DEEPSEEK_API_KEY or SCOREBUG_VISION_API_KEY). False disables.
+# vision model (goal_locator.py; needs DEEPSEEK_API_KEY or SCOREBUG_VISION_API_KEY plus SCOREBUG_VISION_BASE_URL and SCOREBUG_VISION_MODEL). False disables.
 GOAL_VISION_LOCATOR = True
 GOAL_VISION_AFTER_SECONDS = 10.0
 GOAL_FALLBACK_BEFORE_SECONDS = 20.0

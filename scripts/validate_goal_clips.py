@@ -4,7 +4,7 @@ Check every HockeyTech goal in a processed game against the source recording.
 
 For each goal the pipeline matched, frames are pulled from the source video on both sides
 of the matched time (the clip itself ends ~3 s after the goal, before the scorebug updates)
-and a cheap vision model (DeepSeek by default, see scorebug_detect) reads the scorebug in
+and a cheap vision model (configured explicitly, see scorebug_detect) reads the scorebug in
 each frame and says whether a goal is visible. The verdict is then computed here, not by
 the model:
 
@@ -83,6 +83,8 @@ def ask_vision(frames: List[Dict[str, Any]], goal: Dict[str, Any]) -> Dict[str, 
         raise RuntimeError("no vision API key (DEEPSEEK_API_KEY or SCOREBUG_VISION_API_KEY)")
     base_url = (os.environ.get("SCOREBUG_VISION_BASE_URL") or DEFAULT_VISION_BASE_URL).rstrip("/")
     model = os.environ.get("SCOREBUG_VISION_MODEL") or DEFAULT_VISION_MODEL
+    if not base_url or not model:
+        raise RuntimeError("no vision provider configured (set SCOREBUG_VISION_BASE_URL and SCOREBUG_VISION_MODEL)")
     content: List[Dict[str, Any]] = [{"type": "text", "text": (
         "Frames from one hockey broadcast around a moment when a goal may have been scored. "
         "For each labelled frame, read the on-screen scorebug: both team labels with their "

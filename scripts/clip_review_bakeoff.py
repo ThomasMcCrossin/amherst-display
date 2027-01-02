@@ -48,11 +48,11 @@ from clip_review.review import enforce, review_incident  # noqa: E402
 # docs/2026-10-07-clip-review-bakeoff.md. Add a current one with --contestant ({skill} is the skill
 # dir, {prompt} the prompt). Agent commands need a tool budget: claude-unified takes --max-turns.
 CONTESTANTS: Dict[str, Dict[str, str]] = {
-    "api-deepseek-flash": {"kind": "api", "cmd": ""},
+    "api-configured": {"kind": "api", "cmd": ""},
     "cu-deepseek-v4.1-flash": {"kind": "agent", "cmd": "claude-unified -p --model deepseek-v4.1-flash --output-format json --max-turns 40 "
                                "--tools Read,Bash --permission-mode bypassPermissions --no-session-persistence {prompt}"},
-    # derived, not run: the api-deepseek-flash verdict, or the agent's where should_escalate() hands off
-    "escalate": {"kind": "derived", "cmd": "", "primary": "api-deepseek-flash", "fallback": "cu-deepseek-v4.1-flash"},
+    # derived, not run: the api-configured verdict, or the agent's where should_escalate() hands off
+    "escalate": {"kind": "derived", "cmd": "", "primary": "api-configured", "fallback": "cu-deepseek-v4.1-flash"},
 }
 ENGINE = "engine"
 STRATA = {"goal_normal": 12, "goal_alert": 10, "minor": 8, "rough": 10}

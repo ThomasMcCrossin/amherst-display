@@ -10,7 +10,7 @@ restarts with a faceoff at the centre-ice dot.
    first showed the closest value above the goal's remaining time and before it first
    showed a value below it (a frozen clock just makes the bracket wider).
 2. Scan: frames every few seconds across the bracket are labelled by a cheap vision model
-   (same OpenAI-compatible settings as scorebug_detect: DeepSeek by default), one request per
+   (same OpenAI-compatible settings as scorebug_detect, configured explicitly), one request per
    BATCH frames with GOAL_LOCATOR_WORKERS requests in flight (amherst-display#48: 24-45 s a
    request, 6 requests for the 2026-11-07 game, run one after another).
 3. A goal candidate is a run of celebration/close-up frames containing at least one group
@@ -59,7 +59,10 @@ def _vision_settings() -> Optional[Tuple[str, str, str]]:
     if not api_key:
         return None
     base_url = (os.environ.get("SCOREBUG_VISION_BASE_URL") or DEFAULT_VISION_BASE_URL).rstrip("/")
-    return api_key, base_url, os.environ.get("SCOREBUG_VISION_MODEL") or DEFAULT_VISION_MODEL
+    model = os.environ.get("SCOREBUG_VISION_MODEL") or DEFAULT_VISION_MODEL
+    if not base_url or not model:
+        return None
+    return api_key, base_url, model
 
 
 def bracket(period: int, remaining: int, readings: List[Dict[str, Any]]) -> Optional[Tuple[float, float]]:
@@ -163,7 +166,9 @@ def locate_goals(video_path: str, goals: List[Dict[str, Any]], readings: List[Di
     report: Dict[str, Any] = {"usage": {}, "brackets": []}
     settings = _vision_settings()
     if settings is None:
-        report["skipped"] = "no vision API key"
+        has_key = bool(os.environ.get("SCOREBUG_VISION_API_KEY") or os.environ.get("DEEPSEEK_API_KEY"))
+        report["skipped"] = ("no vision provider configured (set SCOREBUG_VISION_BASE_URL and SCOREBUG_VISION_MODEL)"
+                             if has_key else "no vision API key")
         return report
     groups: Dict[Tuple[float, float], List[Dict[str, Any]]] = {}
     for goal in goals:

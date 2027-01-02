@@ -24,6 +24,18 @@ def test_scorebug_vision_choice_skips_without_a_key(monkeypatch):
     assert choice is None and "no vision API key" in info["skipped"]
 
 
+def test_no_builtin_vision_provider_default(monkeypatch):
+    for name in ("SCOREBUG_VISION_API_KEY", "DEEPSEEK_API_KEY", "SCOREBUG_VISION_BASE_URL", "SCOREBUG_VISION_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    assert scorebug_detect.DEFAULT_VISION_BASE_URL == ""
+    assert scorebug_detect.DEFAULT_VISION_MODEL == ""
+    monkeypatch.setenv("SCOREBUG_VISION_API_KEY", "test-key")
+    choice, info = scorebug_detect.vision_choose([np.zeros((10, 10, 3), dtype=np.uint8)], [])
+    assert choice is None and "no vision provider configured" in info["skipped"]
+    goal = {"type": "goal", "period": 1, "time": "5:00", "video_time": 100.0}
+    report = goal_locator.locate_goals("/nonexistent.mp4", [goal], [], lambda g: 900)
+    assert "no vision provider configured" in report["skipped"]
+
 def test_goal_and_penalty_windows_come_from_config_alone(monkeypatch):
     import config
     from types import SimpleNamespace
