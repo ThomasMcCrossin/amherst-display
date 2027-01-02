@@ -10,6 +10,7 @@ import sqlite3
 from pathlib import Path
 
 from hockey_db.logo_cleanup import clean_logo
+from hockey_db.queries import _is_auto_org_slug, _is_auto_team_id, _opaque_id, _safe_org_name, _safe_org_ref
 
 NAME = "kb/teams.json"
 AUTO_LOGOS = "kb/auto_logos.json"
@@ -47,6 +48,10 @@ def _is_temporary(provenance: str | None) -> bool:
     except (ValueError, TypeError):
         return False
     return isinstance(parsed, dict) and bool(parsed.get("temporary_logo"))
+
+
+def _auto_team_key(team_id: str, *, opaque_org: bool = False) -> str:
+    return _opaque_id("team", team_id) if (opaque_org or _is_auto_team_id(team_id)) else team_id
 
 
 def _has_valid_logo(assets_root: Path, logo_path: str | None) -> bool:
@@ -89,14 +94,39 @@ def _snapshot_image_ids(origins, external_teams: list[list]) -> dict[str, str]:
     return found
 
 
-def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[str, str], tuple[str | None, bool]]) -> tuple[int, list[dict], list[dict]]:
+def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[str, str], tuple[str | None, str | None, bool]]) -> tuple[int, list[dict], list[dict], list[dict]]:
     prev = archive.read_json(AUTO_LOGOS)
     logos_dir_raw = getattr(origins, "localgame_logos", None)
     logos_dir = Path(logos_dir_raw) if logos_dir_raw and Path(logos_dir_raw).is_dir() else None
     if logos_dir is None and not isinstance(prev, dict):
-        return 0, [], []
+        return 0, [], [], []
     assets_root = Path(origins.kb).resolve().parent / "assets"
     org_names = {slug: name for slug, name in value["organizations"]}
+    team_names_by_org: dict[str, set[str]] = {}
+    team_ids_by_org: dict[str, list[str]] = {}
+    for team_id, _season, _division, org_slug, team_name in value["teams"]:
+        team_names_by_org.setdefault(org_slug, set()).add(team_name)
+        team_ids_by_org.setdefault(org_slug, []).append(team_id)
+    # Only treat an org as auto-created when ALL of its teams are auto-created (-gj/-bn).
+    # Curated clubs also accumulate -gj/-bn teams via place_team and must remain identifiable.
+    auto_team_orgs: set[str] = {
+        org_slug for org_slug, tids in team_ids_by_org.items()
+        if tids and all(_is_auto_team_id(tid) for tid in tids)
+    }
+
+    def team_key(team_id: str, org_slug: str) -> str:
+        return _auto_team_key(team_id, opaque_org=org_slug in auto_team_orgs or _is_auto_org_slug(org_slug))
+
+    def org_ref(org_slug: str) -> str:
+        opaque = org_slug in auto_team_orgs or _is_auto_org_slug(org_slug)
+        return _safe_org_ref(org_slug, opaque=opaque)
+
+    def org_label(org_slug: str) -> str | None:
+        raw_name = org_names.get(org_slug, org_slug)
+        auto = org_slug in auto_team_orgs or _is_auto_org_slug(org_slug)
+        own_named = raw_name in team_names_by_org.get(org_slug, set())
+        return _safe_org_name(raw_name, org_slug, own_named, auto_created=auto or own_named)
+
     org_brands = {row[0]: dict(zip(BRAND_FIELDS, row[1:])) for row in value.get("org_brands", [])}
     team_brands = {row[0]: dict(zip(BRAND_FIELDS, row[1:])) for row in value["brands"]}
     snap_ids = _snapshot_image_ids(origins, value["external_teams"])
@@ -119,12 +149,14 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
     org_auto_logos: dict[str, dict] = {}
     picked_up: list[dict] = []
     doubtful: list[dict] = []
+    skipped_raw: list[dict] = []
+    team_has_valid: dict[str, bool] = {}
     seen_picked: set[tuple[str, str]] = set()
     seen_doubtful: set[tuple[str, str]] = set()
     run_results: dict[str, dict] = {}
 
     def keep_prev(team_id: str, org_slug: str, is_temp: bool, broken_logo: bool, current_stem: str | None) -> bool:
-        prev_entry = prev_teams.get(team_id)
+        prev_entry = prev_teams.get(team_key(team_id, org_slug)) or prev_teams.get(team_id)
         if not prev_entry:
             return False
         prev_logo_path = prev_entry.get("logo_path")
@@ -142,18 +174,18 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
             entry["replaces_missing"] = True
         else:
             entry.pop("replaces_missing", None)
-        auto_teams[team_id] = entry
+        auto_teams[team_key(team_id, org_slug)] = entry
         if prev_img_id and (org_slug, prev_img_id) not in seen_picked:
             seen_picked.add((org_slug, prev_img_id))
             picked_up.append({
-                "organization": org_slug,
-                "name": org_names.get(org_slug, org_slug),
+                "organization": org_ref(org_slug),
+                "name": org_label(org_slug),
                 "image_id": prev_img_id,
                 "logo_path": prev_logo_path,
                 "mode": entry.get("mode", "kept"),
             })
-        if not is_temp and not org_has_valid.get(org_slug) and org_slug not in org_auto_logos:
-            org_auto_logos[org_slug] = {
+        if not is_temp and not org_has_valid.get(org_slug) and org_ref(org_slug) not in org_auto_logos:
+            org_auto_logos[org_ref(org_slug)] = {
                 "image_id": prev_img_id,
                 "logo_path": prev_logo_path,
                 "primary": entry.get("primary"),
@@ -169,12 +201,13 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
         org_logo_path = org_brand.get("logo_path")
         current_logo = team_logo_path if team_logo_path is not None else org_logo_path
 
-        team_img_id, team_is_temp = brand_meta.get(("team", team_id), (None, False))
-        _org_img_id, org_is_temp = brand_meta.get(("organization", org_slug), (None, False))
+        team_raw_url, team_img_id, team_is_temp = brand_meta.get(("team", team_id), (None, None, False))
+        org_raw_url, org_img_id, org_is_temp = brand_meta.get(("organization", org_slug), (None, None, False))
         is_temp = team_is_temp or (team_logo_path is None and org_is_temp)
-        image_id = team_img_id or snap_ids.get(team_id)
+        image_id = team_img_id or snap_ids.get(team_id) or org_img_id
 
         has_valid = _has_valid_logo(assets_root, current_logo)
+        team_has_valid[team_id] = has_valid
         broken_logo = bool(current_logo) and not has_valid
         current_stem = Path(current_logo).stem if current_logo else None
 
@@ -187,7 +220,16 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
             keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
             continue
         if not image_id or not DIGITS_RE.match(image_id):
-            keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
+            if not keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem):
+                raw_url = team_raw_url if team_raw_url is not None else org_raw_url
+                has_raw_url = isinstance(raw_url, str) and bool(raw_url.strip())
+                skipped_raw.append({
+                    "_team_id": team_id,
+                    "organization": org_slug,
+                    "name": org_names.get(org_slug, org_slug),
+                    "image_id": None,
+                    "reason": "invalid_image_id" if (image_id or has_raw_url) else "missing_image_id",
+                })
             continue
 
         src = (
@@ -196,7 +238,14 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
             if logos_dir is not None else None
         )
         if src is None:
-            keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem)
+            if not keep_prev(team_id, org_slug, is_temp, broken_logo, current_stem):
+                skipped_raw.append({
+                    "_team_id": team_id,
+                    "organization": org_slug,
+                    "name": org_names.get(org_slug, org_slug),
+                    "image_id": image_id,
+                    "reason": "missing_local_file",
+                })
             continue
 
         src_sha256 = hashlib.sha256(src.read_bytes()).hexdigest()
@@ -217,7 +266,6 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
                 res = clean_logo(src, dest)
             run_results[image_id] = res
 
-        org_name = org_names.get(org_slug, org_slug)
         if res.get("ok"):
             entry = {
                 "image_id": image_id,
@@ -231,18 +279,18 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
                 entry["replaces_temporary"] = True
             if broken_logo:
                 entry["replaces_missing"] = True
-            auto_teams[team_id] = entry
+            auto_teams[team_key(team_id, org_slug)] = entry
             if (org_slug, image_id) not in seen_picked:
                 seen_picked.add((org_slug, image_id))
                 picked_up.append({
-                    "organization": org_slug,
-                    "name": org_name,
+                    "organization": org_ref(org_slug),
+                    "name": org_label(org_slug),
                     "image_id": image_id,
                     "logo_path": rel,
                     "mode": res["mode"],
                 })
-            if not is_temp and not org_has_valid.get(org_slug) and org_slug not in org_auto_logos:
-                org_auto_logos[org_slug] = {
+            if not is_temp and not org_has_valid.get(org_slug) and org_ref(org_slug) not in org_auto_logos:
+                org_auto_logos[org_ref(org_slug)] = {
                     "image_id": image_id,
                     "logo_path": rel,
                     "primary": res.get("primary"),
@@ -252,21 +300,36 @@ def _collect_auto_logos(archive, origins, value: dict, brand_meta: dict[tuple[st
             if (org_slug, image_id) not in seen_doubtful:
                 seen_doubtful.add((org_slug, image_id))
                 doubtful.append({
-                    "organization": org_slug,
-                    "name": org_name,
+                    "organization": org_ref(org_slug),
+                    "name": org_label(org_slug),
                     "image_id": image_id,
                     "reason": res["reason"],
                 })
 
-    if auto_teams or org_auto_logos or doubtful or prev is not None:
+    skipped: list[dict] = []
+    seen_skipped: set[tuple[str, str | None, str]] = set()
+    for item in skipped_raw:
+        team_id = item.pop("_team_id")
+        org_slug = item["organization"]
+        # Do not report a team or club as skipped if it already holds a valid logo path.
+        if (org_has_valid.get(org_slug) or org_ref(org_slug) in org_auto_logos
+                or team_has_valid.get(team_id) or team_key(team_id, org_slug) in auto_teams):
+            continue
+        key = (org_slug, item["image_id"], item["reason"])
+        if key not in seen_skipped:
+            seen_skipped.add(key)
+            skipped.append({**item, "organization": org_ref(org_slug), "name": org_label(org_slug)})
+
+    if auto_teams or org_auto_logos or doubtful or skipped or prev is not None:
         saved = int(archive.put_json(AUTO_LOGOS, {
             "teams": auto_teams,
             "orgs": org_auto_logos,
             "picked_up": picked_up,
             "doubtful": doubtful,
+            "skipped": skipped,
         }))
-        return saved, picked_up, doubtful
-    return 0, picked_up, doubtful
+        return saved, picked_up, doubtful, skipped
+    return 0, picked_up, doubtful, skipped
 
 
 def collect(archive, origins) -> dict:
@@ -275,7 +338,7 @@ def collect(archive, origins) -> dict:
     with contextlib.closing(sqlite3.connect(uri, uri=True)) as source:
         value = {key: [list(row) for row in source.execute(sql)] for key, sql in QUERIES.items()}
         brand_meta = {
-            (kind, subject): (_extract_image_id(url), _is_temporary(prov))
+            (kind, subject): (url, _extract_image_id(url), _is_temporary(prov))
             for kind, subject, url, prov in source.execute(
                 "SELECT subject_kind, subject, logo_source_url, provenance FROM brands"
             )
@@ -284,20 +347,25 @@ def collect(archive, origins) -> dict:
     if len(value["teams"]) * 2 < before:   # an emptied or half-rebuilt knowledge base: keep the saved copy
         raise ValueError(f"the knowledge base has {len(value['teams'])} teams, the saved copy {before}")
     saved = int(archive.put_json(NAME, value))
-    auto_saved, picked_up, doubtful = _collect_auto_logos(archive, origins, value, brand_meta)
+    auto_saved, picked_up, doubtful, skipped = _collect_auto_logos(archive, origins, value, brand_meta)
     saved += auto_saved
     result = {"saved": saved, "teams": len(value["teams"])}
     if picked_up or doubtful:
         result["logos_picked_up"] = len(picked_up)
         result["logos_doubtful"] = len(doubtful)
+    if skipped:
+        result["logos_skipped"] = len(skipped)
     return result
 
 
 def load(db, archive) -> None:
     """Write the saved clubs, teams and colours, and remember each club's known names."""
     teams: dict[str, str] = {}
+    team_ids_by_org: dict[str, list[str]] = {}
     for path in archive.files(NAME):
         value = db.read(archive, path, "kb", "teams")
+        for row in value["teams"]:
+            team_ids_by_org.setdefault(row[3], []).append(row[0])
         for slug, name in value["organizations"]:
             db.put("organizations", ("slug",), slug=slug, name=name)
         db.aliases = {alias.casefold(): slug for alias, slug in value["aliases"]}
@@ -329,13 +397,23 @@ def load(db, archive) -> None:
             }
             db.put("brands", ("team",), team=team_id, **fields)
 
+    auto_org_slugs: set[str] = {
+        org_slug for org_slug, tids in team_ids_by_org.items()
+        if tids and all(_is_auto_team_id(tid) for tid in tids)
+    }
     for auto_path in archive.files(AUTO_LOGOS):
         auto = db.read(archive, auto_path, "kb", "auto_logos")
         auto_teams = auto.get("teams", {})
         auto_orgs = auto.get("orgs", {})
         for team_id in sorted(teams):
-            org_auto = auto_orgs.get(teams[team_id])
-            team_auto = auto_teams.get(team_id)
+            org_slug = teams[team_id]
+            opaque_org = org_slug in auto_org_slugs or _is_auto_org_slug(org_slug)
+            org_auto_key = _safe_org_ref(org_slug, opaque=opaque_org)
+            org_auto = auto_orgs.get(org_auto_key, auto_orgs.get(org_slug))
+            team_auto = auto_teams.get(
+                _auto_team_key(team_id, opaque_org=opaque_org),
+                auto_teams.get(_auto_team_key(team_id), auto_teams.get(team_id)),
+            )
             if not org_auto and not team_auto:
                 continue
             existing = db.db.execute(

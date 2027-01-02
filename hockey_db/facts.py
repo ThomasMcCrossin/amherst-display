@@ -24,6 +24,10 @@ SCHEMA_FEED = "hockey_minor_facts_feed/v1"
 MIN_STREAK = 2
 MIN_SCORING_GP = 3
 MIN_SCORING_GPG = 3.0
+MIN_DEFENSE_GP = 3
+MAX_DEFENSE_GAPG = 2.5
+MIN_STANDING_TEAMS = 4
+MAX_TOP_RANK = 2
 
 
 def game_facts(db: sqlite3.Connection, game_id: str, *, now: int | None = None) -> dict | None:
@@ -38,22 +42,34 @@ def game_facts(db: sqlite3.Connection, game_id: str, *, now: int | None = None) 
         db.execute("SELECT organization FROM teams WHERE id = ?", (team,)).fetchone()[0]
         for team in (home_raw, away_raw)
     )
+    valid_until = game["starts_at"]
+    facts: list[dict] = []
+
+    game_raw = db.execute("SELECT season FROM games WHERE id = ?", (game_id,)).fetchone()
+    game_season = game_raw["season"] if game_raw else None
+    league = _league_standings(db, game, now=now)
+    standings_names = {row["team"]: row["name"] for row in league["standings"]}
     home["name"], away["name"] = _label(db, home_raw), _label(db, away_raw)
+    home["name"] = standings_names.get(_opaque(home_raw), home["name"])
+    away["name"] = standings_names.get(_opaque(away_raw), away["name"])
     if home["name"] == away["name"]:
         away["name"] += " (visitors)"
     for side in (home, away):   # a source's short name can end ' - Surname' too
         side["short_name"] = side["short_name"] and side["short_name"].split(" - ")[0]
-    valid_until = game["starts_at"]
-    facts: list[dict] = []
+    goals = _game_goals(db, game_id, game["status"], home_raw, away_raw)
 
     series_fact = _season_series_fact(game_id, card, valid_until)
     if series_fact is not None:
         facts.append(series_fact)
 
-    for side_key, team in (("home", home), ("away", away)):
+    for side_key, team, raw_team in (("home", home, home_raw), ("away", away, away_raw)):
         record_fact = _team_record_fact(game_id, side_key, team, valid_until)
         if record_fact is not None:
             facts.append(record_fact)
+
+        standing_fact = _top_standing_fact(game_id, side_key, team, _opaque(raw_team), league, valid_until)
+        if standing_fact is not None:
+            facts.append(standing_fact)
 
         streak_fact = _streak_fact(game_id, side_key, team, card["as_of"], valid_until)
         if streak_fact is not None:
@@ -63,9 +79,17 @@ def game_facts(db: sqlite3.Connection, game_id: str, *, now: int | None = None) 
         if pace_fact is not None:
             facts.append(pace_fact)
 
+        defense_fact = _defensive_pace_fact(game_id, side_key, team, valid_until)
+        if defense_fact is not None:
+            facts.append(defense_fact)
+
+        shutout_fact = _team_shutouts_fact(
+            db, game_id, side_key, team, raw_team, game_season, game["league"], valid_until,
+        )
+        if shutout_fact is not None:
+            facts.append(shutout_fact)
+
     video, video_checked_at = _video_leads(db, game_id, home_org, away_org, game["venue"])
-    league = _league_standings(db, game, now=now)
-    goals = _game_goals(db, game_id, game["status"], home_raw, away_raw)
 
     for side in (home, away):   # a source's team id can be built from its name
         side["team"], side["brand_from"] = _opaque(side["team"]), _opaque(side["brand_from"])
@@ -209,6 +233,17 @@ def _video_leads(db: sqlite3.Connection, game_id: str, home_org: str, away_org: 
     return [item[3] for item in kept], checked_at
 
 
+def _standing_key(row) -> tuple[int, int, int, int]:
+    """Ranking values that decide position; team name is never a tie-breaker."""
+    return (row["pts"], row["w"], row["gf"] - row["ga"], row["gf"])
+
+
+def _competition_rank(row, standings: list[dict]) -> int:
+    """Standard competition rank: 1 + the number of rows ranked strictly higher."""
+    key = _standing_key(row)
+    return 1 + sum(1 for other in standings if _standing_key(other) > key)
+
+
 def _league_standings(db: sqlite3.Connection, game: dict, *, now: int | None = None) -> dict:
     """Latest current team-level standings table for the game's source and league."""
     league = game["league"]
@@ -233,6 +268,22 @@ def _league_standings(db: sqlite3.Connection, game: dict, *, now: int | None = N
         name = _label(db, row["team"])
         brand = queries._brand(db, row["team"], {"organization": row["organization"], "season": row["season"]})
         items.append((row, name, brand))
+    # Disambiguate duplicate club + division labels deterministically by team id.
+    label_counts: dict[str, int] = {}
+    for _, name, _ in items:
+        label_counts[name] = label_counts.get(name, 0) + 1
+    if any(count > 1 for count in label_counts.values()):
+        squad_index: dict[str, int] = {}
+        seen_for_label: dict[str, int] = {}
+        for row, name, _ in sorted(items, key=lambda item: item[0]["team"]):
+            if label_counts[name] > 1:
+                idx = seen_for_label.get(name, 0) + 1
+                seen_for_label[name] = idx
+                squad_index[row["team"]] = idx
+        items = [
+            (row, f"{name} (Squad {squad_index[row['team']]})" if row["team"] in squad_index else name, brand)
+            for row, name, brand in items
+        ]
     use_source_rank = (
         bool(items)
         and all(item[0]["division_rank"] is not None for item in items)
@@ -244,11 +295,11 @@ def _league_standings(db: sqlite3.Connection, game: dict, *, now: int | None = N
         items.sort(key=lambda item: (-item[0]["pts"], -item[0]["w"], -(item[0]["gf"] - item[0]["ga"]),
                                      -item[0]["gf"], item[1]))
     standings = []
-    for idx, (row, name, brand) in enumerate(items, 1):
-        standings.append({
+    for row, name, brand in items:
+        entry = {
             "team": _opaque(row["team"]),
             "name": name,
-            "rank": row["division_rank"] if use_source_rank else idx,
+            "rank": row["division_rank"] if use_source_rank else 0,
             "gp": row["gp"],
             "w": row["w"],
             "l": row["l"],
@@ -260,7 +311,11 @@ def _league_standings(db: sqlite3.Connection, game: dict, *, now: int | None = N
             "primary": brand["primary"],
             "secondary": brand["secondary"],
             "logo_path": brand["logo_path"],
-        })
+        }
+        standings.append(entry)
+    if not use_source_rank:
+        for entry in standings:
+            entry["rank"] = _competition_rank(entry, standings)
     return {"name": league, "standings_as_of": as_of, "standings": standings}
 
 
@@ -383,7 +438,8 @@ def _season_series_fact(game_id: str, card: dict, valid_until: int | None) -> di
 
 def _team_record_fact(game_id: str, side: str, team: dict, valid_until: int | None) -> dict | None:
     record = team["record"]
-    if record is None or not record["w"]:   # positive only: a winless record is not a fact to show
+    # Positive/non-losing records only: suppress winless (w == 0) and losing (w < l + otl) records.
+    if record is None or record["w"] <= 0 or record["w"] < (record["l"] + record["otl"]):
         return None
     rec = _record_text(record)
     gp = record["gp"]
@@ -411,6 +467,124 @@ def _team_record_fact(game_id: str, side: str, team: dict, valid_until: int | No
             "as_of": record["as_of"],
             "record_from": source,
             "games_counted": gp,
+        },
+    }
+
+
+def _defensive_pace_fact(game_id: str, side: str, team: dict, valid_until: int | None) -> dict | None:
+    record = team["record"]
+    if record is None or record["gp"] < MIN_DEFENSE_GP:
+        return None
+    gp, ga = record["gp"], record["ga"]
+    gapg = ga / gp
+    if gapg > MAX_DEFENSE_GAPG:
+        return None
+    gapg_str = f"{gapg:.1f}"
+    source = record["from"]
+    if source == "league table":
+        scope = f"across {gp} games (league table)"
+    else:
+        scope = f"{_tracked_label(gp)} (our games)"
+    return {
+        "id": f"{game_id}:{side}:defensive-pace",
+        "topic": "defensive-pace",
+        "side": side,
+        "headline": f"{team['name']} allowing {gapg_str} goals per game",
+        "detail": f"{team['name']} have allowed {ga} goals {scope} ({gapg_str} goals/game).",
+        "stat": {"value": gapg_str, "label": "goals against/game"},
+        "valid_until": valid_until,
+        "evidence": {
+            "as_of": record["as_of"],
+            "record_from": source,
+            "games_counted": gp,
+        },
+    }
+
+
+def _top_standing_fact(
+    game_id: str, side: str, team: dict, opaque_team: str | None, league: dict, valid_until: int | None,
+) -> dict | None:
+    standings = league["standings"]
+    as_of = league["standings_as_of"]
+    if as_of is None or len(standings) < MIN_STANDING_TEAMS or opaque_team is None:
+        return None
+    entry = next((row for row in standings if row["team"] == opaque_team), None)
+    if entry is None or entry["gp"] <= 0 or entry["w"] <= 0:
+        return None
+    rank = entry["rank"]
+    if not rank or rank > MAX_TOP_RANK:
+        return None
+    tied_count = sum(1 for row in standings if row["rank"] == rank)
+    if tied_count > 2:
+        return None
+    tied = tied_count == 2
+    team_count = len(standings)
+    ordinal = "1st" if rank == 1 else "2nd"
+    if tied:
+        ordinal = f"tied for {ordinal}"
+    pts = f"{entry['pts']} pts"
+    return {
+        "id": f"{game_id}:{side}:top-standing",
+        "topic": "top-standing",
+        "side": side,
+        "headline": f"{team['name']} sit {ordinal} in {league['name']}",
+        "detail": f"{team['name']} are {ordinal} of {team_count} teams in {league['name']} ({pts}, league table).",
+        "stat": {"value": ordinal, "label": f"of {team_count} teams"},
+        "valid_until": valid_until,
+        "evidence": {
+            "as_of": as_of,
+            "record_from": "league table",
+            "games_counted": entry["gp"],
+            "teams_in_table": team_count,
+            "rank": rank,
+            "tied": tied,
+        },
+    }
+
+
+def _team_shutouts_fact(
+    db: sqlite3.Connection,
+    game_id: str,
+    side: str,
+    team: dict,
+    raw_team: str,
+    season: str | None,
+    league: str,
+    valid_until: int | None,
+) -> dict | None:
+    if season is None:
+        return None
+    before = valid_until if valid_until is not None else 2**62
+    rows = db.execute("""
+        SELECT id, starts_at
+        FROM games
+        WHERE status = 'final'
+          AND home_score IS NOT NULL
+          AND COALESCE(decision, '') <> 'FORFEIT'
+          AND class <> 'exhibition'
+          AND season = ?
+          AND league = ?
+          AND starts_at < ?
+          AND ((home = ? AND away_score = 0) OR (away = ? AND home_score = 0))
+        ORDER BY starts_at DESC, id DESC""", (season, league, before, raw_team, raw_team)).fetchall()
+    if not rows:
+        return None
+    count = len(rows)
+    noun = "shutout" if count == 1 else "shutouts"
+    game_word = "game" if count == 1 else "games"
+    return {
+        "id": f"{game_id}:{side}:team-shutouts",
+        "topic": "team-shutouts",
+        "side": side,
+        "headline": f"{team['name']} have {count} team {noun}",
+        "detail": f"{team['name']} have held opponents scoreless in {count} tracked {game_word} (from our games).",
+        "stat": {"value": str(count), "label": f"team {noun}"},
+        "valid_until": valid_until,
+        "evidence": {
+            "as_of": rows[0]["starts_at"],
+            "record_from": "our games",
+            "games_counted": count,
+            "latest_shutout_game": rows[0]["id"],
         },
     }
 

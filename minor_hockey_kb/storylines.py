@@ -96,8 +96,10 @@ def _options(target, history, lines, recent, events, divisions):
     series = _through(meetings, lambda game: recent(game, HISTORY_AGE))
     wins = sum(_sides(game, home)[0] > _sides(game, home)[1] for game in series)
     losses = sum(_sides(game, home)[0] < _sides(game, home)[1] for game in series)
+    ties = sum(_sides(game, home)[0] == _sides(game, home)[1] for game in series)
     if len(series) == len(meetings) and wins == losses and wins > 0:
-        yield ("series_split", None, None, 90, f"Season series tied at {wins}–{wins}",
+        record = f"{wins}–{wins}–{ties}" if ties else f"{wins}–{wins}"
+        yield ("series_split", None, None, 90, f"Season series tied at {record}",
                series, [], HISTORY_AGE)
     if series and series[0]["decision"] in ("OT", "SO"):
         decider = {"OT": "overtime", "SO": "a shootout"}[series[0]["decision"]]

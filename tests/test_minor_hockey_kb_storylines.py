@@ -63,6 +63,12 @@ def test_rematch_selects_single_best_angle_and_cites_exact_rows(kb):
     ]
 
 
+def test_series_split_includes_ties_in_headline(kb):
+    ids = ingest(kb, [(6, 2, 1, "REG"), (7, 2, 2, "REG"), (8, 1, 2, "REG")])
+    card, = query(kb, ids[10])["candidates"]
+    assert (card["angle"], card["headline"]) == ("series_split", "Season series tied at 1–1–1")
+
+
 @pytest.mark.parametrize(("decision", "angle", "headline"), [
     ("OT", "extra_time_rematch", "Last meeting decided in overtime"),
     ("SO", "extra_time_rematch", "Last meeting decided in a shootout"),

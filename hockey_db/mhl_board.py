@@ -44,9 +44,19 @@ def snapshot(
     focus = _resolve_team(db, season, team_name)
     focus_id = focus["id"] if focus else None
     standings = _standings(db, season, focus_id)
-    fetched = max((row["as_of"] for row in standings), default=None)
-    current = fetched is not None and -queries.AHEAD_S <= now - fetched <= queries.TABLE_STALE_S
-    state = "missing" if fetched is None else "current" if current else "stale"
+    if not standings:
+        fetched, state = None, "missing"
+    else:
+        oldest = min(row["as_of"] for row in standings)
+        newest = max(row["as_of"] for row in standings)
+        too_old = now - oldest > queries.TABLE_STALE_S
+        too_ahead = now - newest < -queries.AHEAD_S
+        if too_old:
+            fetched, state = oldest, "stale"
+        elif too_ahead:
+            fetched, state = newest, "stale"
+        else:
+            fetched, state = oldest, "current"
     status = {"state": state, "as_of": fetched, "age_s": None if fetched is None else max(now - fetched, 0),
               "stale_after_s": queries.TABLE_STALE_S}
     if state == "stale":
@@ -114,17 +124,11 @@ def _standings(db: sqlite3.Connection, season: str, focus_id: str | None) -> lis
         SELECT s.team, t.name, s.division, s.division_rank, s.gp, s.w, s.l, s.t, s.otl, s.pts, s.gf, s.ga, s.as_of
         FROM standings s
         JOIN teams t ON t.id = s.team
-        WHERE s.league = 'MHL' AND t.season = ?
+        WHERE s.source = 'mhl' AND s.league = 'MHL' AND t.season = ?
           AND s.as_of = (
               SELECT MAX(s2.as_of) FROM standings s2
-              WHERE s2.source = s.source AND s2.league = s.league AND s2.team = s.team
+              WHERE s2.source = 'mhl' AND s2.league = 'MHL' AND s2.team = s.team
           )""", (season,)).fetchall()
-    # If multiple sources ever stored MHL standings for the same team, keep the newest as_of.
-    latest_by_team: dict[str, sqlite3.Row] = {}
-    for row in rows:
-        prev = latest_by_team.get(row["team"])
-        if prev is None or row["as_of"] > prev["as_of"]:
-            latest_by_team[row["team"]] = row
     entries = [
         {
             "team": r["team"],
@@ -143,9 +147,28 @@ def _standings(db: sqlite3.Connection, season: str, focus_id: str | None) -> lis
             "as_of": r["as_of"],
             "is_focus": r["team"] == focus_id,
         }
-        for r in latest_by_team.values()
+        for r in rows
     ]
-    entries.sort(key=lambda r: (-r["pts"], -r["w"], -r["diff"], -r["gf"], r["name"]))
+    entries.sort(key=lambda r: (
+        r["division"] or "",
+        r["division_rank"] is None,
+        r["division_rank"] or 0,
+        -r["pts"],
+        -r["w"],
+        -r["diff"],
+        -r["gf"],
+        r["name"],
+    ))
+    by_div: dict[str, list[dict]] = {}
+    for entry in entries:
+        by_div.setdefault(entry["division"] or "", []).append(entry)
+    for div_entries in by_div.values():
+        use_source_rank = (
+            all(e["division_rank"] is not None for e in div_entries)
+            and len({e["division_rank"] for e in div_entries}) == len(div_entries)
+        )
+        for idx, entry in enumerate(div_entries, 1):
+            entry["rank"] = entry["division_rank"] if use_source_rank else idx
     return entries
 
 
@@ -275,6 +298,7 @@ def _team_leaders(db: sqlite3.Connection, season: str, team_id: str) -> dict:
         WHERE g.league = 'MHL' AND g.season = ? AND g.class = 'regular' AND g.status = 'final'
           AND sa.team = ? AND sa.name IS NOT NULL
           AND sa.saves IS NULL AND sa.goals_against IS NULL
+          AND UPPER(COALESCE(sa.position, '')) <> 'G'
         GROUP BY sa.person, sa.name
         ORDER BY pts DESC, goals DESC, assists DESC, sa.name ASC
         LIMIT 5""", (season, team_id)).fetchall()
@@ -294,7 +318,8 @@ def _team_leaders(db: sqlite3.Connection, season: str, team_id: str) -> dict:
 
     goalie_rows = db.execute("""
         SELECT sa.person, sa.name, MAX(sa.number) AS number,
-               SUM(COALESCE(sa.seconds, 0) > 0) AS gp,
+               SUM(CASE WHEN COALESCE(sa.seconds, 0) > 0 OR COALESCE(sa.saves, 0) > 0 OR COALESCE(sa.goals_against, 0) > 0
+                        THEN 1 ELSE 0 END) AS gp,
                SUM(COALESCE(sa.saves, 0)) AS saves,
                SUM(COALESCE(sa.goals_against, 0)) AS goals_against,
                SUM(COALESCE(sa.seconds, 0)) AS seconds
@@ -302,9 +327,10 @@ def _team_leaders(db: sqlite3.Connection, season: str, team_id: str) -> dict:
         JOIN games g ON g.id = sa.game
         WHERE g.league = 'MHL' AND g.season = ? AND g.class = 'regular' AND g.status = 'final'
           AND sa.team = ? AND sa.name IS NOT NULL
-          AND (sa.saves IS NOT NULL OR sa.goals_against IS NOT NULL)
+          AND (sa.saves IS NOT NULL OR sa.goals_against IS NOT NULL OR UPPER(COALESCE(sa.position, '')) = 'G')
         GROUP BY sa.person, sa.name
-        HAVING SUM(COALESCE(sa.seconds, 0) > 0) > 0
+        HAVING SUM(CASE WHEN COALESCE(sa.seconds, 0) > 0 OR COALESCE(sa.saves, 0) > 0 OR COALESCE(sa.goals_against, 0) > 0
+                        THEN 1 ELSE 0 END) > 0
         ORDER BY saves DESC, goals_against ASC, sa.name ASC
         LIMIT 3""", (season, team_id)).fetchall()
     goalies = []

@@ -172,3 +172,59 @@ def test_the_table_says_its_age_and_an_old_one_is_left_out(store, tmp_path, hour
                                        "stale_after_s": 36 * 3600}
     assert [(r["division"], r["division_rank"]) for r in got["standings"]] == [("South", 2)] * listed
     assert (got["next_game"]["home"]["record"] is None) == (state == "stale")
+
+
+def test_standings_filter_to_mhl_source_only_and_sort_by_division_rank(store, tmp_path):
+    # A non-mhl source row with a newer timestamp must be ignored completely.
+    store.put("standings", source="other", league="MHL", team="mhl-2026-27-1", as_of=NOW - 30,
+              gp=28, w=25, l=3, t=0, otl=0, pts=50, gf=150, ga=70, division="South", division_rank=1)
+    store.put("standings", source="mhl", league="MHL", team="mhl-2026-27-2", as_of=NOW - 120,
+              gp=28, w=19, l=7, t=0, otl=2, pts=40, gf=110, ga=90, division="North", division_rank=1)
+    store.put("standings", source="mhl", league="MHL", team="mhl-2026-27-3", as_of=NOW - 120,
+              gp=28, w=14, l=12, t=0, otl=2, pts=30, gf=95, ga=98, division="South", division_rank=2)
+    store.put("standings", source="mhl", league="MHL", team="mhl-2026-27-1", as_of=NOW - 120,
+              gp=28, w=15, l=11, t=0, otl=2, pts=32, gf=100, ga=95, division="South", division_rank=1)
+
+    got = ask(store, tmp_path)
+    assert [(r["team"], r["division"], r["division_rank"], r["rank"], r["pts"]) for r in got["standings"]] == [
+        ("mhl-2026-27-2", "North", 1, 1, 40),
+        ("mhl-2026-27-1", "South", 1, 1, 32),
+        ("mhl-2026-27-3", "South", 2, 2, 30),
+    ]
+    assert got["standings_status"]["state"] == "current"
+    assert got["standings_status"]["as_of"] == NOW - 120
+
+
+def test_one_fresh_standings_row_does_not_mask_a_stale_row(store, tmp_path):
+    store.put("standings", source="mhl", league="MHL", team="mhl-2026-27-1", as_of=NOW - 120,
+              gp=28, w=18, l=8, t=0, otl=2, pts=38, gf=110, ga=88, division="South", division_rank=1)
+    store.put("standings", source="mhl", league="MHL", team="mhl-2026-27-2", as_of=NOW - 40 * 3600,
+              gp=28, w=16, l=10, t=0, otl=2, pts=34, gf=100, ga=95, division="South", division_rank=2)
+
+    got = ask(store, tmp_path)
+    assert got["standings_status"]["state"] == "stale"
+    assert got["standings_status"]["as_of"] == NOW - 40 * 3600
+    assert got["standings"] == []
+
+
+def test_goalie_with_saves_and_no_seconds_is_kept_and_position_g_never_skater(store, tmp_path):
+    add_game(store, "mhl:g1", NOW - DAY, score=(3, 1))
+    g_no_sec = store.person("mhl", "10", "Goalie NoSeconds")
+    g_ga_only = store.person("mhl", "11", "Goalie AllowedOnly")
+    g_empty = store.person("mhl", "12", "Goalie DressedNull")
+    skater = store.person("mhl", "13", "Skater Sample")
+    store.put("appearances", game="mhl:g1", person=g_no_sec, team="mhl-2026-27-1", position="G",
+              goals=0, assists=0, pim=0, saves=24, goals_against=1, seconds=None)
+    store.put("appearances", game="mhl:g1", person=g_ga_only, team="mhl-2026-27-1", position=None,
+              goals=0, assists=0, pim=0, saves=0, goals_against=2, seconds=0)
+    store.put("appearances", game="mhl:g1", person=g_empty, team="mhl-2026-27-1", position="G",
+              goals=0, assists=0, pim=0, saves=None, goals_against=None, seconds=0)
+    store.put("appearances", game="mhl:g1", person=skater, team="mhl-2026-27-1", position="C",
+              goals=1, assists=1, pim=0)
+
+    leaders = ask(store, tmp_path)["team_leaders"]
+    assert [s["name"] for s in leaders["skaters"]] == ["Skater Sample"]
+    assert [(g["name"], g["gp"], g["saves"], g["goals_against"], g["gaa"]) for g in leaders["goalies"]] == [
+        ("Goalie NoSeconds", 1, 24, 1, None),
+        ("Goalie AllowedOnly", 1, 0, 2, None),
+    ]

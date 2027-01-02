@@ -5,11 +5,17 @@ Nothing here reads a person, so no answer can name one.
 
 from __future__ import annotations
 
+import hashlib
+import re
 import sqlite3
 import time
 from pathlib import Path
 
-from hockey_db.logo_cleanup import ALLOWED_FORMATS, MIN_LOGO_LONG_SIDE
+from hockey_db.logo_cleanup import ALLOWED_FORMATS, MAX_ASPECT, MIN_LOGO_LONG_SIDE, MIN_SIDE
+
+AUTO_TEAM_ID_RE = re.compile(r"-(?:gj|bn)\d+$")
+# Kept for older auto-created organization slugs; new KB writers put the tag on the team id.
+AUTO_ORG_SLUG_RE = AUTO_TEAM_ID_RE
 
 STADIUM = "Amherst Stadium"
 STILL_ON_S = 3 * 3600   # a game that started this recently may still be on the ice
@@ -216,6 +222,33 @@ def _logo_dimensions(path: Path) -> tuple[int, int] | None:
         return None
 
 
+def _is_auto_team_id(team_id: str | None) -> bool:
+    return bool(team_id and AUTO_TEAM_ID_RE.search(str(team_id)))
+
+
+def _is_auto_org_slug(org_slug: str | None) -> bool:
+    return ":" in str(org_slug or "") or bool(AUTO_ORG_SLUG_RE.search(str(org_slug or "")))
+
+
+def _safe_org_name(raw_name: str | None, org_slug: str, is_own_org: bool, *,
+                   auto_created: bool = False) -> str | None:
+    """Return a safe club label for diagnostics, hiding auto-created or surname-bearing names."""
+    if auto_created or is_own_org or _is_auto_org_slug(org_slug):
+        return None
+    cleaned = re.sub(r"\(.*?\)", " ", (raw_name or "").split(" - ")[0])
+    cleaned = " ".join(cleaned.split())
+    return cleaned or None
+
+
+def _opaque_id(prefix: str, value: str) -> str:
+    return f"{prefix}-" + hashlib.sha256(value.encode()).hexdigest()[:12]
+
+
+def _safe_org_ref(org_slug: str, *, opaque: bool = False) -> str:
+    """A diagnostic organization identifier; auto-created slugs become an opaque hash."""
+    return _opaque_id("org", org_slug) if opaque else org_slug
+
+
 def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None = None,
                   venue: str = STADIUM, days: int = 14) -> list[dict]:
     """Clubs with scheduled minor games at a rink missing a logo path, logo file, or resolution."""
@@ -234,6 +267,27 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
           AND g.starts_at >= ? AND g.starts_at <= ?
           AND instr(lower(g.venue), lower(?))
         ORDER BY g.starts_at, g.id""", (now - STILL_ON_S, now + days * 86400, venue)).fetchall()
+    org_team_ids: dict[str, list[str]] = {}
+    org_team_names: dict[str, set[str]] = {}
+    for row in db.execute("""
+        SELECT t.id, t.organization, t.name,
+               EXISTS (
+                   SELECT 1 FROM external_teams e
+                   WHERE e.team = t.id
+                     AND t.id = e.source || '-' || e.season || '-' || e.external_id
+               ) AS is_source_team
+        FROM teams t
+    """):
+        org_team_names.setdefault(row["organization"], set()).add(row["name"])
+        if not row["is_source_team"]:
+            org_team_ids.setdefault(row["organization"], []).append(row["id"])
+    # Only treat an org as auto-created when ALL of its knowledge-base teams carry -gj/-bn suffixes;
+    # exclude source-created team ids (f"{source}-{season}-{ref}") so an unmapped source team
+    # attached via alias cannot unmask an auto-created org, while curated clubs stay identifiable.
+    auto_team_orgs: set[str] = {
+        org_slug for org_slug, tids in org_team_ids.items()
+        if tids and all(_is_auto_team_id(tid) for tid in tids)
+    }
     root_resolved = Path(assets_root).resolve() if assets_root is not None else None
     found: dict[str, dict] = {}
     for g in games:
@@ -251,34 +305,45 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
                     reason, reported_path = "file_missing", logo_path
                 else:
                     dims = _logo_dimensions(candidate)
-                    if dims is not None and max(dims) < MIN_LOGO_LONG_SIDE:
-                        reason, reported_path = "low_resolution", logo_path
+                    if dims is not None:
+                        w, h = dims
+                        if min(w, h) < MIN_SIDE:
+                            reason, reported_path = "too_small", logo_path
+                        elif max(w, h) / min(w, h) > MAX_ASPECT:
+                            reason, reported_path = "bad_aspect", logo_path
+                        elif max(w, h) < MIN_LOGO_LONG_SIDE:
+                            reason, reported_path = "low_resolution", logo_path
+                        else:
+                            continue
                     else:
                         continue
             else:
                 continue
+            auto_created = org in auto_team_orgs or _is_auto_org_slug(org)
             is_own_org = (
                 bool(g[f"{side}_org_is_team"])
                 or org == team_id
                 or g[f"{side}_org_name"] == g[f"{side}_name"]
+                or g[f"{side}_org_name"] in org_team_names.get(org, set())
             )
-            reported_name = None if is_own_org else g[f"{side}_org_name"]
+            reported_name = _safe_org_name(g[f"{side}_org_name"], org, is_own_org,
+                                           auto_created=auto_created)
             entry = found.get(org)
             if entry is None:
                 record = {
-                    "organization": org,
+                    "organization": _safe_org_ref(org, opaque=auto_created),
                     "name": reported_name,
                     "games": {g["id"]},
                     "next_starts_at": g["starts_at"],
                     "logo_path": reported_path,
                     "reason": reason,
                 }
-                if dims is not None and reason == "low_resolution":
+                if dims is not None and reason in ("too_small", "bad_aspect", "low_resolution"):
                     record["width"], record["height"] = dims
                 found[org] = record
             else:
                 entry["games"].add(g["id"])
-                if is_own_org:
+                if reported_name is None:
                     entry["name"] = None
     result = [{**entry, "games": len(entry["games"])} for entry in found.values()]
     result.sort(key=lambda item: (item["next_starts_at"], item["organization"]))
