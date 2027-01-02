@@ -804,3 +804,44 @@ def test_curated_club_with_auto_team_remains_identifiable(tmp_path):
     db.db.close()
     assert missing[0]["organization"] == "harbor"
     assert missing[0]["name"] == "Harbor Minor"
+
+
+def test_source_created_team_cannot_unmask_auto_created_org(tmp_path):
+    kb_path = tmp_path / "kb.sqlite"
+    logos_dir = tmp_path / "localgame_logos"
+    logos_dir.mkdir()
+
+    source = _new_kb(kb_path)
+    source.execute("INSERT INTO organizations (slug, name) VALUES ('northport-zzsurname', 'Northport - Zzsurname')")
+    source.execute("INSERT INTO teams (id, season, division, organization, name)"
+                   " VALUES ('northport-u13-gj999', '2026-27', 'U13-A', 'northport-zzsurname', 'Northport - Zzsurname')")
+    source.commit()
+    source.close()
+
+    archive = Archive(tmp_path / "sources")
+    origins = SimpleNamespace(kb=kb_path, localgame_logos=logos_dir, grayjay_snapshot=None)
+    kb.collect(archive, origins)
+
+    db_path = tmp_path / "hockey.sqlite"
+    db = Db(db_path)
+    kb.load(db, archive)
+    # Attach an unmapped source-created team (ccmha-2026-27-555) to the auto-created org.
+    db.put("teams", ("id",), id="ccmha-2026-27-555", season="2026-27", division="U13-A",
+           organization="northport-zzsurname", name="Northport Other Squad")
+    db.put("external_teams", ("source", "season", "external_id"),
+           source="ccmha", season="2026-27", external_id="555", team="ccmha-2026-27-555")
+    now = 1798800000
+    db.db.execute(
+        "INSERT INTO games (id, season, league, class, starts_at, venue, status, home, away)"
+        " VALUES ('g1', '2026-27', 'U13-A', 'regular', ?, 'Amherst Stadium', 'scheduled',"
+        "         'northport-u13-gj999', 'ccmha-2026-27-555')",
+        (now + 3600,),
+    )
+    db.db.commit()
+    from hockey_db import queries
+    missing = queries.missing_logos(db.db, now=now, assets_root=tmp_path / "assets")
+    db.db.close()
+    assert len(missing) == 1
+    assert missing[0]["organization"].startswith("org-")
+    assert "zzsurname" not in missing[0]["organization"].lower()
+    assert missing[0]["name"] is None

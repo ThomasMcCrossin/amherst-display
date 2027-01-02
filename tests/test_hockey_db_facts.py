@@ -812,3 +812,23 @@ def test_export_write_feeds_includes_video_league_and_no_video_game(store, tmp_p
     assert by_id["ccmha:no_video"]["video"] == []
     assert by_id["ccmha:no_video"]["video_checked_at"] is None
     assert len(by_id["ccmha:no_video"]["league"]["standings"]) == 1
+
+
+def test_top_standing_honors_source_division_rank_over_points_order(store, tmp_path):
+    # Hawks have fewer points than Owls/Foxes/Lynx, but source division_rank says Hawks are 1st.
+    game(store, "ccmha:divrank", NOW + 3600, home="hawks", away="owls")
+    for team, div_rank, pts, w in [
+        ("hawks", 1, 6, 3),
+        ("owls", 2, 10, 5),
+        ("foxes", 3, 8, 4),
+        ("lynx", 4, 7, 3),
+    ]:
+        store.put("standings", source="ccmha", league="U11-C", team=team, as_of=NOW - 20,
+                  division_rank=div_rank, gp=5, w=w, l=5 - w, t=0, otl=0, pts=pts, gf=15, ga=10)
+    store.db.commit()
+
+    payload = ask_game(store, tmp_path, "ccmha:divrank")
+    top = [f for f in payload["facts"] if f["topic"] == "top-standing"]
+    by_side = {f["side"]: f for f in top}
+    assert "1st" in by_side["home"]["headline"]
+    assert "2nd" in by_side["away"]["headline"]

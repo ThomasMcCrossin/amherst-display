@@ -269,11 +269,21 @@ def missing_logos(db: sqlite3.Connection, now: int, *, assets_root: Path | None 
         ORDER BY g.starts_at, g.id""", (now - STILL_ON_S, now + days * 86400, venue)).fetchall()
     org_team_ids: dict[str, list[str]] = {}
     org_team_names: dict[str, set[str]] = {}
-    for row in db.execute("SELECT id, organization, name FROM teams"):
+    for row in db.execute("""
+        SELECT t.id, t.organization, t.name,
+               EXISTS (
+                   SELECT 1 FROM external_teams e
+                   WHERE e.team = t.id
+                     AND t.id = e.source || '-' || e.season || '-' || e.external_id
+               ) AS is_source_team
+        FROM teams t
+    """):
         org_team_names.setdefault(row["organization"], set()).add(row["name"])
-        org_team_ids.setdefault(row["organization"], []).append(row["id"])
-    # Only treat an org as auto-created when ALL of its teams carry -gj/-bn suffixes;
-    # curated clubs also acquire -gj/-bn teams via place_team and must stay identifiable.
+        if not row["is_source_team"]:
+            org_team_ids.setdefault(row["organization"], []).append(row["id"])
+    # Only treat an org as auto-created when ALL of its knowledge-base teams carry -gj/-bn suffixes;
+    # exclude source-created team ids (f"{source}-{season}-{ref}") so an unmapped source team
+    # attached via alias cannot unmask an auto-created org, while curated clubs stay identifiable.
     auto_team_orgs: set[str] = {
         org_slug for org_slug, tids in org_team_ids.items()
         if tids and all(_is_auto_team_id(tid) for tid in tids)

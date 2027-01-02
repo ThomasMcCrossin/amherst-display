@@ -238,7 +238,7 @@ Each game object also includes additive fields:
 
 ## Auto-logo diagnostics
 
-An organization is treated as **auto-created** when all teams under it have ids ending `-(?:gj|bn)\d+$` (the suffix
+An organization is treated as **auto-created** when all knowledge-base teams under it have ids ending `-(?:gj|bn)\d+$` (source-created teams matching `f"{source}-{season}-{external_id}"` are excluded so an unmapped source team attached via alias cannot unmask an auto-created org; the suffix
 written by `minor_hockey_kb.brands.place_team` for created teams), or its slug has the legacy auto suffix / contains `:`.
 
 During `kb.collect()`, auto-logo candidates that cannot be processed (`missing_image_id`, `invalid_image_id`, or
