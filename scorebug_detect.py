@@ -10,9 +10,10 @@ Pick the scorebug layout for a recording before the full OCR pass.
 
 Returns a ScorebugProfile, or None to keep the catalog/auto-probe behaviour.
 
-Vision env: SCOREBUG_VISION_API_KEY (or DEEPSEEK_API_KEY), SCOREBUG_VISION_BASE_URL
-(default https://api.deepseek.com), SCOREBUG_VISION_MODEL (default deepseek-flash); routed by
-vision_api.chat (ollama native with SCOREBUG_VISION_THINK, or Anthropic for claude-* models).
+Vision env: SCOREBUG_VISION_API_KEY (or DEEPSEEK_API_KEY), SCOREBUG_VISION_BASE_URL and
+SCOREBUG_VISION_MODEL, with no built-in provider default (#2390: direct DeepSeek is denied
+fleet-wide); routed by vision_api.chat (ollama native with SCOREBUG_VISION_THINK, or Anthropic
+for claude-* models). Without a configured provider the optional vision step skips.
 """
 
 from __future__ import annotations
@@ -31,8 +32,9 @@ from scorebug_profiles import SCOREBUG_PROFILES, ScorebugProfile
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_VISION_BASE_URL = "https://api.deepseek.com"
-DEFAULT_VISION_MODEL = "deepseek-flash"
+# No built-in provider default (#2390): callers set an approved endpoint and model.
+DEFAULT_VISION_BASE_URL = ""
+DEFAULT_VISION_MODEL = ""
 # Optional reference crop per profile, shown to the vision model next to its option.
 REFERENCE_DIR = Path(__file__).resolve().parent / "assets" / "scorebugs"
 
@@ -99,6 +101,8 @@ def vision_choose(frames: List[np.ndarray], profiles: List[ScorebugProfile]) -> 
 
     base_url = (os.environ.get("SCOREBUG_VISION_BASE_URL") or DEFAULT_VISION_BASE_URL).rstrip("/")
     model = os.environ.get("SCOREBUG_VISION_MODEL") or DEFAULT_VISION_MODEL
+    if not base_url or not model:
+        return None, {"skipped": "no vision provider configured (set SCOREBUG_VISION_BASE_URL and SCOREBUG_VISION_MODEL)"}
     content: List[Dict[str, Any]] = [{"type": "text", "text": (
         "Below are reference scorebug layouts, then frames from one hockey broadcast. "
         "Which reference layout do the broadcast frames show? Compare where the scorebug sits "

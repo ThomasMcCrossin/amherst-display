@@ -27,8 +27,9 @@ from typing import Any, Dict, List, Optional, Tuple
 from . import SKILL_DIR, frames
 from .incidents import describe
 
-DEFAULT_BASE_URL = "https://api.deepseek.com"
-DEFAULT_MODEL = "deepseek-flash"
+# No built-in provider default (#2390): callers set an approved endpoint and model.
+DEFAULT_BASE_URL = ""
+DEFAULT_MODEL = ""
 
 
 def _data_url(path: Path) -> str:
@@ -63,6 +64,8 @@ class ApiBackend:
         key = os.environ.get("SCOREBUG_VISION_API_KEY") or os.environ.get("DEEPSEEK_API_KEY")
         if not key:
             raise RuntimeError("no vision API key (SCOREBUG_VISION_API_KEY or DEEPSEEK_API_KEY)")
+        if not self.base_url or not self.model:
+            raise RuntimeError("no vision provider configured (set SCOREBUG_VISION_BASE_URL and SCOREBUG_VISION_MODEL)")
         body: Dict[str, Any] = {"model": self.model, "temperature": 0, "response_format": {"type": "json_object"},
                                 "messages": [{"role": "user", "content": content}]}
         if "deepseek" in self.base_url:

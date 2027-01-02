@@ -13,7 +13,7 @@ cuts reviewed clips and reel manifests; --build-reel renders them.
       [--backend api|agent|escalate] [--adversary] [--apply [--reel-mode goals|with-rough|separate-rough] [--build-reel]]
 
 Backends:
-  api    OpenAI-compatible vision endpoint (default DeepSeek). Env SCOREBUG_VISION_API_KEY or
+  api    OpenAI-compatible vision endpoint (configured; no built-in provider default, #2390). Env SCOREBUG_VISION_API_KEY or
          DEEPSEEK_API_KEY, SCOREBUG_VISION_BASE_URL, SCOREBUG_VISION_MODEL.
   agent  any agent harness that can Read images and run bash: CLIP_REVIEW_AGENT_CMD (reviewer),
          CLIP_REVIEW_ADVERSARY_CMD (adversary), CLIP_REVIEW_ESCALATE_CMD (escalation reviewer for a
