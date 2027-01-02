@@ -5,7 +5,7 @@ Pick the scorebug layout for a recording before the full OCR pass.
    only parses its own scorebug (see tests/test_scorebug_layouts.py), so the layout
    with the most valid reads wins.
 2. Vision fallback (optional): when no layout wins clearly and a vision API key is
-   configured, an OpenAI-compatible vision model (DeepSeek by default) is shown a few
+   configured, an OpenAI-compatible vision model (configured explicitly) is shown a few
    frames and asked which known option they show, or "none".
 
 Returns a ScorebugProfile, or None to keep the catalog/auto-probe behaviour.

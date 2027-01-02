@@ -10,7 +10,7 @@ restarts with a faceoff at the centre-ice dot.
    first showed the closest value above the goal's remaining time and before it first
    showed a value below it (a frozen clock just makes the bracket wider).
 2. Scan: frames every few seconds across the bracket are labelled by a cheap vision model
-   (same OpenAI-compatible settings as scorebug_detect: DeepSeek by default), one request per
+   (same OpenAI-compatible settings as scorebug_detect, configured explicitly), one request per
    BATCH frames with GOAL_LOCATOR_WORKERS requests in flight (amherst-display#48: 24-45 s a
    request, 6 requests for the 2026-11-07 game, run one after another).
 3. A goal candidate is a run of celebration/close-up frames containing at least one group

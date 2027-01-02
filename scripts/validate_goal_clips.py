@@ -4,7 +4,7 @@ Check every HockeyTech goal in a processed game against the source recording.
 
 For each goal the pipeline matched, frames are pulled from the source video on both sides
 of the matched time (the clip itself ends ~3 s after the goal, before the scorebug updates)
-and a cheap vision model (DeepSeek by default, see scorebug_detect) reads the scorebug in
+and a cheap vision model (configured explicitly, see scorebug_detect) reads the scorebug in
 each frame and says whether a goal is visible. The verdict is then computed here, not by
 the model:
 
